@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline and deadline-queue are moved so far.
+# accounting, near-deadline, deadline-queue and queued-simm are moved so far.
 #   records.pl port                  print a free UDP port of the loopback address
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -25,15 +25,15 @@ use JSON::PP;
 use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
-my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue);
+my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm);
 my $AGENT = 'agent-ipv4-1';
 # The fault proxies that a case starts after the agent, in the order of their start, and the windows of the Retired send that
 # the case holds.
 my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], 'near-deadline' => [qw(near-response-delay)],
-               'deadline-queue' => [qw(queue-response-drop)]);
-my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1);
+               'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)]);
+my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size).
-my %BATCH = ('near-deadline' => 1, 'deadline-queue' => 1);
+my %BATCH = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1);
 # The case near-deadline runs the program once for each margin (ms) and each repeat, the repeats being the outer loop.
 my @NEAR_MARGINS = (14, 16, 18, 20, 22);
 my $NEAR_REPEATS = 2;
@@ -42,7 +42,10 @@ my $NEAR_DELAY_MS = 300;
 my $DEADLINE_TRIALS = 3;
 my $NATIVE_TIMEOUT_MS = 10000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
-my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1);
+my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1);
+# The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
+my @SIMM_MODES = qw(normal deadline);
+my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
 
 # The bindings of the case: name, object index, operation, value type, capacity.
 my @SPECS = (['IntegerRead', 1, 'get', 'integer', 1], ['Counter32Read', 2, 'get', 'counter32', 1],
@@ -129,17 +132,24 @@ sub config {
                  maxVarbinds => 16);
     my @profiles = (\%local);
     my @endpoints = ({ id => 'Local', address => '127.0.0.1', port => $port + 0, profile => 'Local' });
-    if ($case eq 'accounting') {
+    my ($dropped_port, @outputs);
+    if ($case eq 'accounting' || $case eq 'queued-simm') {
         my ($delayed, $dropped) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
         push @profiles, { %local, id => 'Delayed', timeoutMs => 1500 }, { %local, id => 'NativeRetry', retries => 1 };
         push @endpoints, { id => 'Delayed', address => '127.0.0.1', port => $delayed, profile => 'Delayed' },
                          { id => 'Dropped', address => '127.0.0.1', port => $dropped, profile => 'Local' },
                          { id => 'NativeRetry', address => '127.0.0.1', port => $dropped, profile => 'NativeRetry' };
-        my @outputs = grep { $_->{operation} eq 'set' } @bindings;
+        $dropped_port = $dropped;
+        @outputs = grep { $_->{operation} eq 'set' } @bindings;
         my ($float) = grep { $_->{id} eq 'FloatWrite' } @outputs;
         push @bindings, (map { { %$_, id => "Active$_->{id}", endpoint => 'Delayed' } } @outputs),
                         { %$float, id => 'RetryFloatWrite', endpoint => 'Dropped' },
                         { %$float, id => 'NativeRetryFloatWrite', endpoint => 'NativeRetry' };
+    }
+    if ($case eq 'queued-simm') {
+        push @profiles, { %local, id => 'Deadline', timeoutMs => $NATIVE_TIMEOUT_MS };
+        push @endpoints, { id => 'Deadline', address => '127.0.0.1', port => $dropped_port, profile => 'Deadline' };
+        push @bindings, map { { %$_, id => "Deadline$_->{id}", endpoint => 'Deadline' } } @outputs;
     }
     if ($case eq 'near-deadline') {
         my ($delayed) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
@@ -235,6 +245,9 @@ sub run_tags {
     my ($case) = @_;
     if ($case eq 'deadline-queue') {
         return ((map { "records-sample-$_" } 1 .. $DEADLINE_TRIALS), 'records-below', 'records-above');
+    }
+    if ($case eq 'queued-simm') {
+        return map { my $mode = $_; map { "records-$mode-$_" } @SIMM_KINDS } @SIMM_MODES;
     }
     return 'records' unless $case eq 'near-deadline';
     return map { my $repeat = $_; map { "records-near-${_}ms-$repeat" } @NEAR_MARGINS } 1 .. $NEAR_REPEATS;
@@ -442,6 +455,51 @@ sub case_checks {
         push @$checks, ['above-threshold-queued-generation-sent-after-ready', ($above->{generation} // -1) == 2 &&
             $above->{second_dispatched} && ($above->{proxy_sets} // -1) == 2 && ($above->{stat} // '') eq 'COMM' &&
             ($above->{sevr} // '') eq 'INVALID'];
+    } elsif ($case eq 'queued-simm') {
+        my @rows = grep { ($_->{event} // '') eq 'queued_simm' } @$observed;
+        my $absent = "\0absent";
+        push @$checks, ['queued-simm-inventory', join(',', map { ($_->{mode} // $absent) . ' ' . ($_->{record} // $absent) } @rows) eq
+            join(',', map { my $mode = $_; map { "$mode Records_Active$_" } @SIMM_KINDS } @SIMM_MODES)];
+        for my $row (@rows) {
+            my $deadline = required($row, 'mode') eq 'deadline' ? 1 : 0;
+            my $kind = substr(required($row, 'record'), length 'Records_Active');
+            my %value = (Ao => ['32.5', '31.5'], Longout => ['32', '31'], Int64out => ['9007199254740995', '9007199254740993'],
+                         Stringout => ['latest-short', 'first-short'], Lso => ['latest-short', 'F' x 200]);
+            exists $value{$kind} or die "unknown record kind $kind\n";
+            my $expected = $value{$kind}[$deadline];
+            my $label = "$row->{mode}-$kind";
+            my ($paused, $switched, $retired) = map { $row->{$_} // 0 } qw(paused_at switched_at retired_at);
+            push @$checks, ["$label-actual-queued-switch", ($row->{queued} // -1) == 1 && ($row->{retirement_pending} // -1) == 1 &&
+                ($row->{count} // -1) == 2 && ($row->{bytes} // 0) > 0 && 0 < $paused && $paused < $switched &&
+                ($deadline || $switched < $retired) ? 1 : 0];
+            my $sent = $row->{sent};
+            push @$checks, ["$label-completion-and-wire", ($row->{terminal} // -1) == ($deadline ? 2 : 1) &&
+                defined $sent && ref $sent eq 'JSON::PP::Boolean' && ($sent ? 1 : 0) == ($deadline ? 0 : 1) &&
+                ($row->{source_packets} // -1) == ($deadline ? 1 : 2) && ($row->{source_generations} // -1) == 2 &&
+                ($row->{source_completions} // -1) == 2 && ($row->{flnk} // -1) == 2 &&
+                defined $row->{readback} && $row->{readback} eq $expected ? 1 : 0];
+            push @$checks, ["$label-message-monitor", $deadline ? (($row->{empty_comm_events} // 0) >= 1 &&
+                ($row->{never_sent_events} // 0) >= 1 ? 1 : 0) : 1];
+            next if $deadline;
+            my $trace = decode_json(read_file("$dir/records-normal-$kind.retired.json"));
+            my ($result) = grep { ($_->{code} // -1) == 4 } @{ $row->{timeline} || [] };
+            $result ||= {};
+            my ($held, $released) = map { $trace->{$_} // 0 } qw(held_ns released_ns);
+            push @$checks, ["$label-actual-Retired-boundary", $trace->{held} && $trace->{released} &&
+                defined $trace->{batch} && defined $result->{batch} && $trace->{batch} == $result->{batch} && $trace->{batch} == 1 &&
+                (defined $trace->{epoch} ? defined $result->{epoch} && $trace->{epoch} == $result->{epoch} : !defined $result->{epoch}) &&
+                $held < $paused * 1000 && $paused * 1000 < $switched * 1000 && $switched * 1000 < $released &&
+                $released < $retired * 1000 && ($result->{at} // 0) < $paused ? 1 : 0];
+        }
+        for my $pair (['active-response-delay', 10], ['active-response-drop', 5]) {
+            my ($name, $count) = @$pair;
+            my @wire = map { JSON::PP->new->utf8->decode($_) } split /\n/, read_file("$dir/$name.stdout");
+            my @requests = grep { ($_->{event} // '') eq 'fault_request' } @wire;
+            my @responses = grep { ($_->{event} // '') eq 'fault_response' } @wire;
+            push @$checks, ["$name-queued-simm-wire", @requests == $count && @responses == $count &&
+                !grep({ ($_->{command} // -1) != 163 } @requests) &&
+                join(',', map { $_->{request_id} } @requests) eq join(',', map { $_->{request_id} } @responses) ? 1 : 0];
+        }
     } elsif ($case eq 'edges') {
         push @$checks, ['actual-input-edges', any_event($observed, 'input_edges', qw(precision_rejected binary_exact))];
         my $order = 0;
@@ -506,7 +564,7 @@ sub judge {
     my $judged = eval {
         for my $tag (@tags) {
             -f "$dir/$tag.rc" or die "the record test program did not run\n";
-            push @checks, ["$tag:retired-hold", hold_ok($dir, $tag, $case)] if $WINDOWS{$case};
+            push @checks, ["$tag:retired-hold", hold_ok($dir, $tag, $case)] if $WINDOWS{$case} && ($case ne 'queued-simm' || $tag =~ /^records-normal-/);
             my ($code, $forced) = split ' ', read_file("$dir/$tag.rc");
             push @checks, ["$tag:return", $code == 0 && !$forced];
             my @run = events(read_file("$dir/$tag.stdout"));
@@ -572,6 +630,8 @@ sub judge {
     push @inputs, map { "$ROOT/tests/rewrite/db/$_" } qw(record-edges.db record-order.db) if $case eq 'edges';
     push @inputs, "$ROOT/tests/rewrite/db/record-queue.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
         if $case eq 'near-deadline' || $case eq 'deadline-queue';
+    push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-queued-simm.db",
+        "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;

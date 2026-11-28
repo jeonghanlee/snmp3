@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline and deadline-queue are moved so far; the other cases of the former harness
-# test_records.py still run there. The cell starts the fixture agent and the fault proxies of the case, writes the configuration,
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue and queued-simm are moved so far; the other cases of the former
+# harness test_records.py still run there. The cell starts the fixture agent and the fault proxies of the case, writes the configuration,
 # runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the proxies and the agent
 # and judges.
 # usage: test_records.bash --output NEW_DIRECTORY [--products DIRECTORY] [--sanitizers] [--case CASE]
@@ -21,7 +21,7 @@ readonly AGENT_NAME="agent-ipv4-1"
 readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
-readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue)
+readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm)
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
 readonly -a PROXY_SPECS_NEAR=("near-response-delay delay 300")
@@ -32,6 +32,8 @@ readonly -a PROXY_SPECS_DEADLINE=("queue-response-drop drop-all")
 readonly DEADLINE_SAMPLES=3
 readonly DEADLINE_SAMPLE_BUDGET_MS=1000
 readonly QUEUE_PROCESS_SECONDS=180
+readonly -a SIMM_MODES=(normal deadline)
+readonly -a SIMM_KINDS=(Ao Longout Int64out Stringout Lso)
 
 OUTPUT=""
 PRODUCTS="${ROOT}/bin/${ARCH}"
@@ -177,7 +179,7 @@ function start_proxies {
     local case="$1" spec
     local -a specs=()
     case "${case}" in
-        accounting) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
+        accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
         deadline-queue) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
     esac
@@ -280,6 +282,33 @@ function run_deadline {
     run_queue_trial records-above above "${above}"
 }
 
+# The case queued-simm: one execution of the program for each mode and each output record kind. A normal execution holds one Retired
+# send and the delayed fault proxy traces its SET requests; a deadline execution holds none and the dropping fault proxy traces them.
+function run_simm {
+    local mode kind tag status trace
+    local -a command
+    for mode in "${SIMM_MODES[@]}"; do
+        for kind in "${SIMM_KINDS[@]}"; do
+            tag="records-${mode}-${kind}"
+            status=0
+            trace="active-response-drop"
+            [[ "${mode}" != normal ]] || trace="active-response-delay"
+            if [[ "${mode}" == normal ]]; then
+                run_held "${tag}" "${OUTPUT}/hold-${kind}" 1 "${PROCESS_SECONDS}" queued-simm "SNMP3_SIMM_MODE=${mode}" \
+                    "SNMP3_SIMM_KIND=${kind}" "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/${trace}.stdout" || status=$?
+            else
+                command=("${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker"
+                    "${ROOT}/dbd/snmp3RecordTest.dbd" "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db"
+                    "${OUTPUT}/workers.stderr" queued-simm)
+                timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_SIMM_MODE=${mode}" "SNMP3_SIMM_KIND=${kind}" \
+                    "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/${trace}.stdout" "${command[@]}" \
+                    < /dev/null > "${OUTPUT}/${tag}.stdout" 2> "${OUTPUT}/${tag}.stderr" || status=$?
+            fi
+            write_rc "${tag}" "${status}"
+        done
+    done
+}
+
 # Runs one case. Sets the status that the judge returns in CASE_STATUS.
 function run_case {
     local case="$1" port aborted=0
@@ -290,6 +319,7 @@ function run_case {
         case "${case}" in
             near-deadline) run_near ;;
             deadline-queue) run_deadline ;;
+            queued-simm) run_simm ;;
             *) run_program "${case}" ;;
         esac
     else

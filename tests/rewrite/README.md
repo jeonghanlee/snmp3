@@ -553,7 +553,7 @@ bash tests/rewrite/test_records.bash --case baseline --output work/r6-records
 python3 tests/rewrite/test_records.py --case scan-proc --output work/r6-scan-proc
 python3 tests/rewrite/test_records.py --case alarm-flow --output work/r6-alarm-flow
 python3 tests/rewrite/test_records.py --case chain-flow --output work/r6-chain-flow
-python3 tests/rewrite/test_records.py --case queued-simm --output work/r6-queued-simm
+bash tests/rewrite/test_records.bash --case queued-simm --output work/r6-queued-simm
 python3 tests/rewrite/test_records.py --case boundaries --output work/r6-boundaries
 python3 tests/rewrite/test_records.py --case retirement-flow --output work/r6-retirement
 bash tests/rewrite/test_records.bash --case edges --output work/r6-edges
