@@ -1,8 +1,8 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue and queued-simm are moved so far.
-#   records.pl port                  print a free UDP port of the loopback address
+# accounting, near-deadline, deadline-queue, queued-simm and retirement-flow are moved so far.
+#   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
 #                                    ports that OUT/NAME.port holds
@@ -21,19 +21,28 @@ use warnings;
 use Cwd qw(abs_path);
 use File::Basename qw(dirname);
 use IO::Socket::INET;
+use IO::Socket::IP;
 use JSON::PP;
 use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
-my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm);
+my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow);
 my $AGENT = 'agent-ipv4-1';
+# The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
+my $AGENT6 = 'agent-ipv6-2';
+my %SECOND_AGENT = ('retirement-flow' => 'retirement-response');
 # The fault proxies that a case starts after the agent, in the order of their start, and the windows of the Retired send that
 # the case holds.
 my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], 'near-deadline' => [qw(near-response-delay)],
-               'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)]);
-my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1);
-# The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size).
+               'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
+               'retirement-flow' => [qw(retirement-response retirement-progress)]);
+my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
+# The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
+# case that judges that it holds more than one send.
 my %BATCH = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1);
+my %BATCH_OVER = ('retirement-flow' => 1);
+# The cases that hold the Retired send of the normal executions only (the deadline executions hold none).
+my %HOLD_NORMAL_ONLY = ('queued-simm' => 1, 'retirement-flow' => 1);
 # The case near-deadline runs the program once for each margin (ms) and each repeat, the repeats being the outer loop.
 my @NEAR_MARGINS = (14, 16, 18, 20, 22);
 my $NEAR_REPEATS = 2;
@@ -42,10 +51,13 @@ my $NEAR_DELAY_MS = 300;
 my $DEADLINE_TRIALS = 3;
 my $NATIVE_TIMEOUT_MS = 10000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
-my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1);
+my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
+# The case retirement-flow runs the program for each mode and each input record kind; only the normal executions hold the Retired send.
+my @RETIREMENT_MODES = qw(normal deadline);
+my @RETIREMENT_KINDS = qw(Ai Longin Int64in Stringin Lsi Waveform);
 
 # The bindings of the case: name, object index, operation, value type, capacity.
 my @SPECS = (['IntegerRead', 1, 'get', 'integer', 1], ['Counter32Read', 2, 'get', 'counter32', 1],
@@ -86,7 +98,11 @@ sub required {
 }
 
 sub free_port {
-    my $socket = IO::Socket::INET->new(Proto => 'udp', LocalAddr => '127.0.0.1', LocalPort => 0)
+    my ($family) = @_;
+    $family //= 4;
+    $family =~ /^[46]\z/ or die "usage: records.pl port [4|6]\n";
+    my $socket = $family == 4 ? IO::Socket::INET->new(Proto => 'udp', LocalAddr => '127.0.0.1', LocalPort => 0)
+                              : IO::Socket::IP->new(Proto => 'udp', Domain => AF_INET6, LocalAddr => '::1', LocalPort => 0)
         or die "cannot bind a UDP socket: $!\n";
     print $socket->sockport(), "\n";
     close($socket);
@@ -150,6 +166,17 @@ sub config {
         push @profiles, { %local, id => 'Deadline', timeoutMs => $NATIVE_TIMEOUT_MS };
         push @endpoints, { id => 'Deadline', address => '127.0.0.1', port => $dropped_port, profile => 'Deadline' };
         push @bindings, map { { %$_, id => "Deadline$_->{id}", endpoint => 'Deadline' } } @outputs;
+    }
+    if ($case eq 'retirement-flow') {
+        # The Local endpoint goes through the controlled proxy; the independent address is the second agent (family 6) behind its
+        # own proxy, and reads through it while the Local source is held.
+        my ($response, $progress) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
+        $endpoints[0]{port} = $response;
+        $local{timeoutMs} = $NATIVE_TIMEOUT_MS;
+        push @profiles, { %local, id => 'Local6', communityFile => "$dir/$AGENT6-community" };
+        push @endpoints, { id => 'Direct6', address => '::1', port => $progress, profile => 'Local6' };
+        my ($read) = grep { $_->{id} eq 'IntegerRead' } @bindings;
+        push @bindings, { %$read, id => 'ProgressRead', endpoint => 'Direct6' };
     }
     if ($case eq 'near-deadline') {
         my ($delayed) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
@@ -248,6 +275,9 @@ sub run_tags {
     }
     if ($case eq 'queued-simm') {
         return map { my $mode = $_; map { "records-$mode-$_" } @SIMM_KINDS } @SIMM_MODES;
+    }
+    if ($case eq 'retirement-flow') {
+        return map { my $mode = $_; map { "records-$mode-$_" } @RETIREMENT_KINDS } @RETIREMENT_MODES;
     }
     return 'records' unless $case eq 'near-deadline';
     return map { my $repeat = $_; map { "records-near-${_}ms-$repeat" } @NEAR_MARGINS } 1 .. $NEAR_REPEATS;
@@ -352,7 +382,8 @@ sub hold_ok {
     my $held = -f "$dir/$tag.retired.json" ? decode_json(read_file("$dir/$tag.retired.json")) : {};
     return (!grep { !$held->{$_} } qw(attached held released detached)) && !$held->{error} && !$held->{cleanup_error} &&
            ($held->{activation} // -1) == 1 && @{ $held->{windows_held} || [] } == $WINDOWS{$case} &&
-           (!defined $BATCH{$case} || ($held->{batch} // 0) == $BATCH{$case}) ? 1 : 0;
+           (!defined $BATCH{$case} || ($held->{batch} // 0) == $BATCH{$case}) &&
+           (!defined $BATCH_OVER{$case} || ($held->{batch} // 0) > $BATCH_OVER{$case}) ? 1 : 0;
 }
 
 # The checks that the former harness adds for a case after the checks that every case shares.
@@ -500,6 +531,58 @@ sub case_checks {
                 !grep({ ($_->{command} // -1) != 163 } @requests) &&
                 join(',', map { $_->{request_id} } @requests) eq join(',', map { $_->{request_id} } @responses) ? 1 : 0];
         }
+    } elsif ($case eq 'retirement-flow') {
+        my $absent = "\0absent";
+        my @rows = grep { ($_->{event} // '') eq 'input_retirement' } @$observed;
+        push @$checks, ['retirement-inventory', join(',', map { ($_->{mode} // $absent) . ' ' . ($_->{record} // $absent) } @rows) eq
+            join(',', map { my $mode = $_; map { "$mode Records_$_" } @RETIREMENT_KINDS } @RETIREMENT_MODES) ? 1 : 0];
+        my $trace = sub { map { JSON::PP->new->utf8->decode($_) } split /\n/, read_file("$dir/$_[0].stdout") };
+        my @wire = $trace->('retirement-response');
+        my @progress = $trace->('retirement-progress');
+        for my $pair (['source', \@wire, 102], ['independent', \@progress, 12]) {
+            my ($name, $events, $count) = @$pair;
+            my @requests = grep { ($_->{event} // '') eq 'fault_request' } @$events;
+            my @responses = grep { ($_->{event} // '') eq 'fault_response' } @$events;
+            push @$checks, ["retirement-$name-wire", @requests == $count && @responses == $count &&
+                join(',', map { $_->{request_id} // $absent } @requests) eq join(',', map { $_->{request_id} // $absent } @responses) ? 1 : 0];
+        }
+        my $commands = sub { my ($command) = @_; scalar grep { ($_->{event} // '') eq 'fault_request' && ($_->{command} // -1) == $command } @wire };
+        push @$checks, ['retirement-wire-commands', $commands->(163) == 60 && $commands->(160) == 42 &&
+            scalar(grep { ($_->{event} // '') eq 'fault_controlled' && ($_->{mode} // '') eq 'drop-all' } @wire) == 6 ? 1 : 0];
+        for my $row (@rows) {
+            my $deadline = required($row, 'mode') eq 'deadline' ? 1 : 0;
+            my $label = $row->{mode} . '-' . substr(required($row, 'record'), length 'Records_');
+            my $single = $row->{single_bytes} // 0;
+            push @$checks, ["$label-retirement-accounting", ($row->{held_count} // -1) == 2 && ($row->{held_bytes} // -1) == 2 * $single &&
+                2 * $single > 0 && (!$deadline || ($row->{consumed_count} // -1) == 1 && ($row->{consumed_bytes} // -1) == $single) ? 1 : 0];
+            my $sent = $row->{sent};
+            my $recovered = $row->{retry_recovered};
+            push @$checks, ["$label-retirement-outcome", ($row->{terminal} // -1) == ($deadline ? 2 : 1) &&
+                defined $sent && ref $sent eq 'JSON::PP::Boolean' && ($sent ? 1 : 0) == ($deadline ? 0 : 1) &&
+                ($row->{source_packets} // -1) == ($deadline ? 1 : 2) && ($row->{source_generations} // -1) == 3 &&
+                ($row->{source_completions} // -1) == 3 && ($row->{flnk} // -1) == 3 &&
+                defined $recovered && ref $recovered eq 'JSON::PP::Boolean' && $recovered ? 1 : 0];
+            my ($started, $queued, $progressed, $released, $ended) =
+                map { $row->{$_} // 0 } 'started_at', 'queued_at', 'progress_at', 'released_at', $deadline ? 'reap_at' : 'retired_at';
+            push @$checks, ["$label-retirement-progress", 0 < $started && $started < $queued && $queued < $progressed &&
+                $progressed < $released && $released < $ended &&
+                scalar(grep { ($_->{event} // '') eq 'fault_request' && ($_->{command} // -1) == 160 &&
+                    $queued * 1000 < required($_, 'monotonic_ns') && required($_, 'monotonic_ns') < $progressed * 1000 } @progress) == 1 ? 1 : 0];
+            push @$checks, ["$label-retirement-message", !$deadline ||
+                ($row->{empty_comm_events} // 0) >= 1 && ($row->{never_sent_events} // 0) >= 1 ? 1 : 0];
+            my @packets = grep { ($_->{event} // '') eq 'fault_request' && $started * 1000 < required($_, 'monotonic_ns') &&
+                required($_, 'monotonic_ns') < $released * 1000 } @wire;
+            push @$checks, ["$label-retirement-blocked-wire", @packets == 1 && ($packets[0]{command} // -1) == 160 ? 1 : 0];
+            next if $deadline;
+            my $receipt = decode_json(read_file("$dir/records-$label.retired.json"));
+            my ($result) = grep { ($_->{code} // -1) == 4 && ($_->{at} // 0) >= $started } @{ $row->{timeline} || [] };
+            $result ||= {};
+            my $same = sub { my ($left, $right) = @_; defined $left ? defined $right && $left == $right : !defined $right };
+            push @$checks, ["$label-retirement-genuine-boundary", $same->($receipt->{batch}, $result->{batch}) &&
+                $same->($receipt->{epoch}, $result->{epoch}) && ($result->{at} // 0) < $queued &&
+                ($receipt->{held_ns} // 0) < $queued * 1000 && $queued * 1000 < $released * 1000 &&
+                $released * 1000 <= ($receipt->{released_ns} // 0) && ($receipt->{released_ns} // 0) < ($row->{retired_at} // 0) * 1000 ? 1 : 0];
+        }
     } elsif ($case eq 'edges') {
         push @$checks, ['actual-input-edges', any_event($observed, 'input_edges', qw(precision_rejected binary_exact))];
         my $order = 0;
@@ -526,6 +609,22 @@ sub case_checks {
     return;
 }
 
+# The checks of the start of one fixture agent: it is ready, and the one socket that it holds is on its own port and address family.
+sub agent_checks {
+    my ($checks, $dir, $name) = @_;
+    return unless -f "$dir/$name.ready";
+    my $ready = read_file("$dir/$name.ready") =~ /^1/ ? 1 : 0;
+    push @$checks, ["$name:bind-ready", $ready];
+    return unless $ready;
+    my $six = $name eq $AGENT6;
+    my $state = decode_json(read_file("$dir/$name.sockets.json"));
+    my @listeners = @{ $state->{sockets} };
+    my $port = (split ' ', read_file("$dir/$name.port"))[0];
+    push @$checks, ["$name:only-owned-loopback-listener", @listeners == 1 && $listeners[0]{table} eq ($six ? 'udp6' : 'udp') &&
+                    $listeners[0]{local} eq sprintf(($six ? '00000000000000000000000001000000' : '0100007F') . ':%04X', $port)];
+    return;
+}
+
 sub judge {
     my ($dir, $case) = @_;
     defined $case && -d $dir or die "usage: records.pl judge OUT CASE\n";
@@ -533,29 +632,28 @@ sub judge {
     my $aborted = -e "$dir/aborted" ? 1 : 0;
     my @checks;
     my @tokens;
-    for my $kind (qw(community auth privacy)) {
-        my $path = "$dir/$AGENT-$kind";
-        next unless -f $path;
-        my $token = read_file($path);
-        $token =~ s/\s+\z//;
-        push @tokens, $token if length $token;
+    my @started = ($AGENT);
+    for my $name (@{ $PROXIES{$case} || [] }) {
+        push @started, $name;
+        push @started, $AGENT6 if ($SECOND_AGENT{$case} // '') eq $name;
     }
-    # The agent.
-    if (-f "$dir/$AGENT.ready") {
-        my $ready = read_file("$dir/$AGENT.ready") =~ /^1/ ? 1 : 0;
-        push @checks, ["$AGENT:bind-ready", $ready];
-        if ($ready) {
-            my $state = decode_json(read_file("$dir/$AGENT.sockets.json"));
-            my @listeners = @{ $state->{sockets} };
-            my $port = (split ' ', read_file("$dir/$AGENT.port"))[0];
-            push @checks, ["$AGENT:only-owned-loopback-listener", @listeners == 1 && $listeners[0]{table} eq 'udp' &&
-                           $listeners[0]{local} eq sprintf('0100007F:%04X', $port)];
+    for my $agent (grep { $_ eq $AGENT || $_ eq $AGENT6 } @started) {
+        for my $kind (qw(community auth privacy)) {
+            my $path = "$dir/$agent-$kind";
+            next unless -f $path;
+            my $token = read_file($path);
+            $token =~ s/\s+\z//;
+            push @tokens, $token if length $token;
         }
     }
-    # The fault proxies of the case, in the order of their start.
+    # The agents and the fault proxies of the case, in the order of their start.
     my @proxies = @{ $PROXIES{$case} || [] };
-    for my $name (@proxies) {
-        push @checks, ["$name:ready", read_file("$dir/$name.ready") =~ /^1/ ? 1 : 0] if -f "$dir/$name.ready";
+    for my $name (@started) {
+        if ($name eq $AGENT || $name eq $AGENT6) {
+            agent_checks(\@checks, $dir, $name);
+        } elsif (-f "$dir/$name.ready") {
+            push @checks, ["$name:ready", read_file("$dir/$name.ready") =~ /^1/ ? 1 : 0];
+        }
     }
     # The record test program.
     my @observed;
@@ -564,7 +662,8 @@ sub judge {
     my $judged = eval {
         for my $tag (@tags) {
             -f "$dir/$tag.rc" or die "the record test program did not run\n";
-            push @checks, ["$tag:retired-hold", hold_ok($dir, $tag, $case)] if $WINDOWS{$case} && ($case ne 'queued-simm' || $tag =~ /^records-normal-/);
+            push @checks, ["$tag:retired-hold", hold_ok($dir, $tag, $case)]
+                if $WINDOWS{$case} && (!$HOLD_NORMAL_ONLY{$case} || $tag =~ /^records-normal-/);
             my ($code, $forced) = split ' ', read_file("$dir/$tag.rc");
             push @checks, ["$tag:return", $code == 0 && !$forced];
             my @run = events(read_file("$dir/$tag.stdout"));
@@ -606,7 +705,7 @@ sub judge {
         write_file("$dir/abort.json", JSON::PP->new->canonical->pretty->encode({ message => "$judge_error" }));
     }
     # The stop of the proxies, last started first, then of the agent, and the scan of the records.
-    for my $name (reverse(@proxies), $AGENT) {
+    for my $name (reverse @started) {
         next unless -f "$dir/$name.stop";
         my ($code, $forced) = split ' ', read_file("$dir/$name.stop");
         push @checks, ["$name:normal-stop", $code == 0 && !$forced];
@@ -632,12 +731,13 @@ sub judge {
         if $case eq 'near-deadline' || $case eq 'deadline-queue';
     push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-queued-simm.db",
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
+    push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;
     my %result = (passed => $passed ? JSON::PP::true : JSON::PP::false, aborted => $aborted ? JSON::PP::true : JSON::PP::false,
         checks => [map { { name => $_->[0], passed => $_->[1] ? JSON::PP::true : JSON::PP::false } } @checks],
-        inputs => digests(@inputs), loaded_libraries => digests(@libraries, map { libraries("$dir/$_.stderr") } @tags, @proxies, $AGENT),
+        inputs => digests(@inputs), loaded_libraries => digests(@libraries, map { libraries("$dir/$_.stderr") } @tags, @proxies, grep { $_ eq $AGENT || $_ eq $AGENT6 } @started),
         scope => "Record case $case; qualifies this invocation only and does not close the full T1-T14 matrix");
     write_file("$dir/results.json", JSON::PP->new->canonical->pretty->encode(\%result));
     printf "%s %s\n", $_->[1] ? 'PASS' : 'FAIL', $_->[0] for @checks;
@@ -648,7 +748,7 @@ sub judge {
 sub main {
     my ($command, @arguments) = @_;
     defined $command or die "usage: records.pl port|sockets|config|faultport|budgets|judge ...\n";
-    return free_port() if $command eq 'port';
+    return free_port(@arguments) if $command eq 'port';
     return sockets(@arguments) if $command eq 'sockets';
     return config(@arguments) if $command eq 'config';
     return fault_port(@arguments) if $command eq 'faultport';

@@ -242,6 +242,38 @@
       ],
       "also": [],
       "case": "queued-simm"
+    },
+    {
+      "id": "R21",
+      "file": "tests/rewrite/helpers/retired_hold.py",
+      "old": "receipt.update(released=True, detached=True, released_ns=seen[\"released_ns\"])",
+      "new": "receipt.update(released=True, detached=False, released_ns=seen[\"released_ns\"])",
+      "intended": [
+        "records-normal-Ai:retired-hold",
+        "records-normal-Longin:retired-hold",
+        "records-normal-Int64in:retired-hold",
+        "records-normal-Stringin:retired-hold",
+        "records-normal-Lsi:retired-hold",
+        "records-normal-Waveform:retired-hold"
+      ],
+      "also": [],
+      "case": "retirement-flow"
+    },
+    {
+      "id": "R22",
+      "file": "tests/rewrite/RecordTest.cpp",
+      "old": "sourcePackets,monitor.emptyComm.load(),monitor.neverSent.load(),timeline(events).c_str());",
+      "new": "sourcePackets,monitor.emptyComm.load(),0*monitor.neverSent.load(),timeline(events).c_str());",
+      "intended": [
+        "deadline-Ai-retirement-message",
+        "deadline-Longin-retirement-message",
+        "deadline-Int64in-retirement-message",
+        "deadline-Stringin-retirement-message",
+        "deadline-Lsi-retirement-message",
+        "deadline-Waveform-retirement-message"
+      ],
+      "also": [],
+      "case": "retirement-flow"
     }
   ],
   "unproven": [
@@ -320,6 +352,26 @@
     {
       "check": "{normal,deadline}-{Ao,Longout,Int64out,Stringout,Lso}-actual-queued-switch, {normal,deadline}-{Ao,Longout,Int64out,Stringout,Lso}-completion-and-wire, normal-{Ao,Longout,Int64out,Stringout,Lso}-message-monitor and normal-{Ao,Longout,Int64out,Stringout,Lso}-actual-Retired-boundary",
       "reason": "No mutant of this table. The two rows of the case queued-simm are aimed at the hold of the normal executions and at the message monitor of the deadline executions."
+    },
+    {
+      "check": "agent-ipv6-2:bind-ready, agent-ipv6-2:only-owned-loopback-listener and agent-ipv6-2:normal-stop",
+      "reason": "No mutant of this table. The second agent is the fixture of the cell, not the module."
+    },
+    {
+      "check": "retirement-response:ready, retirement-progress:ready, retirement-progress:normal-stop and retirement-response:normal-stop",
+      "reason": "No mutant of this table. They are checks of the fault proxies of the cell, not of the module."
+    },
+    {
+      "check": "records-{normal,deadline}-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}:return (twelve checks)",
+      "reason": "No mutant of this table. Only a failing check inside the C++ test program makes each of them fail, and a row that only the C++ test bodies can kill is not counted as proof of the move."
+    },
+    {
+      "check": "retirement-inventory, retirement-source-wire, retirement-independent-wire and retirement-wire-commands",
+      "reason": "No mutant of this table. The first lists the executions of the cell and the others count the requests of its fault proxies."
+    },
+    {
+      "check": "{normal,deadline}-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}-retirement-accounting, {normal,deadline}-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}-retirement-outcome, {normal,deadline}-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}-retirement-progress, {normal,deadline}-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}-retirement-blocked-wire, normal-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}-retirement-message and normal-{Ai,Longin,Int64in,Stringin,Lsi,Waveform}-retirement-genuine-boundary",
+      "reason": "No mutant of this table. The two rows of the case retirement-flow are aimed at the hold of the normal executions and at the message check of the deadline executions."
     }
   ],
   "predictions_written": "2026-11-27T16:07Z, before any mutant of the series was built",
@@ -327,5 +379,6 @@
   "predictions_written_R13_to_R14": "2026-11-27T22:56Z",
   "predictions_written_R15_to_R16": "2026-11-28T03:31Z",
   "predictions_written_R17_to_R18": "2026-11-28T07:04Z",
-  "predictions_written_R19_to_R20": "2026-11-28T10:13Z"
+  "predictions_written_R19_to_R20": "2026-11-28T10:13Z",
+  "predictions_written_R21_to_R22": "2026-11-28T20:39Z"
 }

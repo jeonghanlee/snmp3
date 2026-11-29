@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline, deadline-queue and queued-simm are moved so far; the other cases of the former
-# harness test_records.py still run there. The cell starts the fixture agent and the fault proxies of the case, writes the configuration,
-# runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the proxies and the agent
-# and judges.
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm and retirement-flow are moved so far; the other cases
+# of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
+# writes the configuration, runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the
+# proxies and the agents and judges.
 # usage: test_records.bash --output NEW_DIRECTORY [--products DIRECTORY] [--sanitizers] [--case CASE]
 # exit status: 0 every check passed, 1 a check failed, 2 the cell could not be judged (a case that is not moved is refused)
 
@@ -18,10 +18,11 @@ readonly JUDGE="${HERE}/records.pl"
 readonly ARCH="linux-x86_64"
 readonly AGENT_USER="fixtureUser"
 readonly AGENT_NAME="agent-ipv4-1"
+readonly AGENT6_NAME="agent-ipv6-2"
 readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
-readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm)
+readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow)
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
 readonly -a PROXY_SPECS_NEAR=("near-response-delay delay 300")
@@ -34,11 +35,14 @@ readonly DEADLINE_SAMPLE_BUDGET_MS=1000
 readonly QUEUE_PROCESS_SECONDS=180
 readonly -a SIMM_MODES=(normal deadline)
 readonly -a SIMM_KINDS=(Ao Longout Int64out Stringout Lso)
+readonly -a RETIREMENT_MODES=(normal deadline)
+readonly -a RETIREMENT_KINDS=(Ai Longin Int64in Stringin Lsi Waveform)
 
 OUTPUT=""
 PRODUCTS="${ROOT}/bin/${ARCH}"
 SANITIZERS=0
-AGENT_PID=""
+declare -A AGENT_PIDS=()
+declare -a AGENT_NAMES=()
 declare -a ENV_RUN=()
 declare -a PROXY_NAMES=()
 declare -a PROXY_PIDS=()
@@ -46,7 +50,7 @@ declare -a PROXY_PIDS=()
 function die {
     printf "test_records: %s\n" "$1" >&2
     stop_proxies
-    stop_agent
+    stop_agents
     exit 2
 }
 
@@ -57,37 +61,46 @@ function new_secret {
         die "cannot write a secret file"
 }
 
-# Ends the agent with SIGTERM, waits for it and keeps its exit status and whether it had to be killed in OUTPUT/NAME.stop.
-function stop_agent {
-    local status=0 forced=0 started alive
-    [[ -n "${AGENT_PID}" ]] || return 0
-    kill -TERM "${AGENT_PID}" 2> /dev/null
-    started=${SECONDS}
-    while [[ $((SECONDS - started)) -lt ${STOP_SECONDS} ]]; do
-        alive="$(ps -o stat= -p "${AGENT_PID}" 2> /dev/null)"
-        [[ -n "${alive}" && "${alive}" != Z* ]] || break
-        sleep 0.01
+# Ends the agents with SIGTERM, the last started first, waits for each and keeps its exit status and whether it had to be killed in
+# OUTPUT/NAME.stop.
+function stop_agents {
+    local index name pid status forced started alive
+    for ((index = ${#AGENT_NAMES[@]} - 1; index >= 0; index--)); do
+        name="${AGENT_NAMES[${index}]}"
+        pid="${AGENT_PIDS[${name}]}"
+        status=0
+        forced=0
+        kill -TERM "${pid}" 2> /dev/null
+        started=${SECONDS}
+        while [[ $((SECONDS - started)) -lt ${STOP_SECONDS} ]]; do
+            alive="$(ps -o stat= -p "${pid}" 2> /dev/null)"
+            [[ -n "${alive}" && "${alive}" != Z* ]] || break
+            sleep 0.01
+        done
+        alive="$(ps -o stat= -p "${pid}" 2> /dev/null)"
+        if [[ -n "${alive}" && "${alive}" != Z* ]]; then
+            kill -KILL "${pid}" 2> /dev/null
+            forced=1
+        fi
+        wait "${pid}" 2> /dev/null || status=$?
+        printf "%s\t%s\n" "${status}" "${forced}" > "${OUTPUT}/${name}.stop"
     done
-    alive="$(ps -o stat= -p "${AGENT_PID}" 2> /dev/null)"
-    if [[ -n "${alive}" && "${alive}" != Z* ]]; then
-        kill -KILL "${AGENT_PID}" 2> /dev/null
-        forced=1
-    fi
-    wait "${AGENT_PID}" 2> /dev/null || status=$?
-    printf "%s\t%s\n" "${status}" "${forced}" > "${OUTPUT}/${AGENT_NAME}.stop"
-    AGENT_PID=""
+    AGENT_NAMES=()
+    AGENT_PIDS=()
 }
 
-# Starts the fixture agent and waits until it says that it is ready. Returns 0 when it is ready.
+# Starts a fixture agent of the address family FAMILY (4 or 6) under the name NAME (by default the first agent of the family 4) and
+# waits until it says that it is ready. Returns 0 when it is ready.
+# usage: start_agent [NAME FAMILY]
 function start_agent {
-    local port community auth privacy started
-    port="$(perl "${JUDGE}" port)" || die "no free UDP port"
-    new_secret "${OUTPUT}/${AGENT_NAME}-community"
-    new_secret "${OUTPUT}/${AGENT_NAME}-auth"
-    new_secret "${OUTPUT}/${AGENT_NAME}-privacy"
-    read -r community < "${OUTPUT}/${AGENT_NAME}-community"
-    read -r auth < "${OUTPUT}/${AGENT_NAME}-auth"
-    read -r privacy < "${OUTPUT}/${AGENT_NAME}-privacy"
+    local name="${1:-${AGENT_NAME}}" family="${2:-4}" port community auth privacy started pid
+    port="$(perl "${JUDGE}" port "${family}")" || die "no free UDP port"
+    new_secret "${OUTPUT}/${name}-community"
+    new_secret "${OUTPUT}/${name}-auth"
+    new_secret "${OUTPUT}/${name}-privacy"
+    read -r community < "${OUTPUT}/${name}-community"
+    read -r auth < "${OUTPUT}/${name}-auth"
+    read -r privacy < "${OUTPUT}/${name}-privacy"
     (umask 077 && printf "%s\n" \
         "com2sec nativeComV4 127.0.0.1 ${community}" \
         "com2sec6 nativeComV6 ::1 ${community}" \
@@ -102,17 +115,19 @@ function start_agent {
         "view nativeView included .1.3.6.1.6.3.10.2.1.4" \
         "access nativeGroup \"\" usm noauth prefix nativeView nativeView none" \
         "createUser independentFixtureUser SHA ${auth} AES ${privacy}" \
-        "group nativeGroup usm independentFixtureUser" > "${OUTPUT}/${AGENT_NAME}.conf") || die "cannot write the agent configuration"
-    "${ENV_RUN[@]}" "${PRODUCTS}/snmp3NativeAgent" "${port}" 4 "${OUTPUT}/${AGENT_NAME}.conf" \
-        > "${OUTPUT}/${AGENT_NAME}.stdout" 2> "${OUTPUT}/${AGENT_NAME}.stderr" &
-    AGENT_PID=$!
-    printf "%s\n" "${port}" > "${OUTPUT}/${AGENT_NAME}.port"
-    printf "0\n" > "${OUTPUT}/${AGENT_NAME}.ready"
+        "group nativeGroup usm independentFixtureUser" > "${OUTPUT}/${name}.conf") || die "cannot write the agent configuration"
+    "${ENV_RUN[@]}" "${PRODUCTS}/snmp3NativeAgent" "${port}" "${family}" "${OUTPUT}/${name}.conf" \
+        > "${OUTPUT}/${name}.stdout" 2> "${OUTPUT}/${name}.stderr" &
+    pid=$!
+    AGENT_PIDS[${name}]="${pid}"
+    AGENT_NAMES+=("${name}")
+    printf "%s\n" "${port}" > "${OUTPUT}/${name}.port"
+    printf "0\n" > "${OUTPUT}/${name}.ready"
     started=${SECONDS}
-    while [[ $((SECONDS - started)) -lt ${READY_SECONDS} ]] && kill -0 "${AGENT_PID}" 2> /dev/null; do
-        if grep -q '"event":"agent_ready"' "${OUTPUT}/${AGENT_NAME}.stdout" 2> /dev/null; then
-            printf "1\n" > "${OUTPUT}/${AGENT_NAME}.ready"
-            perl "${JUDGE}" sockets "${AGENT_PID}" "${port}" "${OUTPUT}/${AGENT_NAME}.sockets.json" ||
+    while [[ $((SECONDS - started)) -lt ${READY_SECONDS} ]] && kill -0 "${pid}" 2> /dev/null; do
+        if grep -q '"event":"agent_ready"' "${OUTPUT}/${name}.stdout" 2> /dev/null; then
+            printf "1\n" > "${OUTPUT}/${name}.ready"
+            perl "${JUDGE}" sockets "${pid}" "${port}" "${OUTPUT}/${name}.sockets.json" ||
                 die "cannot read the sockets of the agent"
             return 0
         fi
@@ -152,13 +167,16 @@ function stop_proxies {
 }
 
 # Starts one fault proxy of the loopback address in front of the agent and waits until it announces its port. Returns 0 when it is ready.
+# The mode controlled reads the response mode that the program writes to OUTPUT/response-mode.txt.
+# usage: start_proxy NAME MODE [DELAY_MS [FAMILY [AGENT]]]
 function start_proxy {
-    local name="$1" mode="$2" delay="${3:-}" agent_port started port
-    local -a extra=()
-    agent_port="$(< "${OUTPUT}/${AGENT_NAME}.port")"
+    local name="$1" mode="$2" delay="${3:-}" family="${4:-4}" agent="${5:-${AGENT_NAME}}" agent_port started port
+    local -a extra=() control=()
+    agent_port="$(< "${OUTPUT}/${agent}.port")"
     [[ -z "${delay}" ]] || extra=(--delay-ms "${delay}")
-    "${ENV_RUN[@]}" python3 "${ROOT}/tests/rewrite/helpers/udp_fault.py" --family 4 --agent-port "${agent_port}" --mode "${mode}" "${extra[@]}" \
-        > "${OUTPUT}/${name}.stdout" 2> "${OUTPUT}/${name}.stderr" &
+    [[ "${mode}" != controlled ]] || control=("SNMP3_RECORD_FAULT_CONTROL=${OUTPUT}/response-mode.txt")
+    "${ENV_RUN[@]}" "${control[@]}" python3 "${ROOT}/tests/rewrite/helpers/udp_fault.py" --family "${family}" --agent-port "${agent_port}" \
+        --mode "${mode}" "${extra[@]}" > "${OUTPUT}/${name}.stdout" 2> "${OUTPUT}/${name}.stderr" &
     PROXY_NAMES+=("${name}")
     PROXY_PIDS+=($!)
     printf "0\n" > "${OUTPUT}/${name}.ready"
@@ -178,6 +196,15 @@ function start_proxy {
 function start_proxies {
     local case="$1" spec
     local -a specs=()
+    if [[ "${case}" == retirement-flow ]]; then
+        # The controlled proxy in front of the first agent carries the source requests; the second agent, of the family 6, and
+        # the proxy in front of it carry the independent address that proves progress while the source is held.
+        printf "pass\n" > "${OUTPUT}/response-mode.txt"
+        start_proxy retirement-response controlled "" 4 "${AGENT_NAME}" || return 1
+        start_agent "${AGENT6_NAME}" 6 || return 1
+        start_proxy retirement-progress pass "" 6 "${AGENT6_NAME}" || return 1
+        return 0
+    fi
     case "${case}" in
         accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
@@ -309,6 +336,31 @@ function run_simm {
     done
 }
 
+# The case retirement-flow: one execution of the program for each mode and each input record kind. A normal execution holds one Retired
+# send; both kinds trace the requests of the controlled proxy in OUTPUT/retirement-response.stdout.
+function run_retirement {
+    local mode kind tag status
+    local -a command environment
+    for mode in "${RETIREMENT_MODES[@]}"; do
+        for kind in "${RETIREMENT_KINDS[@]}"; do
+            tag="records-${mode}-${kind}"
+            status=0
+            environment=("SNMP3_RETIREMENT_MODE=${mode}" "SNMP3_RETIREMENT_KIND=${kind}"
+                "SNMP3_RECORD_FAULT_CONTROL=${OUTPUT}/response-mode.txt" "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/retirement-response.stdout")
+            if [[ "${mode}" == normal ]]; then
+                run_held "${tag}" "${OUTPUT}/hold-${kind}" 1 "${PROCESS_SECONDS}" retirement-flow "${environment[@]}" || status=$?
+            else
+                command=("${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker"
+                    "${ROOT}/dbd/snmp3RecordTest.dbd" "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db"
+                    "${OUTPUT}/workers.stderr" retirement-flow)
+                timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "${environment[@]}" "${command[@]}" \
+                    < /dev/null > "${OUTPUT}/${tag}.stdout" 2> "${OUTPUT}/${tag}.stderr" || status=$?
+            fi
+            write_rc "${tag}" "${status}"
+        done
+    done
+}
+
 # Runs one case. Sets the status that the judge returns in CASE_STATUS.
 function run_case {
     local case="$1" port aborted=0
@@ -320,6 +372,7 @@ function run_case {
             near-deadline) run_near ;;
             deadline-queue) run_deadline ;;
             queued-simm) run_simm ;;
+            retirement-flow) run_retirement ;;
             *) run_program "${case}" ;;
         esac
     else
@@ -327,7 +380,7 @@ function run_case {
     fi
     [[ ${aborted} -eq 0 ]] || : > "${OUTPUT}/aborted"
     stop_proxies
-    stop_agent
+    stop_agents
     CASE_STATUS=0
     perl "${JUDGE}" judge "${OUTPUT}" "${case}" || CASE_STATUS=$?
 }

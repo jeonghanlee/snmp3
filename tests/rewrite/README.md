@@ -555,7 +555,7 @@ python3 tests/rewrite/test_records.py --case alarm-flow --output work/r6-alarm-f
 python3 tests/rewrite/test_records.py --case chain-flow --output work/r6-chain-flow
 bash tests/rewrite/test_records.bash --case queued-simm --output work/r6-queued-simm
 python3 tests/rewrite/test_records.py --case boundaries --output work/r6-boundaries
-python3 tests/rewrite/test_records.py --case retirement-flow --output work/r6-retirement
+bash tests/rewrite/test_records.bash --case retirement-flow --output work/r6-retirement
 bash tests/rewrite/test_records.bash --case edges --output work/r6-edges
 python3 tests/rewrite/test_records.py --case alarms --output work/r6-alarms
 python3 tests/rewrite/test_records.py --case active --output work/r6-active
