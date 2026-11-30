@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm and retirement-flow are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow and stop-inflight are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -26,7 +26,8 @@ use JSON::PP;
 use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
-my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow);
+my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
+               stop-inflight);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -35,7 +36,9 @@ my %SECOND_AGENT = ('retirement-flow' => 'retirement-response');
 # the case holds.
 my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], 'near-deadline' => [qw(near-response-delay)],
                'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
-               'retirement-flow' => [qw(retirement-response retirement-progress)]);
+               'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)]);
+# The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
+my %DROP_PREFIX = ('stop-inflight' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -51,7 +54,7 @@ my $NEAR_DELAY_MS = 300;
 my $DEADLINE_TRIALS = 3;
 my $NATIVE_TIMEOUT_MS = 10000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
-my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
+my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1);
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
@@ -83,6 +86,16 @@ sub write_file {
     print {$fh} $text or die "cannot write $path: $!\n";
     close($fh) or die "cannot close $path: $!\n";
     return;
+}
+
+sub is_true {
+    my ($value) = @_;
+    return defined $value && ref $value eq 'JSON::PP::Boolean' && $value ? 1 : 0;
+}
+
+sub is_false {
+    my ($value) = @_;
+    return defined $value && ref $value eq 'JSON::PP::Boolean' && !$value ? 1 : 0;
 }
 
 sub is_number {
@@ -177,6 +190,12 @@ sub config {
         push @endpoints, { id => 'Direct6', address => '::1', port => $progress, profile => 'Local6' };
         my ($read) = grep { $_->{id} eq 'IntegerRead' } @bindings;
         push @bindings, { %$read, id => 'ProgressRead', endpoint => 'Direct6' };
+    }
+    if (defined $DROP_PREFIX{$case}) {
+        # The Dropped endpoint is the fault proxy in front of the agent; every binding is repeated on it under the prefix.
+        my ($dropped) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
+        push @endpoints, { id => 'Dropped', address => '127.0.0.1', port => $dropped, profile => 'Local' };
+        push @bindings, map { { %$_, id => "$DROP_PREFIX{$case}$_->{id}", endpoint => 'Dropped' } } @bindings;
     }
     if ($case eq 'near-deadline') {
         my ($delayed) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
@@ -583,6 +602,31 @@ sub case_checks {
                 ($receipt->{held_ns} // 0) < $queued * 1000 && $queued * 1000 < $released * 1000 &&
                 $released * 1000 <= ($receipt->{released_ns} // 0) && ($receipt->{released_ns} // 0) < ($row->{retired_at} // 0) * 1000 ? 1 : 0];
         }
+    } elsif ($case eq 'stop-inflight') {
+        my ($stop) = grep { ($_->{event} // '') eq 'stop_inflight' } @$observed;
+        $stop ||= {};
+        my @rows = @{ $stop->{records} || [] };
+        my $alarmed = @rows == 11 && ($stop->{stopped} // -1) == 11 && ($stop->{idle} // -1) == 11 ? 1 : 0;
+        for my $row ($alarmed ? @rows : ()) {
+            next if required($row, 'pact') == 0 && required($row, 'stat') eq 'COMM' && required($row, 'sevr') eq 'INVALID' &&
+                is_false(required($row, 'published'));
+            $alarmed = 0;
+            last;
+        }
+        push @$checks, ['stop-inflight-every-record-completes-with-alarm', $alarmed];
+        push @$checks, ['stop-inflight-waveform-busy-clear', ($stop->{waveform_busy} // -1) == 0 &&
+            scalar(grep { required($_, 'record') =~ /Waveform\z/ && required($_, 'busy') == 0 } @rows) ? 1 : 0];
+        push @$checks, ['stop-inflight-completion-and-FLNK-once-each', ($stop->{completions_delta} // -1) == 11 &&
+            ($stop->{flnk_delta} // -1) == 11];
+        my @timeline = @{ $stop->{timeline} || [] };
+        my @codes = map { required($_, 'code') } @timeline;
+        # One generation is on the worker channel and ten wait in the queue; no native result precedes the stop.
+        push @$checks, ['stop-inflight-one-sent-and-ten-queued-at-stop', scalar(grep { $_ == 14 } @codes) &&
+            ($stop->{pending_at_stop} // -1) == 11 && ($stop->{held_queued} // -1) == 10 &&
+            !scalar(grep { required($_, 'code') == 4 && required($_, 'at') < ($stop->{stop_at_us} // 0) } @timeline) ? 1 : 0];
+        push @$checks, ['stop-inflight-drain-succeeds-and-worker-reaped', is_false($stop->{drain_failed}) &&
+            ($stop->{state} // -1) == 4 && is_true($stop->{settled}) && ($stop->{reap_at_us} // 0) > 0 &&
+            ($stop->{retirement_pending_after} // -1) == 0 ? 1 : 0];
     } elsif ($case eq 'edges') {
         push @$checks, ['actual-input-edges', any_event($observed, 'input_edges', qw(precision_rejected binary_exact))];
         my $order = 0;
@@ -732,6 +776,7 @@ sub judge {
     push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-queued-simm.db",
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
+    push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'stop-inflight';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;
