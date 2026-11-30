@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow and stop-inflight are moved so far; the other cases
-# of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight and stop-downstream are moved
+# so far; the other cases of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
 # writes the configuration, runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the
 # proxies and the agents and judges.
 # usage: test_records.bash --output NEW_DIRECTORY [--products DIRECTORY] [--sanitizers] [--case CASE]
@@ -23,7 +23,7 @@ readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
 readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-    stop-inflight)
+    stop-inflight stop-downstream)
 readonly -a PROXY_SPECS_DROP=("record-response-drop drop-all")
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
@@ -211,7 +211,7 @@ function start_proxies {
         accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
         deadline-queue) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
-        stop-inflight) specs=("${PROXY_SPECS_DROP[@]}") ;;
+        stop-inflight | stop-downstream) specs=("${PROXY_SPECS_DROP[@]}") ;;
     esac
     for spec in "${specs[@]}"; do
         # shellcheck disable=SC2086
@@ -364,6 +364,24 @@ function run_retirement {
     done
 }
 
+# The cases that release a held lock in more than one mode: one execution of the program for each mode, with the mode in
+# SNMP3_RECORD_RELEASE and the files of the execution under records-MODE.
+# usage: run_release CASE MODE...
+function run_release {
+    local case="$1" mode status
+    local -a command
+    shift
+    for mode in "$@"; do
+        status=0
+        command=("${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker"
+            "${ROOT}/dbd/snmp3RecordTest.dbd" "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db"
+            "${OUTPUT}/workers.stderr" "${case}")
+        timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_RECORD_RELEASE=${mode}" "${command[@]}" \
+            < /dev/null > "${OUTPUT}/records-${mode}.stdout" 2> "${OUTPUT}/records-${mode}.stderr" || status=$?
+        write_rc "records-${mode}" "${status}"
+    done
+}
+
 # Runs one case. Sets the status that the judge returns in CASE_STATUS.
 function run_case {
     local case="$1" port aborted=0
@@ -376,6 +394,7 @@ function run_case {
             deadline-queue) run_deadline ;;
             queued-simm) run_simm ;;
             retirement-flow) run_retirement ;;
+            stop-downstream) run_release "${case}" stop shutdown ;;
             *) run_program "${case}" ;;
         esac
     else

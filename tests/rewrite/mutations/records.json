@@ -298,6 +298,28 @@
         "records:return"
       ],
       "case": "stop-inflight"
+    },
+    {
+      "id": "R25",
+      "file": "tests/rewrite/RecordTest.cpp",
+      "old": "const bool separateLockset=dbLockGetLockId(first)!=dbLockGetLockId(external);",
+      "new": "const bool separateLockset=dbLockGetLockId(first)==dbLockGetLockId(external);",
+      "intended": [
+        "downstream-link-is-external-and-connected"
+      ],
+      "also": [],
+      "case": "stop-downstream"
+    },
+    {
+      "id": "R26",
+      "file": "tests/rewrite/RecordTest.cpp",
+      "old": "(unsigned long long)(stoppedAt-stopAt),(unsigned long long)firstAt(events,7),timeline(events).c_str());",
+      "new": "(unsigned long long)(stoppedAt-stopAt+2000000),(unsigned long long)firstAt(events,7),timeline(events).c_str());",
+      "intended": [
+        "held-downstream-does-not-hold-the-stop"
+      ],
+      "also": [],
+      "case": "stop-downstream"
     }
   ],
   "unproven": [
@@ -404,6 +426,14 @@
     {
       "check": "stop-inflight-waveform-busy-clear, stop-inflight-completion-and-FLNK-once-each and stop-inflight-one-sent-and-ten-queued-at-stop",
       "reason": "No mutant of this table. The two rows of the case stop-inflight are aimed at the alarm of every record and at the drain of the stop."
+    },
+    {
+      "check": "records-{stop,shutdown}:return (two checks)",
+      "reason": "No mutant of this table. Only a failing check inside the C++ test program makes each of them fail, and a row that only the C++ test bodies can kill is not counted as proof of the move."
+    },
+    {
+      "check": "eleven-downstream-processings-after-release and shutdown-snmp3-stop-completes-before-held-downstream",
+      "reason": "No mutant of this table. The two rows of the case stop-downstream are aimed at the link and the lockset of the downstream record and at the duration of the stop."
     }
   ],
   "predictions_written": "2026-11-27T16:07Z, before any mutant of the series was built",
@@ -413,5 +443,6 @@
   "predictions_written_R17_to_R18": "2026-11-28T07:04Z",
   "predictions_written_R19_to_R20": "2026-11-28T10:13Z",
   "predictions_written_R21_to_R22": "2026-11-28T20:39Z",
-  "predictions_written_R23_to_R24": "2026-11-30T03:35Z, before any mutant of the rows R23 and R24 was built; the row R24 lists records:return in also after its run, which the prediction had not listed"
+  "predictions_written_R23_to_R24": "2026-11-30T03:35Z, before any mutant of the rows R23 and R24 was built; the row R24 lists records:return in also after its run, which the prediction had not listed",
+  "predictions_written_R25_to_R26": "2026-11-30T09:08Z, before any mutant of the rows R25 and R26 was built"
 }

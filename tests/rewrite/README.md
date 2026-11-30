@@ -569,9 +569,9 @@ bash tests/rewrite/test_records.bash --case accounting --output work/r6-accounti
 bash tests/rewrite/test_records.bash --case deadline-queue --output work/r6-deadline-queue
 bash tests/rewrite/test_records.bash --case near-deadline --output work/r6-near-deadline
 python3 tests/rewrite/test_records.py --case rebuild --output work/r6-rebuild
-python3 tests/rewrite/test_records.py --case stop-inflight --output work/r6-stop-inflight
+bash tests/rewrite/test_records.bash --case stop-inflight --output work/r6-stop-inflight
 python3 tests/rewrite/test_records.py --case stop-enqueue-failed --output work/r6-stop-enqueue
-python3 tests/rewrite/test_records.py --case stop-downstream --output work/r6-stop-downstream
+bash tests/rewrite/test_records.bash --case stop-downstream --output work/r6-stop-downstream
 python3 tests/rewrite/test_records.py --case wake-loop --output work/r6-wake-loop
 python3 tests/rewrite/test_records.py --case live-detach --output work/r6-live-detach
 python3 tests/rewrite/test_records.py --case repeat-detach --output work/r6-repeat-detach
