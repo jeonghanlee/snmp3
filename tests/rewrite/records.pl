@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight and stop-downstream are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream and alarms are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -27,7 +27,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream);
+               stop-inflight stop-downstream alarms);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -37,9 +37,9 @@ my %SECOND_AGENT = ('retirement-flow' => 'retirement-response');
 my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], 'near-deadline' => [qw(near-response-delay)],
                'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
                'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)],
-               'stop-downstream' => [qw(record-response-drop)]);
+               'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
-my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout');
+my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -661,6 +661,17 @@ sub case_checks {
             ($shutdown->{completions_while_held} // -1) == 11 && ($shutdown->{reap_at_us} // 0) > 0 &&
             ($shutdown->{external_while_held} // -1) == 0 &&
             ($shutdown->{stop_duration_us} // 0) > $DRAIN_BUDGET_MS * 1000 ? 1 : 0];
+    } elsif ($case eq 'alarms') {
+        # Eleven record kinds time out natively before the record deadline; a separate 1 ms record deadline is an IPC Deadline.
+        push @$checks, ['actual-native-timeout-terminal', scalar(grep { ($_->{event} // '') eq 'native_terminal' &&
+            ($_->{outcome} // -1) == 6 && ($_->{native_code} // -1) == 2 && ($_->{error_status} // -1) == 0 &&
+            ($_->{error_index} // -1) == 0 } @$observed) == 11 ? 1 : 0];
+        push @$checks, ['actual-eleven-native-timeouts', count_events($observed, 'native_timeout', 'communication_alarm') == 11 ? 1 : 0];
+        push @$checks, ['actual-record-deadline', any_event($observed, 'record_deadline', 'communication_alarm')];
+        push @$checks, ['actual-deadline-terminal', scalar(grep { ($_->{event} // '') eq 'native_terminal' &&
+            ($_->{record} // '') eq 'Records_Deadline' && ($_->{outcome} // -1) == 2 } @$observed) ? 1 : 0];
+        my @dropped = grep { ($_->{event} // '') eq 'fault_dropped' } events(read_file("$dir/record-response-drop.stdout"));
+        push @$checks, ['actual-UDP-responses-dropped', @dropped >= 11 ? 1 : 0];
     } elsif ($case eq 'edges') {
         push @$checks, ['actual-input-edges', any_event($observed, 'input_edges', qw(precision_rejected binary_exact))];
         my $order = 0;
@@ -810,6 +821,7 @@ sub judge {
     push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-queued-simm.db",
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
+    push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
         if $case eq 'stop-inflight' || $case eq 'stop-downstream';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};

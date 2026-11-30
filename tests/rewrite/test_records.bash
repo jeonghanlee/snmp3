@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight and stop-downstream are moved
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream and alarms are moved
 # so far; the other cases of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
 # writes the configuration, runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the
 # proxies and the agents and judges.
@@ -23,7 +23,7 @@ readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
 readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-    stop-inflight stop-downstream)
+    stop-inflight stop-downstream alarms)
 readonly -a PROXY_SPECS_DROP=("record-response-drop drop-all")
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
@@ -211,7 +211,7 @@ function start_proxies {
         accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
         deadline-queue) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
-        stop-inflight | stop-downstream) specs=("${PROXY_SPECS_DROP[@]}") ;;
+        alarms | stop-inflight | stop-downstream) specs=("${PROXY_SPECS_DROP[@]}") ;;
     esac
     for spec in "${specs[@]}"; do
         # shellcheck disable=SC2086
