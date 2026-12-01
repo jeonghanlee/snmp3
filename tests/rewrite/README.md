@@ -563,7 +563,7 @@ bash tests/rewrite/test_records.bash --case policy --output work/r6-policy
 python3 tests/rewrite/test_records.py --case numeric --output work/r6-numeric
 bash tests/rewrite/test_records.bash --case shutdown --output work/r6-shutdown
 bash tests/rewrite/test_records.bash --case queued-shutdown --output work/r6-queued
-python3 tests/rewrite/test_records.py --case stop-queued --output work/r6-stop-queued
+bash tests/rewrite/test_records.bash --case stop-queued --output work/r6-stop-queued
 python3 tests/rewrite/test_records.py --case active-unforced --output work/r6-unforced
 bash tests/rewrite/test_records.bash --case accounting --output work/r6-accounting
 bash tests/rewrite/test_records.bash --case deadline-queue --output work/r6-deadline-queue

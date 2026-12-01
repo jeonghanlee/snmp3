@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy and live-detach are moved
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach and stop-queued are moved
 # so far; the other cases of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
 # writes the configuration, runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the
 # proxies and the agents and judges.
@@ -23,7 +23,7 @@ readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
 readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-    stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach)
+    stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued)
 readonly -a PROXY_SPECS_DROP=("record-response-drop drop-all")
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
@@ -35,6 +35,7 @@ readonly -a PROXY_SPECS_DEADLINE=("queue-response-drop drop-all")
 readonly DEADLINE_SAMPLES=3
 readonly DEADLINE_SAMPLE_BUDGET_MS=1000
 readonly QUEUE_PROCESS_SECONDS=180
+readonly STOP_BUDGET_MS=300
 readonly -a SIMM_MODES=(normal deadline)
 readonly -a SIMM_KINDS=(Ao Longout Int64out Stringout Lso)
 readonly -a RETIREMENT_MODES=(normal deadline)
@@ -210,7 +211,7 @@ function start_proxies {
     case "${case}" in
         accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
-        deadline-queue) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
+        deadline-queue | stop-queued) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
         alarms | stop-inflight | stop-downstream | stop-enqueue-failed | policy | live-detach) specs=("${PROXY_SPECS_DROP[@]}") ;;
     esac
     for spec in "${specs[@]}"; do
@@ -312,6 +313,23 @@ function run_deadline {
     run_queue_trial records-above above "${above}"
 }
 
+# The case stop-queued: one execution of the program without a held Retired send. The lines of the fault proxy before and after it
+# go to OUTPUT/records.proxy-lines, so that the judge counts the SET requests that the proxy traced during it.
+# usage: run_stop_queued CASE
+function run_stop_queued {
+    local case="$1" before after status=0
+    local -a command=("${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker"
+        "${ROOT}/dbd/snmp3RecordTest.dbd" "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db"
+        "${OUTPUT}/workers.stderr" "${case}")
+    before="$(queue_proxy_lines)"
+    timeout -s KILL "${QUEUE_PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/queue-response-drop.stdout" \
+        "SNMP3_RECORD_QUEUE_BINDING=QueueFloatWrite" "SNMP3_RECORD_BUDGET_MS=${STOP_BUDGET_MS}" "${command[@]}" \
+        < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?
+    write_rc records "${status}"
+    after="$(queue_proxy_lines)"
+    printf "%s %s\n" "${before}" "${after}" > "${OUTPUT}/records.proxy-lines"
+}
+
 # The case queued-simm: one execution of the program for each mode and each output record kind. A normal execution holds one Retired
 # send and the delayed fault proxy traces its SET requests; a deadline execution holds none and the dropping fault proxy traces them.
 function run_simm {
@@ -396,6 +414,7 @@ function run_case {
             retirement-flow) run_retirement ;;
             stop-downstream) run_modes "${case}" SNMP3_RECORD_RELEASE stop shutdown ;;
             stop-enqueue-failed) run_modes "${case}" SNMP3_RECORD_RELEASE within late after ;;
+            stop-queued) run_stop_queued "${case}" ;;
             live-detach) run_modes "${case}" SNMP3_RECORD_PHASE live drain ;;
             *) run_program "${case}" ;;
         esac

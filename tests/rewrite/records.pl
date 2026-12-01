@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy and live-detach are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach and stop-queued are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -27,7 +27,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach);
+               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -39,7 +39,7 @@ my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], '
                'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)],
                'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
                'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)],
-               'live-detach' => [qw(record-response-drop)]);
+               'live-detach' => [qw(record-response-drop)], 'stop-queued' => [qw(queue-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
 my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
                    'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy', 'live-detach' => 'Timeout');
@@ -64,7 +64,7 @@ my $DRAIN_BUDGET_MS = 2000;
 my $COMM_INVALID = 93;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
 my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
-                    'stop-enqueue-failed' => 1, 'live-detach' => 1);
+                    'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1);
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
@@ -214,7 +214,7 @@ sub config {
         push @bindings, { id => 'NearFloatWrite', endpoint => 'NearDelayed', oid => '1.3.6.1.4.1.53864.4.9.0', operation => 'set',
                           valueType => 'opaqueFloat', capacity => 1 };
     }
-    if ($case eq 'deadline-queue') {
+    if ($case eq 'deadline-queue' || $case eq 'stop-queued') {
         my ($dropped) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
         push @profiles, { %local, id => 'Slow', timeoutMs => $NATIVE_TIMEOUT_MS };
         push @endpoints, { id => 'QueueDropped', address => '127.0.0.1', port => $dropped, profile => 'Slow' };
@@ -640,6 +640,25 @@ sub case_checks {
         push @$checks, ['stop-inflight-drain-succeeds-and-worker-reaped', is_false($stop->{drain_failed}) &&
             ($stop->{state} // -1) == 4 && is_true($stop->{settled}) && ($stop->{reap_at_us} // 0) > 0 &&
             ($stop->{retirement_pending_after} // -1) == 0 ? 1 : 0];
+    } elsif ($case eq 'stop-queued') {
+        # A stop with a predecessor that waits for its retirement and a Base successor queued behind it. The checks apply only when
+        # the program observed the reprocess before the stop; a missing event without a failure line of the program means that the
+        # stop under test failed, which the checks judge.
+        my ($found) = grep { ($_->{event} // '') eq 'stop_queued' } @$observed;
+        my $stop = $found || {};
+        my $before_wait = index(read_file("$dir/records.stderr"), 'record test failed after') >= 0;
+        if (($stop->{wait_exit} // '') !~ /^(?:queued|rejected)\z/ && ($found || $before_wait)) {
+            write_file("$dir/record-observations.json", JSON::PP->new->canonical->pretty->encode($observed));
+            die "the run stopped without an observed Base reprocess\n";
+        }
+        push @$checks, ['stop-with-retirement-pending-and-queued-successor', is_true($stop->{queued_successor}) &&
+            ($stop->{held_retirement_pending} // -1) == 1 && ($stop->{held_queued} // -1) == 1 ? 1 : 0];
+        push @$checks, ['queued-successor-completes-stopping-once', ($stop->{generation} // -1) == 2 && ($stop->{pact} // -1) == 0 &&
+            ($stop->{sevr} // '') eq 'INVALID' && ($stop->{flnk_delta} // -1) == 2 && ($stop->{completions_delta} // -1) == 2 &&
+            ($stop->{proxy_sets} // -1) == 1 ? 1 : 0];
+        push @$checks, ['stopping-successor-has-no-never-sent-message', defined $stop->{amsg} && $stop->{amsg} eq '' ? 1 : 0];
+        push @$checks, ['queue-report-counters', join(',', queue_counters("$dir/records.stdout")) eq '0,1,0' ? 1 : 0];
+        push @$checks, ['drain-succeeds-before-predecessor-reap', is_false($stop->{drain_failed}) && is_true($stop->{settled}) ? 1 : 0];
     } elsif ($case eq 'live-detach') {
         # One execution replaces links while requests run, one during the record drain of a stop with a full callback queue.
         my %cells = map { (required($_, 'phase') => $_) } grep { ($_->{event} // '') eq 'live_detach' } @$observed;
@@ -859,6 +878,10 @@ sub judge {
                 $_->{margin_ms} = $1 + 0 for grep { ($_->{event} // '') eq 'near_deadline' } @run;
             }
             annotate_deadline(\@run, $dir, $tag) if $case eq 'deadline-queue';
+            if ($case eq 'stop-queued') {
+                my $sets = proxy_sets($dir, $tag, $PROXIES{$case}[0]);
+                $_->{proxy_sets} = $sets for grep { ($_->{event} // '') eq 'stop_queued' } @run;
+            }
             push @observed, @run;
             deadline_threshold(\@checks, \@observed) if $case eq 'deadline-queue' && $tag eq "records-sample-$DEADLINE_TRIALS";
         }
@@ -916,7 +939,7 @@ sub judge {
         "$ROOT/dbd/snmp3RecordTest.dbd", map { "$products/$_" } qw(snmp3RecordTest snmp3NativeProbe snmp3Worker snmp3NativeAgent));
     push @inputs, map { "$ROOT/tests/rewrite/db/$_" } qw(record-edges.db record-order.db) if $case eq 'edges';
     push @inputs, "$ROOT/tests/rewrite/db/record-queue.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
-        if $case eq 'near-deadline' || $case eq 'deadline-queue';
+        if $case eq 'near-deadline' || $case eq 'deadline-queue' || $case eq 'stop-queued';
     push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-queued-simm.db",
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
