@@ -250,7 +250,7 @@ A duty that is not part of the matching `nextTimer` is acted on only at the next
 
 An event that must wake the loop signals `Wake`. An admission, a stop, and a queue-limit change do. The scheduler also calls the notifier when a terminal is released after the stop has lowered the accepting flag of the scheduler. The same stop first sets `admission=0` in the report and lowers the flag a moment later. The release lets the stop settle, and the loop evaluates that once per pass.
 
-A change to the duties of the loop therefore changes three things: its `nextTimer`, the timer table above, and the `wake-loop` case of `tests/rewrite/test_records.py` (bounds of 130 loop passes and 30 worker iterations per 10 s). A matching control belongs in the Wake And Timer Controls section of `tests/rewrite/README.md`.
+A change to the duties of the loop therefore changes three things: its `nextTimer`, the timer table above, and the `wake-loop` case of `tests/rewrite/records.pl` and, for the controls that run it, of `tests/rewrite/test_records.py` (bounds of 130 loop passes and 30 worker iterations per 10 s). A matching control belongs in the Wake And Timer Controls section of `tests/rewrite/README.md`.
 
 ## Diagnostics of the verification cases
 

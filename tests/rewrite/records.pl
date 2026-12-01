@@ -1,11 +1,11 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued and rebuild are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild and wake-loop are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
-#                                    ports that OUT/NAME.port holds
+#                                    ports that OUT/NAME.port holds; for the case wake-loop also its database OUT/record-wake.db
 #   records.pl faultport FILE        print the port that the fault proxy announced in FILE (exit 1 when it announced none)
 #   records.pl budgets OUT           print the budgets (ms) of the trials below and above the threshold that the three sampling
 #                                    executions of the case deadline-queue measured
@@ -27,7 +27,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild);
+               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild wake-loop);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -40,10 +40,11 @@ my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], '
                'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
                'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)],
                'live-detach' => [qw(record-response-drop)], 'stop-queued' => [qw(queue-response-drop)],
-               'rebuild' => [qw(queue-response-drop)]);
+               'rebuild' => [qw(queue-response-drop)], 'wake-loop' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
 my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
-                   'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy', 'live-detach' => 'Timeout');
+                   'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy', 'live-detach' => 'Timeout',
+                   'wake-loop' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -63,9 +64,18 @@ my $STOP_BOUND_MS = 2000;
 my $DRAIN_BUDGET_MS = 2000;
 # The alarm condition COMM (9) and the severity INVALID (3) of Base as the event live_detach encodes them: stat * 10 + sevr.
 my $COMM_INVALID = 93;
+# The case wake-loop: its records, and its bounds (passes and iterations for 10 s of idleness, times in microseconds).
+my $WAKE_RECORDS = 200;
+my $WAKE_BURST_BOUND_US = 7000;
+my $WAKE_REAP_BOUND_US = 20000;
+my $WAKE_RESULT_BOUND_US = 40000;
+my $WAKE_IDLE_PASSES = 130;
+my $WAKE_WORKER_IDLE_ITERATIONS = 30;
+my $WAKE_HANGUP_PASSES = 10;
+my $WAKE_RESULT_FRAME_US = 2000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
 my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
-                    'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1, 'rebuild' => 1);
+                    'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1, 'rebuild' => 1, 'wake-loop' => 1);
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
@@ -221,6 +231,14 @@ sub config {
         push @endpoints, { id => 'QueueDropped', address => '127.0.0.1', port => $dropped, profile => 'Slow' };
         push @bindings, { id => 'QueueFloatWrite', endpoint => 'QueueDropped', oid => '1.3.6.1.4.1.53864.4.9.0', operation => 'set',
                           valueType => 'opaqueFloat', capacity => 1 };
+    }
+    if ($case eq 'wake-loop') {
+        # Records whose requests the Dropped endpoint never answers, one lock set for each, and one record on the answering agent.
+        my $rows = join('', map { sprintf("record(longin, \"\$(P)W%03d\") {\n    field(DTYP, \"snmp3\")\n" .
+            "    field(INP, \"\@binding=TimeoutIntegerRead deadline_ms=30000\")\n    field(MDEL, \"-1\")\n}\n", $_) } 0 .. $WAKE_RECORDS - 1);
+        $rows .= "record(longin, \"\$(P)WakeResult\") {\n    field(DTYP, \"snmp3\")\n" .
+            "    field(INP, \"\@binding=IntegerRead deadline_ms=5000\")\n    field(MDEL, \"-1\")\n}\n";
+        write_file("$dir/record-wake.db", $rows);
     }
     write_file("$dir/records.json", JSON::PP->new->canonical->pretty->encode({ schema => 1, profiles => \@profiles,
         endpoints => \@endpoints, bindings => \@bindings }));
@@ -678,6 +696,58 @@ sub case_checks {
                 $rebuilt->{second_worker} != ($rebuilt->{first_worker} // 0) ? 1 : 0];
             push @$checks, ['rebuild-new-scheduler-counters', @counters >= 2 && $counters[0] eq '0,1,0' && $counters[-1] eq '0,0,0' ? 1 : 0];
         }
+    } elsif ($case eq 'wake-loop') {
+        # The wake rules of the servicing loop and of the idle worker: how often they pass while idle, and how long each wake takes.
+        my @cells = grep { ($_->{event} // '') eq 'wake_loop' } @$observed;
+        my $cell = @cells == 1 ? $cells[0] : {};
+        my $list = sub { my ($name) = @_; return ref $cell->{$name} eq 'ARRAY' ? @{ $cell->{$name} } : () };
+        my $within = sub { my ($low, $high, @values) = @_; return !grep { !($low <= $_ && $_ <= $high) } @values };
+        push @$checks, ['wake-loop-observed', @cells == 1 && ($cell->{records} // -1) == $WAKE_RECORDS ? 1 : 0];
+        push @$checks, ['idle-service-passes-within-bound', ($cell->{idle_us} // 0) >= 9500000 &&
+            ($cell->{idle_passes} // 10**9) <= $WAKE_IDLE_PASSES ? 1 : 0];
+        # The lines of the workers: the idle lines of each worker (its count and its time), and the times of the native completions.
+        my (%idle, @completions);
+        for my $line (split /\n/, read_file("$dir/workers.stderr")) {
+            my @parts = split ' ', $line;
+            if (@parts == 7 && $parts[0] eq 'worker_loop' && $parts[1] eq 'idle') {
+                $parts[2] =~ /^\d+\z/ && $parts[3] =~ /^\d+\z/ or die "idle line of the worker without its numbers\n";
+                push @{ $idle{ $parts[6] } }, [$parts[3] + 0, $parts[2] + 0];
+            } elsif (@parts >= 7 && $parts[0] eq 'native_event' && $parts[1] eq 'terminal') {
+                $parts[6] =~ /^\d+\z/ or die "completion line of the worker without its time\n";
+                push @completions, $parts[6] + 0;
+            }
+        }
+        # The iterations of one worker between two consecutive idle lines, normalised to 10 s.
+        my @rates;
+        for my $samples (values %idle) {
+            for my $index (1 .. $#$samples) {
+                my $elapsed = $samples->[$index][0] - $samples->[$index - 1][0];
+                push @rates, ($samples->[$index][1] - $samples->[$index - 1][1]) * 10000000 / $elapsed
+                    if 9500000 <= $elapsed && $elapsed <= 10500000;
+            }
+        }
+        push @$checks, ['worker-idle-iterations-within-bound', @rates >= 1 && $within->(0, $WAKE_WORKER_IDLE_ITERATIONS, @rates) ? 1 : 0];
+        my @results = $list->('result_us');
+        push @$checks, ['single-read-completes-without-waiting-for-the-poll', @results == 10 && $within->(1, $WAKE_RESULT_BOUND_US, @results) ? 1 : 0];
+        # Each accepted result, paired with the latest completion before it in the order of the lines (a result without one fails).
+        my @gaps;
+        for my $accepted ($list->('result_accepted_us')) {
+            my @earlier = grep { $_ <= $accepted } @completions;
+            push @gaps, @earlier ? $accepted - $earlier[-1] : -1;
+        }
+        push @$checks, ['result-frame-accepted-within-2ms-of-completion', @gaps == 10 && $within->(0, $WAKE_RESULT_FRAME_US, @gaps) ? 1 : 0];
+        my @reaps = $list->('reap_us');
+        my @deltas = $list->('hangup_pass_deltas');
+        push @$checks, ['hung-up-channel-reaps-at-once-without-spinning', @reaps == 3 && $within->(1, $WAKE_REAP_BOUND_US, @reaps) &&
+            @deltas == 3 && $within->(0, $WAKE_HANGUP_PASSES, @deltas) ? 1 : 0];
+        my $active = $cell->{active_at_stop} // 0;
+        my $queued_us = $cell->{all_queued_us} // 0;
+        push @$checks, ['burst-of-contexts-handed-over-in-one-wake', $active > 128 && ($cell->{pending_seen} // -1) == 0 &&
+            ($cell->{queued_seen} // 0) + ($cell->{running_seen} // 0) == $active && 0 < $queued_us && $queued_us <= $WAKE_BURST_BOUND_US ? 1 : 0];
+        my $return_us = $cell->{release_to_return_us} // 0;
+        push @$checks, ['stop-settles-when-locks-release', is_true($cell->{still_stopping_at_release}) && 0 < $return_us &&
+            $return_us <= 100000 && ($cell->{completions_delta} // -1) == ($cell->{active_at_stop} // -2) &&
+            ($cell->{active_after} // -1) == 0 ? 1 : 0];
     } elsif ($case eq 'live-detach') {
         # One execution replaces links while requests run, one during the record drain of a stop with a full callback queue.
         my %cells = map { (required($_, 'phase') => $_) } grep { ($_->{event} // '') eq 'live_detach' } @$observed;
@@ -963,6 +1033,7 @@ sub judge {
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
     push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
+    push @inputs, "$dir/record-wake.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'wake-loop';
     push @inputs, "$ROOT/tests/rewrite/db/record-policy.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'policy';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
         if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed' || $case eq 'live-detach';

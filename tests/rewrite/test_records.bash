@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued and rebuild are moved
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild and wake-loop are moved
 # so far; the other cases of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
 # writes the configuration, runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the
 # proxies and the agents and judges.
@@ -23,7 +23,7 @@ readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
 readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-    stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild)
+    stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild wake-loop)
 readonly -a PROXY_SPECS_DROP=("record-response-drop drop-all")
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
@@ -36,6 +36,8 @@ readonly DEADLINE_SAMPLES=3
 readonly DEADLINE_SAMPLE_BUDGET_MS=1000
 readonly QUEUE_PROCESS_SECONDS=180
 readonly STOP_BUDGET_MS=300
+readonly WAKE_PROCESS_SECONDS=60
+readonly WAKE_CALLBACK_QUEUE=512
 readonly -a SIMM_MODES=(normal deadline)
 readonly -a SIMM_KINDS=(Ao Longout Int64out Stringout Lso)
 readonly -a RETIREMENT_MODES=(normal deadline)
@@ -212,7 +214,7 @@ function start_proxies {
         accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
         deadline-queue | stop-queued | rebuild) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
-        alarms | stop-inflight | stop-downstream | stop-enqueue-failed | policy | live-detach) specs=("${PROXY_SPECS_DROP[@]}") ;;
+        alarms | stop-inflight | stop-downstream | stop-enqueue-failed | policy | live-detach | wake-loop) specs=("${PROXY_SPECS_DROP[@]}") ;;
     esac
     for spec in "${specs[@]}"; do
         # shellcheck disable=SC2086
@@ -330,6 +332,19 @@ function run_stop_queued {
     printf "%s %s\n" "${before}" "${after}" > "${OUTPUT}/records.proxy-lines"
 }
 
+# The case wake-loop: one execution of the program with the database that the judge wrote with the configuration and with a callback
+# queue that holds the completions of all its records.
+function run_wake {
+    local case="$1" status=0
+    local -a command=("${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker"
+        "${ROOT}/dbd/snmp3RecordTest.dbd" "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db"
+        "${OUTPUT}/workers.stderr" "${case}")
+    timeout -s KILL "${WAKE_PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_WAKE_DB=${OUTPUT}/record-wake.db" \
+        "SNMP3_CALLBACK_QUEUE=${WAKE_CALLBACK_QUEUE}" "${command[@]}" \
+        < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?
+    write_rc records "${status}"
+}
+
 # The case queued-simm: one execution of the program for each mode and each output record kind. A normal execution holds one Retired
 # send and the delayed fault proxy traces its SET requests; a deadline execution holds none and the dropping fault proxy traces them.
 function run_simm {
@@ -414,6 +429,7 @@ function run_case {
             retirement-flow) run_retirement ;;
             stop-downstream) run_modes "${case}" SNMP3_RECORD_RELEASE stop shutdown ;;
             stop-enqueue-failed) run_modes "${case}" SNMP3_RECORD_RELEASE within late after ;;
+            wake-loop) run_wake "${case}" ;;
             stop-queued | rebuild) run_stop_queued "${case}" ;;
             live-detach) run_modes "${case}" SNMP3_RECORD_PHASE live drain ;;
             *) run_program "${case}" ;;

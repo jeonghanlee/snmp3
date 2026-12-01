@@ -1,6 +1,6 @@
 {
   "cell": "records",
-  "note": "Names in intended and also are the check names of the cell, equal to the names of the checks of the cases of the former Python harness test_records.py. The former harness test_records.py and the new cell test_records.bash are run on each mutant, and the checks that each fails are compared with each other and with this table. This cell, like the former harness, judges every check and does not stop at the first one that fails. Each mutant changes one line of the record test program (RecordTest.cpp), of the fixture agent (NativeAgent.cpp), of the hold helper (helpers/retired_hold.py), of the fault helper (helpers/udp_fault.py) or, for R24, of the module (snmp3App/src/Request.cpp); each is built before the cell runs (the cell builds nothing), and the copy of R24 is built from its root as well as in tests/rewrite. R1 to R4 change one field of an event that the program prints and R6 adds a line to its error output, so they change what the cell reads and not the module; R5 changes the exit status of the fixture agent. Rows named in the register as only reachable by the C++ test bodies are not among them: none of these changes makes a check inside the program fail. The checks that no mutant of this table is aimed at are listed under unproven. Each row names its case; the series runs a row on that case only. R7 and R8 change one field of the event of the case shutdown and queued-shutdown, and R9 to R12 one field of an event of the case edges, so they change what the cell reads and not the module. R27 changes the name of the event that the dropping fault proxy writes and R28 one field of an event of the case alarms, so they change what the cell reads and not the module. R29 changes the length of the window in which the passes of the servicing loop are counted and R30 the value that the program reports for the restart after an expired drain, so they change what the cell reads and not the module. R31 changes the event name that the fault proxy writes for an application request, so both request counts of the case policy read nothing, and R32 changes one value that the program reports for the boundary of the capacity, so they change what the cell reads and not the module. R33 leaves out the probe of the idle records, so the program reports null for it, and R34 adds a third value to the list of the alarms of the case live-detach, so they change what the cell reads and not the module. R35 adds a character to the message that the program reports for the successor of the case stop-queued, and R36 makes the fault proxy write each application request twice, so they change what the cell reads and not the module. R37 inverts the value that the program reports for the first worker of the case rebuild, and R38 makes the program end without its exit handlers after a report line with other counters, which is then the last one, so they change what the cell reads and not the module.",
+  "note": "Names in intended and also are the check names of the cell, equal to the names of the checks of the cases of the former Python harness test_records.py. The former harness test_records.py and the new cell test_records.bash are run on each mutant, and the checks that each fails are compared with each other and with this table. This cell, like the former harness, judges every check and does not stop at the first one that fails. Each mutant changes one line of the record test program (RecordTest.cpp), of the fixture agent (NativeAgent.cpp), of the hold helper (helpers/retired_hold.py), of the fault helper (helpers/udp_fault.py) or, for R24, of the module (snmp3App/src/Request.cpp); each is built before the cell runs (the cell builds nothing), and the copy of R24 is built from its root as well as in tests/rewrite. R1 to R4 change one field of an event that the program prints and R6 adds a line to its error output, so they change what the cell reads and not the module; R5 changes the exit status of the fixture agent. Rows named in the register as only reachable by the C++ test bodies are not among them: none of these changes makes a check inside the program fail. The checks that no mutant of this table is aimed at are listed under unproven. Each row names its case; the series runs a row on that case only. R7 and R8 change one field of the event of the case shutdown and queued-shutdown, and R9 to R12 one field of an event of the case edges, so they change what the cell reads and not the module. R27 changes the name of the event that the dropping fault proxy writes and R28 one field of an event of the case alarms, so they change what the cell reads and not the module. R29 changes the length of the window in which the passes of the servicing loop are counted and R30 the value that the program reports for the restart after an expired drain, so they change what the cell reads and not the module. R31 changes the event name that the fault proxy writes for an application request, so both request counts of the case policy read nothing, and R32 changes one value that the program reports for the boundary of the capacity, so they change what the cell reads and not the module. R33 leaves out the probe of the idle records, so the program reports null for it, and R34 adds a third value to the list of the alarms of the case live-detach, so they change what the cell reads and not the module. R35 adds a character to the message that the program reports for the successor of the case stop-queued, and R36 makes the fault proxy write each application request twice, so they change what the cell reads and not the module. R37 inverts the value that the program reports for the first worker of the case rebuild, and R38 makes the program end without its exit handlers after a report line with other counters, which is then the last one, so they change what the cell reads and not the module. R39 adds 5 ms to the time at which the program reports that it accepted a result, and R40 shortens the idle phase of the case wake-loop, in which the worker then prints one idle line only, so they change what the cell reads and not the module.",
   "mutations": [
     {
       "id": "R1",
@@ -454,6 +454,28 @@
       ],
       "also": [],
       "case": "rebuild"
+    },
+    {
+      "id": "R39",
+      "file": "tests/rewrite/RecordTest.cpp",
+      "old": "acceptedAt+=std::to_string(accepted);",
+      "new": "acceptedAt+=std::to_string(accepted+5000);",
+      "intended": [
+        "result-frame-accepted-within-2ms-of-completion"
+      ],
+      "also": [],
+      "case": "wake-loop"
+    },
+    {
+      "id": "R40",
+      "file": "tests/rewrite/RecordTest.cpp",
+      "old": "ipc::add(idleStart,22000000); },23000000)",
+      "new": "ipc::add(idleStart,12000000); },13000000)",
+      "intended": [
+        "worker-idle-iterations-within-bound"
+      ],
+      "also": [],
+      "case": "wake-loop"
     }
   ],
   "unproven": [
@@ -616,6 +638,10 @@
     {
       "check": "the abort of the case rebuild without an observed Base reprocess",
       "reason": "No mutant of this table. No row and no check of the cell runs it."
+    },
+    {
+      "check": "wake-loop-observed, idle-service-passes-within-bound, single-read-completes-without-waiting-for-the-poll, hung-up-channel-reaps-at-once-without-spinning, burst-of-contexts-handed-over-in-one-wake and stop-settles-when-locks-release",
+      "reason": "No mutant of this table. The two rows of the case wake-loop are aimed at the two checks that read the lines of the worker in workers.stderr."
     }
   ],
   "predictions_written": "2026-11-27T16:07Z, before any mutant of the series was built",
@@ -632,5 +658,6 @@
   "predictions_written_R31_to_R32": "2026-12-01T04:02Z, before any mutant of the rows R31 and R32 was built",
   "predictions_written_R33_to_R34": "2026-12-01T18:51Z, before any mutant of the rows R33 and R34 was built",
   "predictions_written_R35_to_R36": "2026-12-01T20:00Z, before any mutant of the rows R35 and R36 was built",
-  "predictions_written_R37_to_R38": "2026-12-01T20:19Z, before any mutant of the rows R37 and R38 was built; the first form of R38 added the printf statement of the row after the check of the text \"second activation stop outcome mismatch\" in RecordTest.cpp; it was predicted to fail rebuild-new-scheduler-counters and failed no check, because the exit handler of the module prints its report after it and the last line stayed the same (an equivalent mutant, not counted); the row now holds the second form, predicted at 2026-12-01T20:24Z, before it was built"
+  "predictions_written_R37_to_R38": "2026-12-01T20:19Z, before any mutant of the rows R37 and R38 was built; the first form of R38 added the printf statement of the row after the check of the text \"second activation stop outcome mismatch\" in RecordTest.cpp; it was predicted to fail rebuild-new-scheduler-counters and failed no check, because the exit handler of the module prints its report after it and the last line stayed the same (an equivalent mutant, not counted); the row now holds the second form, predicted at 2026-12-01T20:24Z, before it was built",
+  "predictions_written_R39_to_R40": "2026-12-01T21:17Z, before any mutant of the rows R39 and R40 was built"
 }

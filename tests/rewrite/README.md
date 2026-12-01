@@ -572,7 +572,7 @@ bash tests/rewrite/test_records.bash --case rebuild --output work/r6-rebuild
 bash tests/rewrite/test_records.bash --case stop-inflight --output work/r6-stop-inflight
 bash tests/rewrite/test_records.bash --case stop-enqueue-failed --output work/r6-stop-enqueue
 bash tests/rewrite/test_records.bash --case stop-downstream --output work/r6-stop-downstream
-python3 tests/rewrite/test_records.py --case wake-loop --output work/r6-wake-loop
+bash tests/rewrite/test_records.bash --case wake-loop --output work/r6-wake-loop
 bash tests/rewrite/test_records.bash --case live-detach --output work/r6-live-detach
 python3 tests/rewrite/test_records.py --case repeat-detach --output work/r6-repeat-detach
 ```
