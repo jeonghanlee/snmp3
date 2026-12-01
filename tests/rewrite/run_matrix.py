@@ -58,7 +58,7 @@ RECORD_CASES = ("baseline scan-proc alarm-flow chain-flow queued-simm boundaries
 # The cases that test_records.bash runs; the other cases run in test_records.py.
 MOVED_RECORD_CASES = ("baseline", "shutdown", "queued-shutdown", "edges", "accounting", "near-deadline", "deadline-queue", "queued-simm",
                        "retirement-flow", "stop-inflight", "stop-downstream", "alarms", "stop-enqueue-failed", "policy", "live-detach",
-                       "stop-queued")
+                       "stop-queued", "rebuild")
 
 
 def sha256(path):
