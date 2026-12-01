@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream and alarms are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms and stop-enqueue-failed are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -27,7 +27,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream alarms);
+               stop-inflight stop-downstream alarms stop-enqueue-failed);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -37,9 +37,11 @@ my %SECOND_AGENT = ('retirement-flow' => 'retirement-response');
 my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], 'near-deadline' => [qw(near-response-delay)],
                'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
                'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)],
-               'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)]);
+               'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
+               'stop-enqueue-failed' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
-my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout');
+my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
+                   'stop-enqueue-failed' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -54,11 +56,12 @@ my $NEAR_DELAY_MS = 300;
 # The case deadline-queue runs the program for the samples of the relaunch, then below and above the interval that they measured.
 my $DEADLINE_TRIALS = 3;
 my $NATIVE_TIMEOUT_MS = 10000;
-# The bound of the stop and the budget of the record drain that the case stop-downstream judges against (ms).
+# The bound of the stop and the budget of the record drain that the cases stop-downstream and stop-enqueue-failed judge against (ms).
 my $STOP_BOUND_MS = 2000;
 my $DRAIN_BUDGET_MS = 2000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
-my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1);
+my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
+                    'stop-enqueue-failed' => 1);
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
@@ -303,6 +306,7 @@ sub run_tags {
         return map { my $mode = $_; map { "records-$mode-$_" } @RETIREMENT_KINDS } @RETIREMENT_MODES;
     }
     return qw(records-stop records-shutdown) if $case eq 'stop-downstream';
+    return qw(records-within records-late records-after) if $case eq 'stop-enqueue-failed';
     return 'records' unless $case eq 'near-deadline';
     return map { my $repeat = $_; map { "records-near-${_}ms-$repeat" } @NEAR_MARGINS } 1 .. $NEAR_REPEATS;
 }
@@ -661,6 +665,53 @@ sub case_checks {
             ($shutdown->{completions_while_held} // -1) == 11 && ($shutdown->{reap_at_us} // 0) > 0 &&
             ($shutdown->{external_while_held} // -1) == 0 &&
             ($shutdown->{stop_duration_us} // 0) > $DRAIN_BUDGET_MS * 1000 ? 1 : 0];
+    } elsif ($case eq 'stop-enqueue-failed') {
+        # One execution for each release mode of the blocked callback queue: inside the stop bound, after it, and after the drain budget.
+        my %stops = map { (required($_, 'mode') => $_) } grep { ($_->{event} // '') eq 'stop_enqueue_failed' } @$observed;
+        my @cleanups = grep { ($_->{event} // '') eq 'stop_enqueue_failed_cleanup' } @$observed;
+        my ($within, $late, $after) = ($stops{within} || {}, $stops{late} || {}, $stops{after} || {});
+        # The eleven rows of the stop, each satisfying the test.
+        my $rows_hold = sub {
+            my ($stop, $test) = @_;
+            my @rows = @{ $stop->{records} || [] };
+            return @rows == 11 && !scalar(grep { !$test->($_) } @rows) ? 1 : 0;
+        };
+        my $alarmed = sub { required($_[0], 'pact') == 0 && required($_[0], 'sevr') eq 'INVALID' };
+        push @$checks, ['enqueue-failed-stop-retries-every-refused-completion', scalar(keys %stops) == 3 &&
+            !scalar(grep { !(is_true($_->{retrying}) && ($_->{held_active} // -1) == 11 && ($_->{held_pending} // -1) == 11 &&
+                ($_->{held_queued} // -1) == 0 && ($_->{enqueue_failures_delta} // 0) >= 11) } ($within, $late, $after)) ? 1 : 0];
+        # A stop shorter than the supervisor bound proves the runtime thread was still running at the release: it leaves its bound
+        # early only once every borrowed terminal has been released by a completion.
+        push @$checks, ['release-within-budget-completes-every-record-once', is_true($within->{still_stopping_at_release}) &&
+            is_false($within->{drain_failed}) && 0 < ($within->{stop_duration_us} // 0) &&
+            ($within->{stop_duration_us} // 0) < $STOP_BOUND_MS * 1000 && ($within->{state} // -1) == 4 &&
+            ($within->{completions_delta} // -1) == 11 && ($within->{flnk_delta} // -1) == 11 &&
+            ($within->{stopped} // -1) == 11 && ($within->{idle} // -1) == 11 && ($within->{waveform_busy} // -1) == 0 &&
+            $rows_hold->($within, sub { $alarmed->($_[0]) && is_false(required($_[0], 'published')) }) ? 1 : 0];
+        # The refused completions are retried on a bounded timer (the loop passes on it, neither idle nor spinning) and the release
+        # is noticed without waiting for the stop bound.
+        push @$checks, ['enqueue-retry-passes-on-timer-without-spinning', ($within->{window_us} // 0) >= 250000 &&
+            10 <= ($within->{window_passes} // 0) && ($within->{window_passes} // 0) <= 100 ? 1 : 0];
+        # A stop settles within 50 ms of the last released terminal, and the drain returns within 5 ms of it.
+        push @$checks, ['release-settles-stop-without-waiting-for-bound',
+            0 <= ($within->{last_completion_to_return_us} // 1000000000) && ($within->{last_completion_to_return_us} // 1000000000) <= 50000 ? 1 : 0];
+        push @$checks, ['drain-returns-on-completion-wake',
+            0 <= ($late->{last_completion_to_return_us} // 1000000000) && ($late->{last_completion_to_return_us} // 1000000000) <= 5000 ? 1 : 0];
+        # The release lands after the supervisor stop bound and before the drain budget ends, so only the drain can still enqueue
+        # the refused completions.
+        my $held_us = ($late->{release_at_us} // 0) - ($late->{stop_at_us} // 0);
+        push @$checks, ['release-after-stop-bound-completes-every-record-once', is_true($late->{still_stopping_at_release}) &&
+            is_false($late->{drain_failed}) && $STOP_BOUND_MS * 1000 < $held_us && $held_us < ($STOP_BOUND_MS + $DRAIN_BUDGET_MS) * 1000 &&
+            ($late->{state} // -1) == 4 && ($late->{completions_delta} // -1) == 11 && ($late->{flnk_delta} // -1) == 11 &&
+            ($late->{stopped} // -1) == 11 && ($late->{idle} // -1) == 11 && $rows_hold->($late, $alarmed) ? 1 : 0];
+        push @$checks, ['release-after-expiry-fails-drain-and-retains-records', is_true($after->{expired_before_release}) &&
+            is_true($after->{returned_before_release}) && is_true($after->{drain_failed}) && ($after->{state} // -1) == 5 &&
+            is_false($after->{restart_accepted}) && ($after->{completions_delta} // -1) == 0 && ($after->{flnk_delta} // -1) == 0 &&
+            ($after->{active_after} // -1) == 11 && ($after->{idle} // -1) == 0 &&
+            $rows_hold->($after, sub { required($_[0], 'pact') == 1 }) ? 1 : 0];
+        push @$checks, ['retained-records-finalized-once-at-cleanup', @cleanups == 3 &&
+            !scalar(grep { !(($_->{contexts} // -1) == 0 && ($_->{completions} // -1) == 11) } @cleanups) &&
+            ($after->{completions_delta} // -1) == 0 ? 1 : 0];
     } elsif ($case eq 'alarms') {
         # Eleven record kinds time out natively before the record deadline; a separate 1 ms record deadline is an IPC Deadline.
         push @$checks, ['actual-native-timeout-terminal', scalar(grep { ($_->{event} // '') eq 'native_terminal' &&
@@ -823,7 +874,7 @@ sub judge {
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
     push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
-        if $case eq 'stop-inflight' || $case eq 'stop-downstream';
+        if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;
