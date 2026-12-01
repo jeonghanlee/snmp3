@@ -1,6 +1,6 @@
 {
   "cell": "records",
-  "note": "Names in intended and also are the check names of the cell, equal to the names of the checks of the cases of the former Python harness test_records.py. The former harness test_records.py and the new cell test_records.bash are run on each mutant, and the checks that each fails are compared with each other and with this table. This cell, like the former harness, judges every check and does not stop at the first one that fails. Each mutant changes one line of the record test program (RecordTest.cpp), of the fixture agent (NativeAgent.cpp), of the hold helper (helpers/retired_hold.py), of the fault helper (helpers/udp_fault.py) or, for R24, of the module (snmp3App/src/Request.cpp); each is built before the cell runs (the cell builds nothing), and the copy of R24 is built from its root as well as in tests/rewrite. R1 to R4 change one field of an event that the program prints and R6 adds a line to its error output, so they change what the cell reads and not the module; R5 changes the exit status of the fixture agent. Rows named in the register as only reachable by the C++ test bodies are not among them: none of these changes makes a check inside the program fail. The checks that no mutant of this table is aimed at are listed under unproven. Each row names its case; the series runs a row on that case only. R7 and R8 change one field of the event of the case shutdown and queued-shutdown, and R9 to R12 one field of an event of the case edges, so they change what the cell reads and not the module. R27 changes the name of the event that the dropping fault proxy writes and R28 one field of an event of the case alarms, so they change what the cell reads and not the module. R29 changes the length of the window in which the passes of the servicing loop are counted and R30 the value that the program reports for the restart after an expired drain, so they change what the cell reads and not the module.",
+  "note": "Names in intended and also are the check names of the cell, equal to the names of the checks of the cases of the former Python harness test_records.py. The former harness test_records.py and the new cell test_records.bash are run on each mutant, and the checks that each fails are compared with each other and with this table. This cell, like the former harness, judges every check and does not stop at the first one that fails. Each mutant changes one line of the record test program (RecordTest.cpp), of the fixture agent (NativeAgent.cpp), of the hold helper (helpers/retired_hold.py), of the fault helper (helpers/udp_fault.py) or, for R24, of the module (snmp3App/src/Request.cpp); each is built before the cell runs (the cell builds nothing), and the copy of R24 is built from its root as well as in tests/rewrite. R1 to R4 change one field of an event that the program prints and R6 adds a line to its error output, so they change what the cell reads and not the module; R5 changes the exit status of the fixture agent. Rows named in the register as only reachable by the C++ test bodies are not among them: none of these changes makes a check inside the program fail. The checks that no mutant of this table is aimed at are listed under unproven. Each row names its case; the series runs a row on that case only. R7 and R8 change one field of the event of the case shutdown and queued-shutdown, and R9 to R12 one field of an event of the case edges, so they change what the cell reads and not the module. R27 changes the name of the event that the dropping fault proxy writes and R28 one field of an event of the case alarms, so they change what the cell reads and not the module. R29 changes the length of the window in which the passes of the servicing loop are counted and R30 the value that the program reports for the restart after an expired drain, so they change what the cell reads and not the module. R31 changes the event name that the fault proxy writes for an application request, so both request counts of the case policy read nothing, and R32 changes one value that the program reports for the boundary of the capacity, so they change what the cell reads and not the module.",
   "mutations": [
     {
       "id": "R1",
@@ -364,6 +364,29 @@
       ],
       "also": [],
       "case": "stop-enqueue-failed"
+    },
+    {
+      "id": "R31",
+      "file": "tests/rewrite/helpers/udp_fault.py",
+      "old": "emit(\"fault_request\", **metadata)",
+      "new": "emit(\"fault_forwarded\", **metadata)",
+      "intended": [
+        "actual-policy-GET-count",
+        "actual-policy-SET-count"
+      ],
+      "also": [],
+      "case": "policy"
+    },
+    {
+      "id": "R32",
+      "file": "tests/rewrite/RecordTest.cpp",
+      "old": "\\\"closed_loop_data_bytes\\\":200",
+      "new": "\\\"closed_loop_data_bytes\\\":199",
+      "intended": [
+        "actual-lso-dol-and-Base-capacity-boundary"
+      ],
+      "also": [],
+      "case": "policy"
     }
   ],
   "unproven": [
@@ -494,6 +517,14 @@
     {
       "check": "records-{within,late,after}:return (three checks)",
       "reason": "No mutant of this table. Only a failing check inside the C++ test program makes each of them fail, and a row that only the C++ test bodies can kill is not counted as proof of the move."
+    },
+    {
+      "check": "actual-five-output-ivoa-completion, actual-five-output-simulation-bypass, actual-all-live-oopt-choices, actual-five-output-sync-and-delayed-simulation, actual-five-first-pass-ivov, actual-five-first-pass-continue-and-no-drive, actual-ao-drive-oval-wire and actual-six-input-failing-source-switch",
+      "reason": "No mutant of this table. The two rows of the case policy are aimed at the event name of the fault proxy that the request counts read and at one value of the boundary event of the capacity."
+    },
+    {
+      "check": "actual-eleven-record-path, actual-record-identities, actual-callback-pressure and actual-GET-and-SET-pressure in the case policy",
+      "reason": "No mutant of the case policy. The cell runs the same judge lines as the case baseline, and the rows R1 to R4 prove them there."
     }
   ],
   "predictions_written": "2026-11-27T16:07Z, before any mutant of the series was built",
@@ -506,5 +537,6 @@
   "predictions_written_R23_to_R24": "2026-11-30T03:35Z, before any mutant of the rows R23 and R24 was built; the row R24 lists records:return in also after its run, which the prediction had not listed",
   "predictions_written_R25_to_R26": "2026-11-30T09:08Z, before any mutant of the rows R25 and R26 was built",
   "predictions_written_R27_to_R28": "2026-11-30T16:09Z, before any mutant of the rows R27 and R28 was built",
-  "predictions_written_R29_to_R30": "2026-11-30T19:10Z, before any mutant of the rows R29 and R30 was built"
+  "predictions_written_R29_to_R30": "2026-11-30T19:10Z, before any mutant of the rows R29 and R30 was built",
+  "predictions_written_R31_to_R32": "2026-12-01T04:02Z, before any mutant of the rows R31 and R32 was built"
 }

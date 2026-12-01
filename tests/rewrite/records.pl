@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms and stop-enqueue-failed are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed and policy are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -27,7 +27,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream alarms stop-enqueue-failed);
+               stop-inflight stop-downstream alarms stop-enqueue-failed policy);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -38,10 +38,10 @@ my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], '
                'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
                'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)],
                'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
-               'stop-enqueue-failed' => [qw(record-response-drop)]);
+               'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
 my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
-                   'stop-enqueue-failed' => 'Timeout');
+                   'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -712,6 +712,32 @@ sub case_checks {
         push @$checks, ['retained-records-finalized-once-at-cleanup', @cleanups == 3 &&
             !scalar(grep { !(($_->{contexts} // -1) == 0 && ($_->{completions} // -1) == 11) } @cleanups) &&
             ($after->{completions_delta} // -1) == 0 ? 1 : 0];
+    } elsif ($case eq 'policy') {
+        # Five output kinds in the live and the simulation modes, the six input kinds with a failing source switch, and the counts of
+        # the GET and SET requests that the dropping fault proxy saw.
+        my @policies = grep { ($_->{event} // '') eq 'output_policy' } @$observed;
+        push @$checks, ['actual-five-output-ivoa-completion', scalar(grep { !is_true($_->{simulation}) && ($_->{oopt} // -1) == 0 } @policies) == 15 &&
+            !scalar(grep { !(is_true($_->{terminal_released_once}) && is_true($_->{latest_requested_preserved})) } @policies) ? 1 : 0];
+        push @$checks, ['actual-five-output-simulation-bypass', scalar(grep { is_true($_->{simulation}) } @policies) == 5 ? 1 : 0];
+        my %choices = map { ($_->{oopt} => 1) } grep { $_->{oopt} } @policies;
+        push @$checks, ['actual-all-live-oopt-choices', join(',', sort { $a <=> $b } keys %choices) eq '1,2,3,4,5' ? 1 : 0];
+        push @$checks, ['actual-five-output-sync-and-delayed-simulation', scalar(grep { ($_->{event} // '') eq 'output_simulation' &&
+            is_false($_->{native_admission}) } @$observed) == 10 ? 1 : 0];
+        push @$checks, ['actual-five-first-pass-ivov', scalar(grep { ($_->{event} // '') eq 'output_ivov' &&
+            is_true($_->{wire_readback_exact}) } @$observed) == 5 ? 1 : 0];
+        push @$checks, ['actual-five-first-pass-continue-and-no-drive', scalar(grep { ($_->{event} // '') eq 'output_first_policy' } @$observed) == 10 ? 1 : 0];
+        push @$checks, ['actual-ao-drive-oval-wire', any_event($observed, 'output_drive', qw(drive_clipped oval_wire_exact))];
+        push @$checks, ['actual-lso-dol-and-Base-capacity-boundary', scalar(grep { ($_->{event} // '') eq 'output_dol' &&
+            is_true($_->{supervisory_ignores_dol}) && ($_->{closed_loop_data_bytes} // -1) == 200 && ($_->{source_data_bytes} // -1) == 300 &&
+            ($_->{base_prepared_data_bytes} // -1) == 255 && is_true($_->{wire_readback_exact}) } @$observed) ? 1 : 0];
+        my @switches = grep { ($_->{event} // '') eq 'input_source_switch' } @$observed;
+        my %switched = map { (($_->{record} // "\0absent") => 1) } @switches;
+        push @$checks, ['actual-six-input-failing-source-switch', keys(%switched) == 6 && !scalar(grep { !(is_true($_->{native_failure_alarm}) &&
+            is_true($_->{siol_selected}) && is_true($_->{terminal_released_once}) && is_false($_->{native_publication}) &&
+            is_true($_->{normal_failure_preserved}) && is_false($_->{ownerless_admission})) } @switches) ? 1 : 0];
+        my @requests = grep { ($_->{event} // '') eq 'fault_request' } events(read_file("$dir/record-response-drop.stdout"));
+        push @$checks, ['actual-policy-GET-count', scalar(grep { ($_->{command} // -1) == 160 } @requests) == 12 ? 1 : 0];
+        push @$checks, ['actual-policy-SET-count', scalar(grep { ($_->{command} // -1) == 163 } @requests) == 38 ? 1 : 0];
     } elsif ($case eq 'alarms') {
         # Eleven record kinds time out natively before the record deadline; a separate 1 ms record deadline is an IPC Deadline.
         push @$checks, ['actual-native-timeout-terminal', scalar(grep { ($_->{event} // '') eq 'native_terminal' &&
@@ -873,6 +899,7 @@ sub judge {
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
     push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
+    push @inputs, "$ROOT/tests/rewrite/db/record-policy.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'policy';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
         if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};

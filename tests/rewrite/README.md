@@ -559,7 +559,7 @@ bash tests/rewrite/test_records.bash --case retirement-flow --output work/r6-ret
 bash tests/rewrite/test_records.bash --case edges --output work/r6-edges
 bash tests/rewrite/test_records.bash --case alarms --output work/r6-alarms
 python3 tests/rewrite/test_records.py --case active --output work/r6-active
-python3 tests/rewrite/test_records.py --case policy --output work/r6-policy
+bash tests/rewrite/test_records.bash --case policy --output work/r6-policy
 python3 tests/rewrite/test_records.py --case numeric --output work/r6-numeric
 bash tests/rewrite/test_records.bash --case shutdown --output work/r6-shutdown
 bash tests/rewrite/test_records.bash --case queued-shutdown --output work/r6-queued
@@ -943,7 +943,7 @@ R6_PRODUCTS=work/r6-sanitizer-build/products
 bash tests/rewrite/test_records.bash --case edges --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-edge
 bash tests/rewrite/test_records.bash --case alarms --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-alarm
 python3 tests/rewrite/test_records.py --case active --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-active
-python3 tests/rewrite/test_records.py --case policy --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-policy
+bash tests/rewrite/test_records.bash --case policy --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-policy
 python3 tests/rewrite/test_records.py --case numeric --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-num
 bash tests/rewrite/test_records.bash --case shutdown --products "$R6_PRODUCTS" --sanitizers --output work/r6-asan-stop
 ```
