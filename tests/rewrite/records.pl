@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed and policy are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy and live-detach are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -27,7 +27,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream alarms stop-enqueue-failed policy);
+               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -38,10 +38,11 @@ my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], '
                'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
                'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)],
                'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
-               'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)]);
+               'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)],
+               'live-detach' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
 my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
-                   'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy');
+                   'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy', 'live-detach' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -59,9 +60,11 @@ my $NATIVE_TIMEOUT_MS = 10000;
 # The bound of the stop and the budget of the record drain that the cases stop-downstream and stop-enqueue-failed judge against (ms).
 my $STOP_BOUND_MS = 2000;
 my $DRAIN_BUDGET_MS = 2000;
+# The alarm condition COMM (9) and the severity INVALID (3) of Base as the event live_detach encodes them: stat * 10 + sevr.
+my $COMM_INVALID = 93;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
 my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
-                    'stop-enqueue-failed' => 1);
+                    'stop-enqueue-failed' => 1, 'live-detach' => 1);
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
@@ -307,6 +310,7 @@ sub run_tags {
     }
     return qw(records-stop records-shutdown) if $case eq 'stop-downstream';
     return qw(records-within records-late records-after) if $case eq 'stop-enqueue-failed';
+    return qw(records-live records-drain) if $case eq 'live-detach';
     return 'records' unless $case eq 'near-deadline';
     return map { my $repeat = $_; map { "records-near-${_}ms-$repeat" } @NEAR_MARGINS } 1 .. $NEAR_REPEATS;
 }
@@ -636,6 +640,24 @@ sub case_checks {
         push @$checks, ['stop-inflight-drain-succeeds-and-worker-reaped', is_false($stop->{drain_failed}) &&
             ($stop->{state} // -1) == 4 && is_true($stop->{settled}) && ($stop->{reap_at_us} // 0) > 0 &&
             ($stop->{retirement_pending_after} // -1) == 0 ? 1 : 0];
+    } elsif ($case eq 'live-detach') {
+        # One execution replaces links while requests run, one during the record drain of a stop with a full callback queue.
+        my %cells = map { (required($_, 'phase') => $_) } grep { ($_->{event} // '') eq 'live_detach' } @$observed;
+        my ($live, $drain) = ($cells{live} || {}, $cells{drain} || {});
+        my ($live_alarms, $drain_alarms) = map { ref $_->{alarms} eq 'ARRAY' ? join(',', map { $_ // '' } @{ $_->{alarms} }) : '' } $live, $drain;
+        my $expected = "$COMM_INVALID,$COMM_INVALID";
+        push @$checks, ['live-replacement-refused-while-request-in-flight', keys(%cells) == 2 && ($live->{active_before} // -1) == 2 &&
+            is_true($live->{in_flight_refused}) && is_true($live->{in_flight_intact}) ? 1 : 0];
+        push @$checks, ['in-flight-request-completes-once-after-refusal', ($live->{open_after} // -1) == 0 &&
+            ($live->{completions_delta} // -1) == 2 && $live_alarms eq $expected ? 1 : 0];
+        push @$checks, ['live-replacement-refused-idle-and-after-operator-stop', is_true($live->{idle_refused}) &&
+            is_true($live->{idle_intact}) && is_true($live->{stopped_refused}) && is_true($live->{stopped_intact}) &&
+            is_false($live->{entry_open}) && is_false($live->{detach_allowed}) ? 1 : 0];
+        push @$checks, ['live-replacement-refused-during-record-drain', ($drain->{active_before} // -1) == 2 &&
+            is_true($drain->{in_flight_refused}) && is_true($drain->{in_flight_intact}) && is_true($drain->{still_stopping_at_attempt}) &&
+            ($drain->{pending_during} // -1) == 2 && is_true($drain->{during_drain_refused}) && is_true($drain->{during_drain_intact}) &&
+            ($drain->{open_after} // -1) == 0 && ($drain->{completions_delta} // -1) == 2 && $drain_alarms eq $expected &&
+            is_false($drain->{drain_failed}) ? 1 : 0];
     } elsif ($case eq 'stop-downstream') {
         # One execution holds the downstream lock across the runtime stop, one holds it through the IOC shutdown.
         my %stops = map { (required($_, 'mode') => $_) } grep { ($_->{event} // '') eq 'stop_downstream' } @$observed;
@@ -901,7 +923,7 @@ sub judge {
     push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
     push @inputs, "$ROOT/tests/rewrite/db/record-policy.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'policy';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
-        if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed';
+        if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed' || $case eq 'live-detach';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;

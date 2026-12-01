@@ -573,7 +573,7 @@ bash tests/rewrite/test_records.bash --case stop-inflight --output work/r6-stop-
 bash tests/rewrite/test_records.bash --case stop-enqueue-failed --output work/r6-stop-enqueue
 bash tests/rewrite/test_records.bash --case stop-downstream --output work/r6-stop-downstream
 python3 tests/rewrite/test_records.py --case wake-loop --output work/r6-wake-loop
-python3 tests/rewrite/test_records.py --case live-detach --output work/r6-live-detach
+bash tests/rewrite/test_records.bash --case live-detach --output work/r6-live-detach
 python3 tests/rewrite/test_records.py --case repeat-detach --output work/r6-repeat-detach
 ```
 
@@ -858,15 +858,20 @@ python3 -B tests/rewrite/build_r5_sanitizers.py --output "$RD_BUILD"
 RD_PRODUCTS="$RD_BUILD/products"
 python3 -B "$RD_DRIVER" --case repeat-detach --output "$RD_RUN-ordinary"
 python3 -B "$RD_DRIVER" --case repeat-detach --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-asan"
-python3 -B "$RD_DRIVER" --case live-detach --output "$RD_RUN-live"
-python3 -B "$RD_DRIVER" --case live-detach --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-live-asan"
+bash tests/rewrite/test_records.bash --case live-detach --output "$RD_RUN-live"
+bash tests/rewrite/test_records.bash --case live-detach --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-live-asan"
 python3 -B "$RD_DRIVER" --case rebuild --output "$RD_RUN-rebuild"
 python3 -B "$RD_DRIVER" --case rebuild --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-rebuild-asan"
 ```
 
 Retain ordinary build stdout/stderr and exit codes as well as executable
 hashes. The sanitizer builder retains its compilation receipts; each runner
-retains source/product/loaded-library hashes, raw events and child receipts.
+retains source/product/loaded-library hashes and raw events, and `test_records.py`
+retains child receipts. `test_records.bash` retains a receipt of the fault proxy
+only; `records-live.rc` and `records-drain.rc` hold the exit status of each run
+of the program and, after it, 1 when that status is 124 or 137 (its time bound
+ended it, or another SIGKILL did) and 0 otherwise, and `agent-ipv4-1.stop` holds
+the exit status of the agent and 1 when it had to be killed and 0 otherwise.
 Module/test products are instrumented; Base/system/vendor dependencies are
 uninstrumented and leak detection is disabled.
 
