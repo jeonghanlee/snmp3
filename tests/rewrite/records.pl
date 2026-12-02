@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild and wake-loop are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, wake-loop and repeat-detach are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -18,6 +18,7 @@
 # Language level: Perl 5.26.
 use strict;
 use warnings;
+use B ();
 use Cwd qw(abs_path);
 use File::Basename qw(dirname);
 use IO::Socket::INET;
@@ -27,7 +28,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
-               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild wake-loop);
+               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild wake-loop repeat-detach);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -40,11 +41,12 @@ my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], '
                'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
                'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)],
                'live-detach' => [qw(record-response-drop)], 'stop-queued' => [qw(queue-response-drop)],
-               'rebuild' => [qw(queue-response-drop)], 'wake-loop' => [qw(record-response-drop)]);
+               'rebuild' => [qw(queue-response-drop)], 'wake-loop' => [qw(record-response-drop)],
+               'repeat-detach' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
 my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
                    'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy', 'live-detach' => 'Timeout',
-                   'wake-loop' => 'Timeout');
+                   'wake-loop' => 'Timeout', 'repeat-detach' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -75,7 +77,14 @@ my $WAKE_HANGUP_PASSES = 10;
 my $WAKE_RESULT_FRAME_US = 2000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
 my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
-                    'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1, 'rebuild' => 1, 'wake-loop' => 1);
+                    'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1, 'rebuild' => 1, 'wake-loop' => 1,
+                    'repeat-detach' => 1);
+# The case repeat-detach: the two fields whose links it replaces, with the labels of their checks, the link type INST_IO, the status
+# S_dev_badInpType and the runtime state Stopped that it judges against.
+my @REPEAT_FIELDS = (['Records_TimeoutAi.INP', 'ai'], ['Records_TimeoutAo.OUT', 'ao']);
+my $INST_IO = 12;
+my $BAD_INP_TYPE = 33685511;
+my $STOPPED = 4;
 # The case queued-simm runs the program for each mode and each output record kind; only the normal executions hold the Retired send.
 my @SIMM_MODES = qw(normal deadline);
 my @SIMM_KINDS = qw(Ao Longout Int64out Stringout Lso);
@@ -122,6 +131,23 @@ sub is_false {
 sub is_number {
     my ($value) = @_;
     return defined $value && !ref $value && $value =~ /^-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?\z/ ? 1 : 0;
+}
+
+# A JSON integer as JSON::PP decodes it: an integer scalar that has never held a string or a floating point value. A JSON string
+# keeps its string flag and a JSON fraction its floating point flag even after a numeric comparison, so neither passes.
+sub is_integer {
+    my ($value) = @_;
+    return 0 if !defined $value || ref $value;
+    my $flags = B::svref_2object(\$value)->FLAGS;
+    return ($flags & B::SVf_IOK()) && !($flags & (B::SVf_NOK() | B::SVf_POK())) ? 1 : 0;
+}
+
+# A JSON string as JSON::PP decodes it: a string scalar without a number flag.
+sub is_text {
+    my ($value) = @_;
+    return 0 if !defined $value || ref $value;
+    my $flags = B::svref_2object(\$value)->FLAGS;
+    return ($flags & B::SVf_POK()) && !($flags & (B::SVf_IOK() | B::SVf_NOK())) ? 1 : 0;
 }
 
 # The value of a key that the event must hold; a missing key ends the judgment as the former harness did (KeyError).
@@ -286,14 +312,19 @@ sub digests {
     return \%found;
 }
 
-# The JSON objects of the record test program: each line that begins with { is one event.
+# The JSON objects of the record test program: each line that begins with { is one event. A line that is no JSON object ends the
+# judgment, unless the name of a replacement event is given: the line is then that event.
 sub events {
-    my ($text) = @_;
+    my ($text, $replacement) = @_;
     my @found;
     for my $line (split /\n/, $text) {
         next unless substr($line, 0, 1) eq '{';
-        my $event = JSON::PP->new->utf8->decode($line);
-        ref $event eq 'HASH' or die "record event must be an object\n";
+        my $event = eval { JSON::PP->new->utf8->decode($line) };
+        my $error = $@;
+        if (ref $event ne 'HASH') {
+            defined $replacement or die defined $event ? "record event must be an object\n" : $error;
+            $event = { event => $replacement };
+        }
         push @found, $event;
     }
     return @found;
@@ -443,6 +474,106 @@ sub hold_ok {
            ($held->{activation} // -1) == 1 && @{ $held->{windows_held} || [] } == $WINDOWS{$case} &&
            (!defined $BATCH{$case} || ($held->{batch} // 0) == $BATCH{$case}) &&
            (!defined $BATCH_OVER{$case} || ($held->{batch} // 0) > $BATCH_OVER{$case}) ? 1 : 0;
+}
+
+# The checks of the case repeat-detach. Every property is judged even when another event is missing or malformed; a value that must
+# be an integer passes only as a JSON integer and a link only as a JSON string or null.
+sub repeat_detach_checks {
+    my ($checks, $observed) = @_;
+    my %fields = map { ($_->[0] => 1) } @REPEAT_FIELDS;
+    my $named = sub {
+        my ($value, $name) = @_;
+        return defined $value && !ref $value && $value eq $name ? 1 : 0;
+    };
+    # The one event of the kind, or an empty event when there is none or more than one.
+    my $one = sub {
+        my ($name) = @_;
+        my @matches = grep { $named->($_->{event}, $name) } @$observed;
+        return @matches == 1 ? $matches[0] : {};
+    };
+    my $known_field = sub {
+        my ($value) = @_;
+        return defined $value && !ref $value && $fields{$value} ? 1 : 0;
+    };
+    # The two rows of an event by field, or an empty map unless it holds exactly one row of each field.
+    my $records = sub {
+        my ($event) = @_;
+        my $rows = $event->{records};
+        return {} unless ref $rows eq 'ARRAY' && @$rows == @REPEAT_FIELDS;
+        return {} if grep { ref $_ ne 'HASH' || !$known_field->($_->{field}) } @$rows;
+        my %found = map { ($_->{field} => $_) } @$rows;
+        return keys(%found) == @REPEAT_FIELDS ? \%found : {};
+    };
+    my $snapshot = sub {
+        my ($row) = @_;
+        return 0 unless ref $row eq 'HASH' && $known_field->($row->{field});
+        return 0 if grep { !is_integer($row->{$_}) } qw(record link_type dset dpvt contexts);
+        return 0 unless exists $row->{link} && (!defined $row->{link} || is_text($row->{link}));
+        return exists $row->{context_record} && (!defined $row->{context_record} || is_integer($row->{context_record})) ? 1 : 0;
+    };
+    my $baseline = $one->('repeat_detach_baseline');
+    my $originals = $records->($baseline);
+    my $initial = $records->($one->('repeat_detach'));
+    my $retained = $baseline->{contexts};
+    my $ready = is_true($baseline->{ready}) && is_integer($retained) && $retained > 0 && keys(%$originals) == 2 ? 1 : 0;
+    for my $row ($ready ? values %$originals : ()) {
+        $ready = 0 unless $snapshot->($row) && $row->{record} > 0 && $row->{dset} > 0 && $row->{dpvt} > 0 &&
+            defined $row->{context_record} && $row->{context_record} == $row->{record} && $row->{link_type} == $INST_IO &&
+            is_text($row->{link}) && length($row->{link}) && $row->{contexts} == $retained;
+    }
+    my @attempts = grep { $named->($_->{event}, 'repeat_detach_attempt') } @$observed;
+    my @sequence = grep { index($_, 'repeat_detach') == 0 } map { defined $_->{event} ? "$_->{event}" : '' } @$observed;
+    my @expected_sequence = ('repeat_detach_baseline', 'repeat_detach', ('repeat_detach_attempt') x 4, 'repeat_detach_before_free',
+        'repeat_detach_cleanup');
+    push @$checks, ['repeat-detach-events', @sequence == @expected_sequence &&
+        !(grep { $sequence[$_] ne $expected_sequence[$_] } 0 .. $#expected_sequence) ? 1 : 0];
+    push @$checks, ['repeat-detach-fixture-ready', $ready];
+    # The four attempts in the order ai 1, ao 1, ai 2, ao 2, each with a replacement link other than the original one.
+    my @expected = map { my $number = $_; map { [$_->[0], $number] } @REPEAT_FIELDS } 1, 2;
+    my $four = @attempts == 4 ? 1 : 0;
+    for my $index ($four ? 0 .. $#expected : ()) {
+        my ($event, $field, $number) = ($attempts[$index], @{ $expected[$index] });
+        my $replacement = $event->{replacement};
+        my $link = ($originals->{$field} || {})->{link};
+        $four = 0 unless $named->($event->{field}, $field) && is_integer($event->{attempt}) && $event->{attempt} == $number &&
+            is_true($event->{attempted}) && is_text($replacement) && index($replacement, '@binding=') == 0 &&
+            (!defined $link || substr($replacement, 1) ne $link);
+    }
+    push @$checks, ['repeat-detach-four-attempts', $four];
+    # The six properties of a snapshot against the row of the baseline.
+    my $check_snapshot = sub {
+        my ($prefix, $row, $original) = @_;
+        my $valid = $ready && $snapshot->($row) && $snapshot->($original) && $row->{record} == $original->{record} ? 1 : 0;
+        my $same_link = $valid && (defined $row->{link} ? defined $original->{link} && $row->{link} eq $original->{link} :
+            !defined $original->{link});
+        push @$checks, ["$prefix-link-type", $valid && $row->{link_type} == $original->{link_type} ? 1 : 0];
+        push @$checks, ["$prefix-link", $same_link ? 1 : 0];
+        push @$checks, ["$prefix-dset", $valid && $row->{dset} == $original->{dset} ? 1 : 0];
+        push @$checks, ["$prefix-dpvt-null", $valid && $row->{dpvt} == 0 ? 1 : 0];
+        push @$checks, ["$prefix-context-record-null", $valid && defined $row->{context_record} && $row->{context_record} == 0 ? 1 : 0];
+        push @$checks, ["$prefix-contexts-retained", $valid && $row->{contexts} == $retained ? 1 : 0];
+    };
+    for my $pair (@REPEAT_FIELDS) {
+        my ($field, $label) = @$pair;
+        my $original = $originals->{$field} || {};
+        $check_snapshot->("repeat-detach-first-$label", $initial->{$field} || {}, $original);
+        for my $number (1, 2) {
+            my @matches = grep { $named->($_->{field}, $field) && is_integer($_->{attempt}) && $_->{attempt} == $number } @attempts;
+            my $attempt = @matches == 1 ? $matches[0] : {};
+            my $prefix = "repeat-detach-$label-$number";
+            push @$checks, ["$prefix-refused", is_true($attempt->{attempted}) && is_integer($attempt->{status}) &&
+                $attempt->{status} == $BAD_INP_TYPE ? 1 : 0];
+            my $row = $attempt->{snapshot};
+            $check_snapshot->($prefix, ref $row eq 'HASH' ? $row : {}, $original);
+        }
+    }
+    my $before_free = $one->('repeat_detach_before_free');
+    push @$checks, ['repeat-detach-contexts-retained-before-free', $ready && is_integer($before_free->{contexts}) &&
+        $before_free->{contexts} == $retained ? 1 : 0];
+    my $cleanup = $one->('repeat_detach_cleanup');
+    push @$checks, ['repeat-detach-cleanup-contexts-zero', is_integer($cleanup->{contexts}) && $cleanup->{contexts} == 0 ? 1 : 0];
+    push @$checks, ['repeat-detach-cleanup-stopped', is_integer($cleanup->{state}) && $cleanup->{state} == $STOPPED ? 1 : 0];
+    return;
 }
 
 # The checks that the former harness adds for a case after the checks that every case shares.
@@ -748,6 +879,8 @@ sub case_checks {
         push @$checks, ['stop-settles-when-locks-release', is_true($cell->{still_stopping_at_release}) && 0 < $return_us &&
             $return_us <= 100000 && ($cell->{completions_delta} // -1) == ($cell->{active_at_stop} // -2) &&
             ($cell->{active_after} // -1) == 0 ? 1 : 0];
+    } elsif ($case eq 'repeat-detach') {
+        repeat_detach_checks($checks, $observed);
     } elsif ($case eq 'live-detach') {
         # One execution replaces links while requests run, one during the record drain of a stop with a full callback queue.
         my %cells = map { (required($_, 'phase') => $_) } grep { ($_->{event} // '') eq 'live_detach' } @$observed;
@@ -962,7 +1095,7 @@ sub judge {
                 if $WINDOWS{$case} && (!$HOLD_NORMAL_ONLY{$case} || $tag =~ /^records-normal-/);
             my ($code, $forced) = split ' ', read_file("$dir/$tag.rc");
             push @checks, ["$tag:return", $code == 0 && !$forced];
-            my @run = events(read_file("$dir/$tag.stdout"));
+            my @run = events(read_file("$dir/$tag.stdout"), $case eq 'repeat-detach' ? 'repeat_detach_parse_error' : undef);
             if ($tag =~ /^records-near-(\d+)ms-\d+\z/) {
                 $_->{margin_ms} = $1 + 0 for grep { ($_->{event} // '') eq 'near_deadline' } @run;
             }
@@ -1036,7 +1169,8 @@ sub judge {
     push @inputs, "$dir/record-wake.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'wake-loop';
     push @inputs, "$ROOT/tests/rewrite/db/record-policy.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'policy';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
-        if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed' || $case eq 'live-detach';
+        if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed' || $case eq 'live-detach' ||
+            $case eq 'repeat-detach';
     push @inputs, map { "$ROOT/tests/rewrite/helpers/$_" } qw(retired_hold.py runtime_thread_limit.py) if $WINDOWS{$case};
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;

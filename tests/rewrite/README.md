@@ -574,7 +574,7 @@ bash tests/rewrite/test_records.bash --case stop-enqueue-failed --output work/r6
 bash tests/rewrite/test_records.bash --case stop-downstream --output work/r6-stop-downstream
 bash tests/rewrite/test_records.bash --case wake-loop --output work/r6-wake-loop
 bash tests/rewrite/test_records.bash --case live-detach --output work/r6-live-detach
-python3 tests/rewrite/test_records.py --case repeat-detach --output work/r6-repeat-detach
+bash tests/rewrite/test_records.bash --case repeat-detach --output work/r6-repeat-detach
 ```
 
 | Case | Shipped fixtures and observed boundary |
@@ -851,13 +851,13 @@ registrar. Run from the repository root with unused output directories:
 ```bash
 RD_RUN=work/repeat-verification
 RD_BUILD=work/repeat-sanitizers
-RD_DRIVER=tests/rewrite/test_records.py
+RD_DRIVER=tests/rewrite/test_records.bash
 make -j2
 make -C tests/rewrite -j2
 python3 -B tests/rewrite/build_r5_sanitizers.py --output "$RD_BUILD"
 RD_PRODUCTS="$RD_BUILD/products"
-python3 -B "$RD_DRIVER" --case repeat-detach --output "$RD_RUN-ordinary"
-python3 -B "$RD_DRIVER" --case repeat-detach --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-asan"
+bash "$RD_DRIVER" --case repeat-detach --output "$RD_RUN-ordinary"
+bash "$RD_DRIVER" --case repeat-detach --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-asan"
 bash tests/rewrite/test_records.bash --case live-detach --output "$RD_RUN-live"
 bash tests/rewrite/test_records.bash --case live-detach --products "$RD_PRODUCTS" --sanitizers --output "$RD_RUN-live-asan"
 bash tests/rewrite/test_records.bash --case rebuild --output "$RD_RUN-rebuild"
@@ -865,11 +865,11 @@ bash tests/rewrite/test_records.bash --case rebuild --products "$RD_PRODUCTS" --
 ```
 
 Retain ordinary build stdout/stderr and exit codes as well as executable
-hashes. The sanitizer builder retains its compilation receipts; each runner
-retains source/product/loaded-library hashes and raw events, and `test_records.py`
-retains child receipts. `test_records.bash` retains a receipt of the fault proxy
-only; `records-live.rc` and `records-drain.rc` of `live-detach` and `records.rc`
-of `rebuild` hold the exit status of each run of the program and, after it, 1
+hashes. The sanitizer builder retains its compilation receipts; `test_records.bash`
+retains source/product/loaded-library hashes, raw events and a receipt of the
+fault proxy only; `records-live.rc` and `records-drain.rc` of `live-detach` and
+`records.rc` of `repeat-detach` and of `rebuild` hold the exit status of each run
+of the program and, after it, 1
 when that status is 124 or 137 (its time bound ended it, or another SIGKILL did)
 and 0 otherwise, and `agent-ipv4-1.stop` holds the exit status of the agent and 1
 when it had to be killed and 0 otherwise.
@@ -1102,7 +1102,8 @@ The first seven rows and `stale-wake-kept` are qualification or lifecycle cells 
 
 ### Repeated Detach Controls
 
-These 45 controls run the shipped repeat-detach driver and fixtures against
+These 45 controls run the repeat-detach case of `test_records.py` and the
+shipped fixtures against
 compiled defective support copies. All undeclared product spans remain intact.
 Here `r` expands to `ai` and `ao`, and `n` expands to `1` and `2`; every
 combination is a separate named control. The normal source tree is not edited.
@@ -1401,7 +1402,7 @@ runner=tests/rewrite/test_record_startup.bash
 bash "$runner" --products "$products" --sanitizers --output work/startup-sanitized-check
 ```
 
-Recheck `edges` with `test_records.bash` and `repeat-detach` with `test_records.py`, and both cases of
+Recheck `edges` and `repeat-detach` with `test_records.bash`, and both cases of
 `test_record_shutdown.bash`, on ordinary and instrumented products. Their commands
 and evidence requirements are defined in their sections above. The startup
 runner retains the real startup scripts, raw output, ordered typed events,
