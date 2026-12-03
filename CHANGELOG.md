@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.0.11 — SNMPv3 Localized Keys
+
+### Product
+
+- An SNMPv3 profile can hold localized keys in place of passphrases, so that the IOC host holds no passphrase: `authKeyFile` and `privKeyFile` name the key files, and `keyEngineId` names the engine ID the keys were made for, in the configuration file and as options of `snmp3Session` and `snmp3Options`. A key file holds a key of 16 to 64 bytes as hexadecimal text with one optional line end, and gets the owner and mode checks of a passphrase file.
+- The loader rejects a profile that holds a passphrase file and a key file, a key profile without `keyEngineId` or with `securityEngineId`, a second endpoint that names a key profile, and a key file of other content. For a session of `snmp3Session`, a key file is checked when its command runs and the rules between fields when the sessions are completed at `iocInit`, as for the other fields.
+- Before it opens a session of a key profile, the worker asks the unit for its engine ID and compares it with `keyEngineId`. Under another engine ID it opens no session and sends no GET or SET: the endpoint is `unverified`, its records show `engine ID unverified: restart IOC`, and the IOC log has one `snmp3 engine:` line. An endpoint of a key profile whose unit returns with another engine ID while the IOC runs is `unverified` too, because it cannot be asked under authentication. The worker gives the keys to Net-SNMP as localized keys and derives nothing from a passphrase for this form.
+- The Perl program `snmp3LocalizedKey.pl` is installed into `bin/<arch>`. It reads the authentication and the privacy passphrase from separate files of the user with no group or other permission bits (one file may serve both), localizes the keys for one engine ID (RFC 3414; MD5 or SHA, with DES or AES-128), writes `auth.key` and `priv.key` of mode 0600 into an existing directory without replacing a key file, and prints the profile fields as one line of JSON. It exits with 0 when it wrote the keys, 1 when a file or the directory was rejected, and 2 for a command line error.
+- The procedure page `docs/localized-key-procedure.md` covers the passphrase files, from a legacy `ver3.txt` or from the terminal, the reading of the engine ID, the key files and their installation, the rotation, an engine ID change, and the secret scans of the repository.
+
+### Compatibility
+
+- A profile of passphrase files works as in `0.0.10`. A configuration, a database, a record link and the lines of the report work as before.
+- The worker and the IOC of one release are installed together, as before: the profile that the IOC sends to the worker has three more fields, the two keys and the key engine ID.
+
+### Known limits
+
+- A key profile serves one endpoint, because a localized key is valid for one engine ID. A unit with another engine ID needs new keys and a restart of the IOC.
+- The program computes keys for MD5 and SHA with DES and AES-128 only.
+- A profile of passphrase files keeps the passphrase bytes in the memory of the IOC and the worker, as before.
+- Observed on 2026-12-03 with the two laboratory units (one APC NMC2 and one NMC3, SNMPv3): both accept keys made by the program with SHA and AES-128. A configuration that held only keys read the records without alarm; with one byte of a key changed, every input record of that unit was COMM/INVALID and took no value, while the endpoint stayed `normal`. Other algorithms were not run on the units, and the rotation and the steps of the procedure on the IOC host were not run as such.
+
 ## 0.0.10 — Message Size Read From The Unit
 
 ### Product
