@@ -91,8 +91,8 @@ and permits at most 255 UTF-8 bytes.
 | `securityLevel` | Required fields | Rejected unused fields |
 | --- | --- | --- |
 | `noAuthNoPriv` | `user`, `securityLevel` | All auth and privacy fields |
-| `authNoPriv` | Also `authAlgorithm`, `authSecretFile` | Privacy fields |
-| `authPriv` | Also `authAlgorithm`, `authSecretFile`, `privAlgorithm`, `privSecretFile` | None |
+| `authNoPriv` | Also `authAlgorithm`, and `authSecretFile` or `authKeyFile` | Privacy fields |
+| `authPriv` | Also `authAlgorithm`, `privAlgorithm`, and `authSecretFile` with `privSecretFile` or `authKeyFile` with `privKeyFile` | None |
 
 Algorithm strings must exactly match a name advertised by the selected native
 helper. There is no fallback to another algorithm. The helper is observed for
@@ -107,6 +107,23 @@ Omitting `securityEngineId` declares native discovery when the separate adapter
 opens a session. Omitting `contextEngineId` declares inheritance from the native
 resolved security engine ID. Security and context IDs remain distinct owned
 byte arrays. Loading these declarations performs no discovery exchange.
+
+A profile holds its secrets in one of two forms: passphrase files
+(`authSecretFile`, `privSecretFile`) or localized key files (`authKeyFile`,
+`privKeyFile`) with `keyEngineId`, the engine ID the keys were made for, in the
+form of an explicit engine ID above. A localized key is valid for one unit, so
+the loader rejects:
+
+- a profile that holds a passphrase file and a key file
+  (`passphrase and key forms rejected`);
+- a key profile without `keyEngineId` (`key engine ID absent`), or with
+  `securityEngineId` (`securityEngineId with keys rejected`);
+- a second endpoint that names a key profile (`key profile shared by endpoints`).
+
+The worker discovers the engine ID of the unit before it opens a session of a
+key profile, and sends no GET or SET when it differs from `keyEngineId`; the
+endpoint is then `unverified`. [Create and rotate SNMPv3 localized
+keys](localized-key-procedure.md) describes how the key files are made.
 
 ## Endpoint fields and references
 
@@ -195,6 +212,10 @@ The file size limit is 1026 bytes, allowing a 1024-byte passphrase plus CRLF.
 One final LF, with an optional preceding CR, is removed. Remaining control
 bytes, NUL, and DEL are rejected. Community length is 1-255 bytes; authentication
 and privacy passphrases contain 8-1024 bytes after newline removal.
+
+`authKeyFile` and `privKeyFile` are opened and checked the same way. Each holds
+a localized key of 16 to 64 bytes as an even number of hexadecimal digits, with
+one optional final line end; other content fails with `key content rejected`.
 
 The immutable configuration owns the actual secret bytes. Reports and module
 errors do not include secrets or parser input snippets. Locked memory and
@@ -303,7 +324,7 @@ snmp3Show PDU* 1
 | `snmp3Mib path [system]` | Names a directory or one file of MIB modules of the IOC. With the word `system` as second argument the path is a directory that replaces the directories of the system for this IOC. See [Objects by MIB name](#objects-by-mib-name) |
 | `snmp3Show pattern verbosity` | Prints one `snmp3 session:` line per matching session and one `snmp3 subscription:` line per matching subscription; with verbosity 1 the lines hold the values, one `snmp3 object:` line follows a session for each object a record defined on it, with `subscription=<name>` when the record reads through one, and the `snmp3 mib:` lines follow. No secret content is printed |
 
-An option is one word `name=value`. The names, defaults, ranges and rules are those of the profile fields above: `version`, `timeoutMs`, `retries`, `maxVarbinds`, `maxMessageSize`, `checkRanges` (`true` or `false`), `communityFile`, `user`, `securityLevel`, `authAlgorithm`, `authSecretFile`, `privAlgorithm`, `privSecretFile`, `contextName`, `securityEngineId`, `contextEngineId`. A secret file is named by its path and must meet the rules of [Secret files and permissions](#secret-files-and-permissions). Every value belongs to one session; none applies to the whole IOC.
+An option is one word `name=value`. The names, defaults, ranges and rules are those of the profile fields above: `version`, `timeoutMs`, `retries`, `maxVarbinds`, `maxMessageSize`, `checkRanges` (`true` or `false`), `communityFile`, `user`, `securityLevel`, `authAlgorithm`, `authSecretFile`, `privAlgorithm`, `privSecretFile`, `authKeyFile`, `privKeyFile`, `keyEngineId`, `contextName`, `securityEngineId`, `contextEngineId`. A secret file is named by its path and must meet the rules of [Secret files and permissions](#secret-files-and-permissions). Every value belongs to one session; none applies to the whole IOC.
 
 Each option is checked when its command runs: an unknown name, a value outside its range, an algorithm the probe does not report, or a secret file that is rejected fails the command. What a version needs as a whole is checked when `iocInit` begins: a session without `version`, a community session with a field of SNMPv3, or an SNMPv3 session without the fields of its security level is left out and the IOC prints `snmp3: session <name>: <reason>`. `iocInit` completes without that session and counts as a failed command: in a startup file that begins with `on error break` no later line runs and the IOC exits with status 1. A failed command prints `snmp3: <reason>`; in a startup file that begins with `on error break` no later line runs.
 

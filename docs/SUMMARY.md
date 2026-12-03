@@ -15,6 +15,7 @@
 
 - [Configure the module at startup](configure-procedure.md)
 - [Start the IOC and check the workers](start-ioc-procedure.md)
+- [Create and rotate SNMPv3 localized keys](localized-key-procedure.md)
 - [Verify the worker transport](snmp-worker-verification.md)
 - [Verify the native transport](snmp-native-verification.md)
 - [Measure device request performance](snmp-performance/test-procedure.md)

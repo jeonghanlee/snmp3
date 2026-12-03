@@ -130,7 +130,7 @@ A responder that shows another engine ID than the one the endpoint used first is
 | State | Condition |
 | --- | --- |
 | `changed` | The responder answered an authenticated request under the secrets of the profile with its new engine ID |
-| `unverified` | That request failed, or the responder cannot be asked: the profile names its engine ID in the configuration, has no authentication, or the endpoint has no `systemInfo` binding to read |
+| `unverified` | That request failed, or the responder cannot be asked: the profile names its engine ID in the configuration, holds localized keys, has no authentication, or the endpoint has no `systemInfo` binding to read |
 
 Until the responder has answered the first reading of a `systemInfo` binding, the endpoint is shown as `unverified`; it becomes `changed` when that reading is answered under authentication, usually within seconds.
 
@@ -147,7 +147,7 @@ The entry into a state writes one line to the IOC log:
 snmp3 engine: endpoint=<id> state=<changed|unverified> previous=<hex> current=<hex> authenticated=<0|1> time=<UTC>
 ```
 
-`snmp3RuntimeReport` shows the state of each address in its `snmp3 peer:` line and the state of each endpoint, with the time of the change, in its `snmp3 endpoint:` line; the record `$(P)PeerState` shows the state of an endpoint as a PV (see [State of the module as records](#state-of-the-module-as-records)). After the cause is known, restart the IOC; an endpoint whose profile names its engine ID needs the new engine ID in the configuration first.
+`snmp3RuntimeReport` shows the state of each address in its `snmp3 peer:` line and the state of each endpoint, with the time of the change, in its `snmp3 endpoint:` line; the record `$(P)PeerState` shows the state of an endpoint as a PV (see [State of the module as records](#state-of-the-module-as-records)). After the cause is known, restart the IOC; an endpoint whose profile names its engine ID needs the new engine ID in the configuration first, and an endpoint whose profile holds localized keys needs keys made for the new engine ID (see [Create and rotate SNMPv3 localized keys](localized-key-procedure.md#make-new-keys-after-an-engine-id-change)).
 
 SNMPv1 and SNMPv2c carry no engine ID, so a replaced unit cannot be told apart there.
 
