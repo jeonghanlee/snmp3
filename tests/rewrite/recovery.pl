@@ -34,6 +34,17 @@
 #   other-normal           every sample after the return           SEVR of the second endpoint   NO_ALARM
 #   other-set-seen         SET of 6 on the second endpoint in the state  second agent's handler events  one more commit
 #   other-state            last sample                             report lines                  one "changed", one "normal"
+#   requests-after-not-seen  every request after the return (keyed)  returned agent's handler events  none
+#
+# Localized keys (profile v3k, keys of the key program; an engine ID change is "unverified" for keys):
+#   keys-accepted          last sample (keyed-one)                 SEVR, AMSG of R1, R2, Sys     NO_ALARM, ""
+#   set-seen, value        SET of 5 (keyed-one)                    agent handler events; VAL of R1  a commit; 5
+#   requests-not-seen      the run (keyed-wrong, keyed-engine)     agent handler events          none
+#   keys-rejected          last sample (keyed-wrong)               SEVR, AMSG of the inputs      not normal
+#   state                  last sample                             report line                   "normal" (keyed-wrong),
+#                                                                                                "unverified" (keyed-engine)
+#   records, log-one-line  last sample, IOC standard error (keyed-engine)  inputs; "snmp3 engine:"  the message of
+#                                                                  the state; one line, key engine ID before the agent's
 #
 # Language level: Perl 5.26 (postfix dereference is the newest construct used).
 use strict;
@@ -67,6 +78,10 @@ my %SCENARIOS = (
     changed    => { iocs => [qw(v3d)],         kind => 'state', state => 'changed' },
     unverified => { iocs => [qw(v3d)],         kind => 'state', state => 'unverified' },
     two        => { iocs => [qw(v3d)],         kind => 'two' },
+    keyed      => { iocs => [qw(v3k)],         kind => 'state', state => 'unverified', keyed => 1 },
+    'keyed-one'    => { iocs => [qw(v3k)],     kind => 'access', expect => 'normal' },
+    'keyed-wrong'  => { iocs => [qw(v3k)],     kind => 'access', expect => 'rejected' },
+    'keyed-engine' => { iocs => [qw(v3k)],     kind => 'access', expect => 'unverified' },
 );
 
 sub write_file {
@@ -109,13 +124,19 @@ sub command_port {
     return 0;
 }
 
-# Writes the configuration of one IOC: profile v2c, v3d (engine discovery) or v3e (engine ID set); one endpoint A
-# on 127.0.0.1, and a second endpoint B on ::1 when a second port is given. With SYSTEM 1 the Sys bindings are
-# marked as system information.
+# Writes the configuration of one IOC: profile v2c, v3d (engine discovery), v3e (engine ID set) or v3k (localized
+# keys, with SECRETS the directory of the key program's output and its profile fields); one endpoint A on
+# 127.0.0.1, and a second endpoint B on ::1 when a second port is given. With SYSTEM 1 the Sys bindings are marked
+# as system information.
 sub command_config {
     my ($profile_kind, $system, $path, $secrets, $port_a, $port_b) = @_;
     my %profile = (id => 'Device', timeoutMs => 300, retries => 0);
-    if ($profile_kind eq 'v2c') {
+    if ($profile_kind eq 'v3k') {
+        my $fields = decode_json(read_file("$secrets/profile.json"));
+        ref $fields eq 'HASH' or die "profile fields of the key program are not an object\n";
+        %profile = (%profile, version => '3', user => $USER, securityLevel => 'authPriv',
+                    map { $_ => $fields->{$_} } qw(authAlgorithm authKeyFile privAlgorithm privKeyFile keyEngineId));
+    } elsif ($profile_kind eq 'v2c') {
         %profile = (%profile, version => '2c', communityFile => "$secrets/community");
     } elsif ($profile_kind eq 'v3d' || $profile_kind eq 'v3e') {
         %profile = (%profile, version => '3', user => $USER, securityLevel => 'authPriv', authAlgorithm => 'SHA',
@@ -274,6 +295,12 @@ sub commits {
     return scalar grep { ($_->{event} // '') eq 'agent_handler' && $_->{mode} == $SET_COMMIT_MODE } events($path);
 }
 
+# The requests the handler of the fixture objects served, of every kind.
+sub handled {
+    my ($path) = @_;
+    return scalar grep { ($_->{event} // '') eq 'agent_handler' } events($path);
+}
+
 # One line of the state of the inputs of an endpoint in a sample: "normal" when every input is without alarm and
 # without a message, otherwise the distinct severity and message pairs.
 sub inputs_state {
@@ -347,6 +374,10 @@ sub judge_state {
     my $out = $last->{A_Out} // {};
     check("$tag:output-record", join(' ', map { $out->{$_} // 'none' } qw(sevr amsg)), "INVALID $message");
     check("$tag:set-after-not-seen", commits("$scenario_dir/agent-2.stdout") == 0 ? 'not seen' : 'seen', 'not seen');
+    if ($spec->{keyed}) {
+        check("$tag:requests-after-not-seen", handled("$scenario_dir/agent-2.stdout") == 0 ? 'not seen' : 'seen',
+              'not seen');
+    }
     my @lines = grep { /^snmp3 engine: / } split /\n/, read_file("$dir/ioc.stderr");
     my $pattern = sprintf('^snmp3 engine: endpoint=A state=%s previous=%s current=%s authenticated=%d '
                           . 'time=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', $state, $ENGINE_ID, $OTHER_ENGINE_ID,
@@ -368,6 +399,37 @@ sub judge_two {
     check("$tag:other-set-seen", $before >= 0 && $after > $before ? 'one more commit' : "before $before, after $after",
           'one more commit');
     check("$tag:other-state", @back ? peer_states($back[-1]) : 'no sample', 'changed,normal');
+    return;
+}
+
+# Localized keys against an agent that stays: the keys of the key program are accepted, keys of other passphrases
+# are rejected, and keys made for another engine ID give the state "unverified" without any request handled.
+sub judge_access {
+    my ($tag, $spec, $dir, $scenario_dir) = @_;
+    my @before = samples($dir);
+    my $last = @before ? $before[-1] : undef;
+    my $agent = "$scenario_dir/agent-1.stdout";
+    if ($spec->{expect} eq 'normal') {
+        check("$tag:keys-accepted", defined $last ? inputs_state($last, 'A_') : 'no sample', 'normal');
+        check("$tag:set-seen", commits($agent) > 0 ? 'seen' : 'not seen', 'seen');
+        check("$tag:value", defined $last ? $last->{records}{A_R1}{val} : 'no sample', "$VALUE_BEFORE");
+        return;
+    }
+    check("$tag:requests-not-seen", handled($agent) == 0 ? 'not seen' : 'seen', 'not seen');
+    if ($spec->{expect} eq 'rejected') {
+        check("$tag:keys-rejected", defined $last && inputs_state($last, 'A_') ne 'normal' ? 'not normal' : 'normal',
+              'not normal');
+        check("$tag:state", defined $last ? peer_states($last) : 'no sample', 'normal');
+        return;
+    }
+    my $message = $MESSAGE{unverified};
+    check("$tag:state", defined $last ? peer_states($last) : 'no sample', 'unverified');
+    check("$tag:records", defined $last ? inputs_state($last, 'A_') : 'no sample', "INVALID [$message]");
+    my @lines = grep { /^snmp3 engine: / } split /\n/, read_file("$dir/ioc.stderr");
+    my $pattern = sprintf('^snmp3 engine: endpoint=A state=unverified previous=%s current=%s authenticated=0 '
+                          . 'time=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$', $OTHER_ENGINE_ID, $ENGINE_ID);
+    check("$tag:log-one-line", @lines == 1 ? ($lines[0] =~ /$pattern/ ? 'one line as specified' : $lines[0])
+          : scalar(@lines) . ' lines', 'one line as specified');
     return;
 }
 
@@ -407,8 +469,10 @@ sub command_judge {
             judge_recover($tag, $spec, $dir, %marks) if $spec->{kind} eq 'recover';
             judge_state($tag, $spec, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'state';
             judge_two($tag, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'two';
+            judge_access($tag, $spec, $dir, $scenario_dir) if $spec->{kind} eq 'access';
         }
-        judge_agent($scenario, $spec, $scenario_dir) if !$missing && ($spec->{boots} || $spec->{kind} ne 'recover');
+        judge_agent($scenario, $spec, $scenario_dir)
+            if !$missing && ($spec->{boots} || $spec->{kind} eq 'state' || $spec->{kind} eq 'two');
         $incomplete = 1 if $missing;
         my @own = @checks[$first .. $#checks];
         $cases{$scenario} = (!$missing && @own && !grep { !$_->{passed} } @own) ? JSON::PP::true : JSON::PP::false;

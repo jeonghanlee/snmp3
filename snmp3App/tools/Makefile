@@ -1,9 +1,11 @@
 TOP = ../..
 include $(TOP)/configure/CONFIG
 
-# The Perl programs of the module that work on databases and MIB files before an IOC is started. They are
-# installed beside the native probe, which they find through their own location.
+# The Perl programs of the module that run before an IOC is started: the MIB checker and draft program, which work
+# on databases and MIB files and find the native probe beside them through their own location, and the localized
+# key program, which writes the SNMPv3 keys of a unit from passphrases off the IOC host.
 PERL_SCRIPTS += snmp3MibCheck.pl
 PERL_SCRIPTS += snmp3MibDraft.pl
+PERL_SCRIPTS += snmp3LocalizedKey.pl
 
 include $(TOP)/configure/RULES

@@ -190,7 +190,15 @@ void AddressWorker::batch()
             }
         }
         if(found==sessions.end()) {
-            if(replaced.count(activeEndpoint) && !binding->profile().securityEngineId.empty()) { engineChanged(); return; }
+            // Localized keys hold for one engine ID, and opening a session sends a request, so the unit is asked
+            // for its engine ID first and no session is opened under keys made for another one.
+            const auto& keyEngine=binding->profile().keyEngineId;
+            if(!keyEngine.empty() && !replaced.count(activeEndpoint)) {
+                const auto asked=native->discoverEngine(binding->profile(),binding->endpoint());
+                events();
+                if(asked!=keyEngine)replaced[activeEndpoint]=std::make_pair(keyEngine,asked);
+            }
+            if(replaced.count(activeEndpoint) && (!binding->profile().securityEngineId.empty() || !keyEngine.empty())) { engineChanged(); return; }
             session=native->open(binding->profile(),binding->endpoint(),config->capabilities);
             sessions.emplace(binding->endpoint().id,session);
             if(binding->profile().version==Version::V3) {

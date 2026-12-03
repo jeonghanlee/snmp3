@@ -225,6 +225,7 @@ def ordinary(matrix, base):
     matrix.run("recovery", ["bash", "tests/rewrite/test_recovery.bash", "--output", str(out / "o-recovery")])
     matrix.run("set-contract", ["bash", "tests/rewrite/test_set_contract.bash", "--output", str(out / "o-set-contract")])
     matrix.run("library-names", ["bash", "tests/rewrite/test_library_names.bash", "--output", str(out / "o-library-names")])
+    matrix.run("localized-key", ["bash", "tests/rewrite/test_localized_key.bash", "--output", str(out / "o-localized-key")])
     matrix.run("module-state", ["bash", "tests/rewrite/test_module_state.bash", "--output", str(out / "o-module-state")])
     matrix.run("shell-config", ["bash", "tests/rewrite/test_shell_config.bash", "--output", str(out / "o-shell-config")])
     matrix.run("mib-names", ["bash", "tests/rewrite/test_mib_names.bash", "--output", str(out / "o-mib-names")])
@@ -319,7 +320,7 @@ def main():
     if args.list:
         print("ordinary:", ", ".join(["rec-" + c for c in RECORD_CASES]) + ", record-shutdown, record-startup, record-ca, "
               "supervisor-ioc, qualification, r5-components, spawn-descriptors, r5-operator, native-adapter, config, lifecycle, "
-              "request-sizing, getbulk, message-size, recovery, set-contract, library-names, module-state, shell-config, mib-names, reply-driven, mib-tools")
+              "request-sizing, getbulk, message-size, recovery, set-contract, library-names, localized-key, module-state, shell-config, mib-names, reply-driven, mib-tools")
         print("controls:", ", ".join(json.loads((HERE / "control-groups.json").read_text())))
         return 0
     if not os.environ.get("EPICS_BASE"):

@@ -73,11 +73,13 @@ public:
     const Profile& profile() const { return config->profiles.at(endpoint().profile); }
     const Capabilities& capabilities() const { return config->capabilities; }
     // True when a responder with another engine ID can be asked to authenticate: the profile derives its keys
-    // from secrets for an engine ID it discovers, and the endpoint has a system information binding to read.
+    // from secrets for an engine ID it discovers, and the endpoint has a system information binding to read. Keys
+    // localized for one engine ID cannot authenticate under another.
     bool verifiable() const
     {
         const auto& p = profile();
-        if (p.version != Version::V3 || !p.securityEngineId.empty() || p.securityLevel == SecurityLevel::NoAuthNoPriv)
+        if (p.version != Version::V3 || !p.securityEngineId.empty() || !p.keyEngineId.empty() ||
+            p.securityLevel == SecurityLevel::NoAuthNoPriv)
             return false;
         for (const auto& b : config->bindings)
             if (b.second.endpoint == spec.endpoint && b.second.systemInfo) return true;

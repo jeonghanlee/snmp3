@@ -17,6 +17,7 @@ readonly TOOL="${HERE}/recovery.pl"
 readonly DATABASE="${HERE}/db/recovery.db"
 readonly AGENT_USER="fixtureUser"
 readonly AGENT_VIEW=".1.3.6.1.4.1.53864"
+readonly FIRST_ENGINE="8000000001020304"
 readonly OTHER_ENGINE="80000000010a0b0c0d"
 readonly SECOND_ENGINE="8000000001aabbccdd"
 readonly READY_TRIES=1500
@@ -60,14 +61,18 @@ function wait_for_text {
     return 1
 }
 
-# Writes three secret files and the agent configuration that uses them into a new directory.
+# Writes three secret files and the agent configuration that uses them into a new directory; with "same" as the
+# second argument the privacy secret is the authentication secret.
 function new_secrets {
-    local directory="$1" name community auth privacy
+    local directory="$1" same="${2:-}" name community auth privacy
     mkdir "${directory}" || return 1
     for name in community auth privacy; do
         (umask 077 && od -An -N24 -tx1 /dev/urandom | tr -d ' \n' > "${directory}/${name}" &&
             printf "\n" >> "${directory}/${name}") || return 1
     done
+    if [[ "${same}" == "same" ]]; then
+        (umask 077 && cp "${directory}/auth" "${directory}/privacy") || return 1
+    fi
     read -r community < "${directory}/community"
     read -r auth < "${directory}/auth"
     read -r privacy < "${directory}/privacy"
@@ -129,6 +134,16 @@ function start_ioc {
     FIFO["${directory}"]="${handle}"
     wait_for_text "${directory}/ioc.stderr" "iocRun: All initialization complete" "${IOC_PID["${directory}"]}" || return 1
     perl "${TOOL}" mark "${directory}" ready
+}
+
+# Makes the localized keys of the secrets of a directory for an engine ID with the key program of the products, in
+# a new directory that also holds the profile fields the program prints.
+function make_keys {
+    local directory="$1" secrets="$2" engine="$3"
+    mkdir -m 700 "${directory}" || return 1
+    perl "${PRODUCTS}/snmp3LocalizedKey.pl" --auth-algorithm SHA --auth-passphrase-file "${secrets}/auth" \
+        --priv-algorithm AES --priv-passphrase-file "${secrets}/privacy" --engine-id "${engine}" \
+        --output-directory "${directory}" > "${directory}/profile.json"
 }
 
 function sample {
@@ -229,16 +244,23 @@ function scenario_recover {
     : > "${base}/complete"
 }
 
-# State scenarios: the returned agent has another engine ID and other values; "unverified" also other secrets.
+# State scenarios: the returned agent has another engine ID and other values; "unverified" also other secrets;
+# "keyed" opens with localized keys made for the engine ID of the first agent.
 function scenario_state {
-    local scenario="$1" base="${OUTPUT}/$1" port directory system=1 secrets
+    local scenario="$1" base="${OUTPUT}/$1" port directory system=1 secrets ioc=v3d source
     [[ "${RECOVERY_NO_SYSTEM_FIELD:-0}" == "1" ]] && system=0
     new_secrets "${base}/secrets" || return 2
+    source="${base}/secrets"
+    if [[ "${scenario}" == "keyed" ]]; then
+        make_keys "${base}/keys" "${base}/secrets" "${FIRST_ENGINE}" || return 2
+        ioc=v3k
+        source="${base}/keys"
+    fi
     port="$(perl "${TOOL}" port)" || return 2
     start_agent "${base}/agent-1" "${port}" 4 "${base}/secrets/agent.conf" "" || return 2
-    directory="${base}/v3d"
+    directory="${base}/${ioc}"
     mkdir "${directory}" || return 2
-    perl "${TOOL}" config v3d "${system}" "${directory}/configuration.json" "${base}/secrets" "${port}" || return 2
+    perl "${TOOL}" config "${ioc}" "${system}" "${directory}/configuration.json" "${source}" "${port}" || return 2
     start_ioc "${directory}" "${directory}/configuration.json" A || return 2
     sample "${directory}" before "A_=5" || return 2
     sample "${directory}" before "A_" || return 2
@@ -290,13 +312,40 @@ function scenario_two {
     : > "${base}/complete"
 }
 
+# Access scenarios of localized keys against one agent that stays: "keyed-one" keys of one passphrase for both
+# secrets, "keyed-wrong" keys of other passphrases, and "keyed-engine" keys made for another engine ID.
+function scenario_access {
+    local scenario="$1" base="${OUTPUT}/$1" port directory system=1 same="" secrets engine="${FIRST_ENGINE}"
+    [[ "${RECOVERY_NO_SYSTEM_FIELD:-0}" == "1" ]] && system=0
+    [[ "${scenario}" == "keyed-one" ]] && same=same
+    new_secrets "${base}/secrets" "${same}" || return 2
+    secrets="${base}/secrets"
+    if [[ "${scenario}" == "keyed-wrong" ]]; then
+        new_secrets "${base}/secrets-2" || return 2
+        secrets="${base}/secrets-2"
+    fi
+    [[ "${scenario}" == "keyed-engine" ]] && engine="${OTHER_ENGINE}"
+    make_keys "${base}/keys" "${secrets}" "${engine}" || return 2
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${base}/agent-1" "${port}" 4 "${base}/secrets/agent.conf" "" || return 2
+    directory="${base}/v3k"
+    mkdir "${directory}" || return 2
+    perl "${TOOL}" config v3k "${system}" "${directory}/configuration.json" "${base}/keys" "${port}" || return 2
+    start_ioc "${directory}" "${directory}/configuration.json" A || return 2
+    sample "${directory}" before "A_=5" || return 2
+    sample_for 5 before "A_" "${directory}" || return 2
+    finish_iocs "${directory}"
+    : > "${base}/complete"
+}
+
 function run_scenario {
     local scenario="$1" status=0
     mkdir "${OUTPUT}/${scenario}" || return 2
     trap stop_children EXIT
     case "${scenario}" in
         pause|late|boots|same) scenario_recover "${scenario}" || status=$? ;;
-        changed|unverified) scenario_state "${scenario}" || status=$? ;;
+        changed|unverified|keyed) scenario_state "${scenario}" || status=$? ;;
+        keyed-one|keyed-wrong|keyed-engine) scenario_access "${scenario}" || status=$? ;;
         two) scenario_two || status=$? ;;
         *) status=2 ;;
     esac

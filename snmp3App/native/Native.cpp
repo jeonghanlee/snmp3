@@ -50,6 +50,7 @@ bool sameProfile(const Profile& a, const Profile& b)
         a.contextEngineId == b.contextEngineId && a.timeoutMs == b.timeoutMs && a.retries == b.retries &&
         a.maxVarbinds == b.maxVarbinds && a.maxMessageSize == b.maxMessageSize && a.checkRanges == b.checkRanges && a.community == b.community &&
         a.authSecret == b.authSecret && a.privSecret == b.privSecret &&
+        a.authKey == b.authKey && a.privKey == b.privKey && a.keyEngineId == b.keyEngineId &&
         sameAlgorithm(a.authentication, b.authentication) && sameAlgorithm(a.privacy, b.privacy);
 }
 Oids authProtocol(const Profile& profile)
@@ -450,8 +451,12 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
         if(owner.liveCount>=1024)throw NativeError(NativeOutcome::InvalidRequest,"native session bound reached");
     }
     Reservation sessionReservation(owner,owner.bounded ? SessionCharge:0);
+    // A profile of localized keys opens under the engine ID its keys were made for, which the caller has compared
+    // with the engine ID the unit returns; opening sends a request, so no discovery takes place here.
+    const bool keyed = !profile.keyEngineId.empty();
+    const auto& fixedEngine = keyed ? profile.keyEngineId : profile.securityEngineId;
     const bool potentialAssociation=owner.bounded && profile.version==Version::V3 &&
-        (profile.securityEngineId.empty() || !owner.security.count(SecurityTuple(profile.securityEngineId,profile.user)));
+        (fixedEngine.empty() || !owner.security.count(SecurityTuple(fixedEngine,profile.user)));
     if(potentialAssociation && owner.pinnedCount>=1024)throw NativeError(NativeOutcome::InvalidRequest,"native association bound reached");
     Reservation associationReservation(owner,potentialAssociation ? AssociationCharge:0);
     const auto observed = nativeCapabilities();
@@ -491,7 +496,7 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
             requireAlgorithm(profile.authentication, observed.authentication);
         if (profile.securityLevel == SecurityLevel::AuthPriv)
             requireAlgorithm(profile.privacy, observed.privacy);
-        identity.securityEngineId = profile.securityEngineId.empty() ? discover(owner, profile, address) : profile.securityEngineId;
+        identity.securityEngineId = fixedEngine.empty() ? discover(owner, profile, address) : fixedEngine;
         identity.contextEngineId = profile.contextEngineId.empty() ? identity.securityEngineId : profile.contextEngineId;
         const SecurityTuple tuple(identity.securityEngineId, profile.user);
         material.level = profile.securityLevel;
@@ -508,9 +513,9 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
             throw NativeError(NativeOutcome::SecurityConflict, "native USM security material conflicts");
         }
         if (profile.securityLevel != SecurityLevel::NoAuthNoPriv)
-            material.authKey = localized(profile, profile.authSecret, identity.securityEngineId, false);
+            material.authKey = keyed ? profile.authKey : localized(profile, profile.authSecret, identity.securityEngineId, false);
         if (profile.securityLevel == SecurityLevel::AuthPriv)
-            material.privKey = localized(profile, profile.privSecret, identity.securityEngineId, true);
+            material.privKey = keyed ? profile.privKey : localized(profile, profile.privSecret, identity.securityEngineId, true);
         if ((existing != owner.security.end() &&
             (existing->second.authKey != material.authKey || existing->second.privKey != material.privKey)) ||
             !cachedMaterial(profile, identity.securityEngineId, material)) {
@@ -530,13 +535,19 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
         auth = authProtocol(profile); privacy = privProtocol(profile);
         native.securityAuthProto = auth.data(); native.securityAuthProtoLen = auth.size();
         native.securityPrivProto = privacy.data(); native.securityPrivProtoLen = privacy.size();
-        if (profile.securityLevel != SecurityLevel::NoAuthNoPriv) {
+        // Localized keys go to the library as they are; passphrases become master keys that the library localizes.
+        if (keyed) {
+            native.securityAuthLocalKey = material.authKey.data(); native.securityAuthLocalKeyLen = material.authKey.size();
+            if (profile.securityLevel == SecurityLevel::AuthPriv) {
+                native.securityPrivLocalKey = material.privKey.data(); native.securityPrivLocalKeyLen = material.privKey.size();
+            }
+        } else if (profile.securityLevel != SecurityLevel::NoAuthNoPriv) {
             native.securityAuthKeyLen = sizeof(native.securityAuthKey);
             if (generate_Ku(auth.data(), auth.size(), profile.authSecret.data(), profile.authSecret.size(),
                             native.securityAuthKey, &native.securityAuthKeyLen) != SNMPERR_SUCCESS)
                 throw NativeError(NativeOutcome::SecurityFailure, "native authentication key derivation failed");
         }
-        if (profile.securityLevel == SecurityLevel::AuthPriv) {
+        if (!keyed && profile.securityLevel == SecurityLevel::AuthPriv) {
             native.securityPrivKeyLen = sizeof(native.securityPrivKey);
             if (generate_Ku(auth.data(), auth.size(), profile.privSecret.data(), profile.privSecret.size(),
                             native.securityPrivKey, &native.securityPrivKeyLen) != SNMPERR_SUCCESS)
@@ -550,6 +561,14 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
     std::unique_ptr<void, decltype(&snmp_sess_close)> handleOwner(handle, snmp_sess_close);
     owner.event("native_open", identity.session, 0, 0, handle ? 1 : 0);
     if (!handle) throw NativeError(NativeOutcome::OpenFailure, "native session open failed");
+    // The library copied the localized keys into its user at open and keeps only the pointers in its own copy of
+    // the session, which would outlive the keys of this call.
+    if (keyed) {
+        auto* in_use = snmp_sess_session(handle);
+        if (!in_use) throw NativeError(NativeOutcome::OpenFailure, "native session structure unavailable");
+        in_use->securityAuthLocalKey = nullptr; in_use->securityAuthLocalKeyLen = 0;
+        in_use->securityPrivLocalKey = nullptr; in_use->securityPrivLocalKeyLen = 0;
+    }
     if (profile.version == Version::V3) {
         const bool matches = cachedMaterial(profile, identity.securityEngineId, material);
         owner.event("native_material_matches", identity.session, 0, 0, matches ? 1 : 0);
