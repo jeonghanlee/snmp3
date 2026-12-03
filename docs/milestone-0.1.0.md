@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M16 is In progress: its change is on `origin/master`, T1, T2, T3 and T6 are recorded, and item 7 on the units remains, T4 (link cut and restore) and T5 (power loss and return, with engine ID and boots read before and after), which wait until the owner can cut the link and the power (start `work/m16-units/run_units.sh` before the cut, as its Dependencies And Decisions describe); then its `CHANGELOG.md` entry, the tag with the next free number (D31) and the closure, each under its own authority. The release line is named `0.1.0` (D37) and holds M8, M9, M16, M17, M19, M20, M21 and M22. The Ready row is M9. M20, the comparison with the earlier module on the two units, starts when M8, M9, M21 and M22 are Complete (D38, D42, D44); M22 and M21 follow M8 in that order (D44, D42), and M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are) and G1 are complete; issue #8 of M8 is closed (its Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: Two units are in progress in `docs/milestone-0.1.0.md`. M16 is In progress: its change is on `origin/master`, T1, T2, T3 and T6 are recorded, and item 7 on the units remains, T4 (link cut and restore) and T5 (power loss and return, with engine ID and boots read before and after), which wait until the owner can cut the link and the power (start `work/m16-units/run_units.sh` before the cut, as its Dependencies And Decisions describe); then its `CHANGELOG.md` entry, the tag with the next free number (D31) and the closure, each under its own authority. The release line is named `0.1.0` (D37) and holds M8, M9, M16, M17, M19, M20, M21 and M22. M9 is In progress: its plan was rewritten after the first pass of its review (D58), accepted and its implementation authorized on 2026-12-02, and item 1 (configuration and message, with the key fields in the profile by D59) is implemented and its part of T4 passes; item 2 (worker open path) is next and completes T4 with the engine ID mismatch at session open; no row is Ready; the stronger algorithm sets wait in Backlog M23. M20, the comparison with the earlier module on the two units, starts when M8, M9, M21 and M22 are Complete (D38, D42, D44); M22 and M21 follow M8 in that order (D44, D42), and M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are) and G1 are complete; issue #8 of M8 is closed (its Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -36,7 +36,7 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Performance | M8 | GETBULK table reads | Milestone | Complete | No | M4, D41, D43 | Consecutive instances of one column are read with one GETBULK request where the profile allows it, counted in the report (D41); tag `0.0.9`; [detail](#m8---getbulk-table-reads) |
 | Thread safety | M22 | Race and lock review of the module | Milestone | Complete | No | M8, D44, D45, D46 | Every lock, atomic and shared structure of the module is listed with its guard and reviewed for races, lock order and object lifetime; each confirmed defect is fixed with a check that failed before; the cell `tsan` of the matrix runs the tests of the module under the thread sanitizer on the hosts where the instrumented products run, checked here on Debian 13, and reports nothing inside the code of the module (D45); no tag, because no product code changed (D46); [detail](#m22---race-and-lock-review-of-the-module) |
 | Sizing | M21 | Message size read from the unit at session start | Milestone | Complete | No | M8, D42, D47, D48, D49 | The module reads the maximum message size of a unit when a session starts and the message size of the session is the lower of it and the configured `maxMessageSize` (D47), so that no setting has to be matched to each unit by hand; the value read is shown in the report and in a state record; tag `0.0.10`; [detail](#m21---message-size-read-from-the-unit-at-session-start) |
-| D | M9 | SNMPv3 localized keys and secret procedure | Carry-forward | Not started | Yes | G1, D10 | Worker retains localized keys only; the configuration carries localized keys and a documented procedure creates the files that reach both units; tag: the next free number at its closing; [detail](#m9---snmpv3-localized-keys-and-secret-procedure) |
+| D | M9 | SNMPv3 localized keys and secret procedure | Carry-forward | In progress | No | G1, D10, D58, D59 | The configuration carries a localized key pair per endpoint, so that no passphrase reaches the IOC host, and a documented procedure creates the files that reach both units; tag: the next free number at its closing; [detail](#m9---snmpv3-localized-keys-and-secret-procedure) |
 | Release | M10 | Shared-library SONAME and symbolic-link versioning | Carry-forward | Complete | No | D3, D29, D31 | Installed libraries carry SONAMEs and links per policy; consumers load them; tag `0.0.5`; [detail](#m10---shared-library-soname-and-symbolic-link-versioning) |
 | Records | M18 | Module state as records | Milestone | Complete | No | D30, D32, D33 | The runtime state and, per endpoint, the engine ID state and the request size are readable as records of databases the module installs, and the runtime report names each endpoint; [detail](#m18---module-state-as-records) |
 | Tools | M19 | MIB tools: database check and database draft | Milestone | Complete | No | M7, D35 | A standalone program checks a database against MIB files for names, types and access before an IOC starts, and one writes a draft of records from MIB files for the author to finish; tag `0.0.8`; [detail](#m19---mib-tools-database-check-and-database-draft) |
@@ -44,7 +44,7 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Tools | M17 | Matrix cells moved from Python to bash and Perl | Milestone | Complete | No | D19, D38, D50, D51, D52, D53, D54, D55, D56, D57 | Each moved cell kills the same mutations as the Python cell it replaces, and the matrix gives the same cell names and statuses; [detail](#m17---matrix-cells-moved-from-python-to-bash-and-perl) |
 | Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M16, M17, M18, M19, M20, M21, M22 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 13 Complete, 1 In progress, 3 Not started, 0 Blocked; G1 Complete. Ready rows: M9. Backlog contains 1 Open and 3 Deferred rows and is excluded from this tally.
+Current work tally: 13 Complete, 2 In progress, 2 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 1 Open, 3 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -107,6 +107,8 @@ Current work tally: 13 Complete, 1 In progress, 3 Not started, 0 Blocked; G1 Com
 | D55 | M17, the sixth batch after the first pass of its plan revision: (1) the sixth batch is the five cells `stop-inflight`, `stop-downstream`, `alarms`, `stop-enqueue-failed` and `policy` with their twins, moved one at a time in that order (the order of their checks, 14, 14, 18, 19 and 24) into the driver `test_records.bash` and the judge `records.pl`; the other 15 cells that run a fault proxy follow by further revisions of the plan; (2) the driver gets a branch of `start_proxies` for these five cases (one fixture agent and the proxy `record-response-drop`, mode `drop-all`), and a case that is not moved is still refused with exit status 2; (3) the judge keeps for each case the checks of the old harness under their names and in their order, among them `record-response-drop:ready` and `record-response-drop:normal-stop`, and judges the log of the proxy only where the old harness reads it (`alarms`, `policy`); (4) the table of mutations gets 2 rows for each cell, 10 in all: for `alarms` and `policy` one row aims at a check that reads the log of the proxy and one at a check of the case, for the other three cells both rows aim at checks of the case; (5) `test_records.py`, `test_tsan.bash` and `test_record_controls.py` are not changed; (6) seven commits: one of the register for the plan (D55, item 14, the plan paragraph and the entry point), one of code for each cell, and one of the register for the batch with the results of T19 and T20; (7) the one failure of `rec-retirement-flow` in the first full run of T16 is still not investigated in this batch. | 2026-11-29 |
 | D56 | M17, the seventh batch after the first pass of its plan revision: (1) the seventh batch is the five cells `live-detach`, `stop-queued`, `rebuild`, `wake-loop` and `repeat-detach` with their twins, moved one at a time in that order (the order of their checks, 14, 14, 16, 17 and 55) into the driver `test_records.bash` and the judge `records.pl`; the other 10 cells that run a fault proxy follow by further revisions of the plan; (2) the table of mutations gets 11 rows, 2 for each cell (R33 to R42) and R43 for `repeat-detach`; for `rebuild` the two rows aim at its two own checks; the checks that no row aims at are listed as unproven; (3) the judge treats a malformed line of `repeat-detach` as the old harness does, which R43 shows, the abort of `stop-queued` and `rebuild` stays as in the old harness and is listed as unproven, and the integer test of `repeat-detach` is shown on Perl 5.26.3 by five runs of the judge; (4) `test_records.py`, `test_tsan.bash` and `test_record_controls.py` are not changed; (5) seven commits: one of the register for the plan (D56, item 15, the plan paragraph and the entry point, with its count of the cells that are not moved corrected from 25 to 15), one of code for each cell, and one of the register for the batch with the results of T21 and T22. | 2026-12-01 |
 | D57 | M17 is retired: the move of the matrix cells from Python to bash and Perl ends after the seventh batch, and the tests stay as they are: the 10 cells `rec-*` that `test_records.py` still runs, the 167 controls of `test_record_controls.py` and the other Python programs of the matrix are not moved; new code is not written in Python, except where it must stay compatible with an existing Python file. | 2026-12-01 |
+| D58 | M9, after the first pass of its plan review: (1) the passphrase-file form stays as it is, and its passphrase bytes are not zeroed in the IOC or in the worker; an endpoint that must hold no passphrase on the IOC host uses the localized key form; (2) the key tool takes the authentication passphrase and the privacy passphrase separately, and accepts the same value for both; (3) M9 is verified on the units with the algorithm set each unit is configured with now (SHA and AES-128) and changes no setting on the units; the stronger sets (SHA-256, AES-256) are tested after M9 closes, by the owner adding a user with those algorithms on a unit, and only on a unit whose card offers them (Backlog M23); (4) the engine ID recorded with a localized key pair is a new field of the endpoint, compared with the engine ID that discovery returns; the field `securityEngineId` keeps its present meaning; (5) the key tool is written in Perl or Bash (D57). | 2026-12-02 |
+| D59 | M9, at the start of item 1: the localized key files and their engine ID are fields of the profile (`authKeyFile`, `privKeyFile`, `keyEngineId`), beside the passphrase files, in the configuration file and as options of `snmp3Session` and `snmp3Options`, and a profile of this form serves one endpoint only; this replaces the endpoint fields of D58 item 4 and of the first plan, because the passphrase files, the algorithms and `securityEngineId` are already fields of the profile, the session of `snmp3Session` has a profile of its own, and the worker opens a session from the profile. The check of item 1 (T4) has 10 cases: four, each run in the configuration file and as shell options (both forms in one profile, a key file with group or other permission bits, a key pair with one key absent, and a key profile without `keyEngineId`), and two in the configuration file only (a second endpoint on a key profile, and a valid key profile that is accepted). A key file of another owner is not a case: a user without root cannot make a fixture file of another owner, as the existing case `V3.3_wrong_owner` of the configuration cell records, and the key files pass through the same owner and mode check as the passphrase files. | 2026-12-02 |
 
 ### ID Migration
 
@@ -1374,72 +1376,74 @@ Size of the checks, stated before the build and widened only by the owner: T1 th
 Origin: 0.1.0 / M8
 Identity History: M8 -> M9 (baseline row inserted before it, 2026-11-10)
 GitHub Issue: #9 - https://github.com/jeonghanlee/snmp3/issues/9
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-Cause D. The module reads each passphrase from its own file owned by the IOC's effective user with no group or other permission bits, and the worker derives keys with `generate_Ku` and `netsnmp_extend_kul`. The passphrase bytes stay in worker memory, no procedure defines how the files are created, stored and rotated, and the permitted algorithms per card generation are not recorded. This unit retains only the localized keys in the worker, records the permitted algorithm sets, and documents the creation, storage and rotation procedure. Existing deployments keep passphrases in the legacy `ver3.txt` form; conversion is part of the procedure. By decision D10 the configuration itself carries the localized keys, so a configuration of this form holds no passphrase on the IOC host; the worker's derivation from a passphrase file remains for existing configurations.
+Cause D. The module reads each passphrase from its own file owned by the IOC's effective user with no group or other permission bits, and the worker derives keys with `generate_Ku` and `netsnmp_extend_kul`. The IOC reads the passphrase files (`snmp3App/src/Config.cpp`) and passes the passphrases to the worker (`snmp3App/src/Ipc.cpp`), so the passphrase bytes are in the memory of both processes; no procedure defines how the files are created, stored and rotated, and the permitted algorithms per card generation are not recorded. By decision D10 the configuration can carry the localized keys instead, so a configuration of this form holds no passphrase on the IOC host; this unit adds that form, the key tool that computes the keys off the IOC host, and the procedure for creation, storage and rotation. Existing deployments keep passphrases in the legacy `ver3.txt` form; conversion is part of the procedure. The passphrase-file form stays as it is (D58).
 
 ##### Scope
 
-- Worker: after `generate_Ku` and localization, keep `securityAuthLocalKey` and `securityPrivLocalKey` only and zero the passphrase buffers.
-- Configuration with localized keys (D10): the configuration schema takes a localized authentication key and a localized privacy key per endpoint in place of passphrase files, because the keys depend on the engine ID of each unit; the profile keeps the user name and the algorithms that the endpoints share, and the worker opens each session with the key pair of its own endpoint without any passphrase. The key files get the same owner and mode checks as the passphrase files get today.
-- One form per endpoint: an endpoint carries either passphrase files or a localized key pair, and the configuration loader rejects an endpoint that carries both. The passphrase-file form keeps working as it does today.
-- Engine ID check: a localized key pair is valid for one engine ID, so the key tool records that engine ID with the pair, and the worker compares the engine ID it discovers at session open with the recorded one and sends no request after the discovery under a mismatch.
-- Key tool and procedure: a tool that computes the localized keys from a passphrase, an algorithm set and the unit's engine ID once, off the IOC host, with the passphrase kept in the secret store; the procedure covers an engine ID change (card replacement or reset), which needs new keys.
-- Permitted algorithm sets for NMC2 and NMC3 verified against the units.
+- Configuration with localized keys (D10): a profile takes a localized authentication key file and a localized privacy key file (`authKeyFile`, `privKeyFile`) in place of passphrase files, in the configuration file and as options of `snmp3Session` and `snmp3Options` (D59); because the keys depend on the engine ID of one unit, a profile of this form serves one endpoint only, and the configuration loader rejects a second endpoint on it. The key files get the same owner and mode checks as the passphrase files get today. The message from the IOC to the worker (`snmp3App/src/Ipc.cpp`) carries the key pair, and the worker opens each session with the key pair of its profile without any passphrase.
+- One form per profile: a profile carries either passphrase files or a localized key pair, and a profile that carries both is rejected when the configuration file is loaded, or, for a session of `snmp3Session`, when the sessions are completed at iocInit. The passphrase-file form keeps working as it does today.
+- Engine ID check: a localized key pair is valid for one engine ID, so the key tool records that engine ID with the pair and the configuration holds it in the new field `keyEngineId` of the profile (D58, D59); the worker always discovers the engine ID at session open for this form, compares it with the recorded one, and sends no request after the discovery under a mismatch. The field `securityEngineId` keeps its present meaning.
+- Engine ID change of a unit: an endpoint of the localized key form cannot be asked to authenticate under another engine ID, so `Binding::verifiable()` returns false for it and the endpoint goes to `Unverified`, as `Peers::engineChanged` does today for an endpoint that cannot be asked (`snmp3App/src/Peer.h`).
+- Key tool and procedure: a tool in Perl or Bash (D57) that computes the localized keys from the authentication passphrase and the privacy passphrase, given separately and allowed to be the same (D58), an algorithm set and the unit's engine ID, once, off the IOC host, with the passphrases kept in the secret store; the procedure covers an engine ID change (card replacement or reset), which needs new keys.
+- The algorithm set each unit is configured with now (SHA and AES-128) verified against both units and recorded per card generation (D58).
 - Procedure page: host location, creation from a legacy file, rotation (new process), repository and history exclusion, and the scans that verify it.
 
-Out of scope: an external secret store, changing the configuration-loader file checks, and a change of any setting on the units, which access with localized keys does not need.
+Out of scope: an external secret store, changing the configuration-loader file checks, zeroing the passphrase bytes of the passphrase-file form (D58), a change of any setting on the units, which access with localized keys does not need, and the stronger algorithm sets (Backlog M23).
 
 ##### Completion Criteria
 
-- The worker memory holds no passphrase bytes after session open, shown by the worker's own report of zeroization and a test that inspects the process image on the fixture.
-- Files created by the documented procedure reach both units with the strongest algorithm set each card accepts, recorded without addresses, user names or secrets.
+- Files created by the documented procedure reach both units with the algorithm set each unit is configured with, recorded without addresses, user names or secrets.
 - A configuration that holds only localized keys reaches both units through the worker and a wrong key is rejected, recorded without addresses, user names or secrets.
-- An endpoint that carries both forms is rejected when the configuration loads, and a key pair made for another engine ID is refused at session open, and no GET or SET is sent (only the engine ID discovery exchange takes place).
+- A profile that carries both forms is rejected when the configuration file is loaded, or, for a session of `snmp3Session`, when the sessions are completed at iocInit, which leaves that session out; and a key pair made for another engine ID is refused at session open, and no GET or SET is sent (only the engine ID discovery exchange takes place).
+- An endpoint of the localized key form whose unit returns with another engine ID is `Unverified`, and no GET or SET is sent under that engine ID.
 - Tracked-tree and history scans of this repository find no secret material, or findings have an explicit disposition.
 
 ##### Dependencies And Decisions
 
 - G1 complete (2026-11-13); status restored to Not started.
 - D10 selects localized keys for the configuration.
+- First pass of the plan review (2026-12-02, `snmp3App/src/Config.cpp`, `snmp3App/src/Ipc.cpp`, `snmp3App/src/Binding.h`, `snmp3App/src/Peer.h`, `snmp3App/native/Native.cpp`, `snmp3App/native/NativeInternal.h` and `work/baseline-direct-20261109-01/localized-key-check.txt` read; nothing was run). Confirmed: the IOC reads the passphrase files and passes the passphrases to the worker in its message (`Ipc.cpp`, which requires 8 to 1024 bytes for each); the worker keeps them in the profile of each session and in the security material of each engine ID and user, and compares them in `sameProfile` and `compatible`; a profile with `securityEngineId` set skips discovery; `Binding::verifiable()` is true only for a profile that derives its keys from passphrases for an engine ID it discovers; both units were read with SHA and AES-128 on 2026-11-11. Owner decisions, taken on 2026-12-02: D58.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-02, with D58 (items 1 to 5 and the checks T1 to T6 below); revision of item 1 and the Scope by D59 accepted on 2026-12-02
+Implementation Authorization: 2026-12-02, for items 1 to 5
 Superseded Plan Artifacts: none
 
-1. Retain localized keys only in the worker and zero passphrases; add the report line and a test.
-2. Verify SHA-256 and AES-256 acceptance on the NMC3 unit and the strongest set on the NMC2 unit.
-3. Add localized key fields per endpoint to the configuration schema and the worker open path, with the one-form rule and the engine ID check, add the key tool, and test them on the fixture agent and on both units.
-4. Write the procedure page, the legacy-file conversion and the engine ID change procedure; run the scans.
+1. Configuration and message: add to the profile, in the configuration file and as shell options, the localized key files (`authKeyFile`, `privKeyFile`) with the owner and mode checks of the passphrase files, and the engine ID field `keyEngineId`; reject a profile that carries both forms, a key profile without `keyEngineId`, and a second endpoint on a key profile; carry the key pair and the engine ID in the message to the worker (`snmp3App/src/Config.cpp`, `snmp3App/src/Binding.h`, `snmp3App/src/Ipc.cpp`). Closed by T4.
+2. Worker open path: for an endpoint of the localized key form, discover the engine ID, compare it with the recorded one and refuse the open under a mismatch before any GET or SET; otherwise open the session with the key pair as localized keys, with no passphrase; `Binding::verifiable()` returns false for this form (`snmp3App/native/Native.cpp`, `snmp3App/native/NativeInternal.h`, `snmp3App/src/Binding.h`). The passphrase-file form is not changed. Closed by T4, T5 and T6.
+3. Key tool in `snmp3App/tools/`, in Perl or Bash: it takes the authentication passphrase and the privacy passphrase separately, the algorithm set and the engine ID, and writes the key files and the engine ID. Closed by T5, on the fixture agent.
+4. On both units, keys made by the tool with the algorithm set each unit is configured with (SHA and AES-128), through the worker, with a wrong key as control. Closed by T1 and T3.
+5. Write the procedure page, the legacy-file conversion and the engine ID change procedure; run the scans. Closed by T2 (scans) and the page.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Worker | Process image inspection after open on the fixture agent | Linux host, ordinary product | No passphrase bytes |
-| T2 | Device | Files created by the procedure, each security level and algorithm set, on both units | Laboratory IOC, both units | Accepted sets recorded |
-| T3 | Tracked tree and history | Secret scan of this repository | Linux host | No secret material or disposition recorded |
-| T4 | Permissions | Existing wrong-owner and wrong-mode configuration cases, repeated for key files | Linux host | Rejected as before, for key files too |
-| T5 | Device and configuration | A configuration holding only localized keys, through the worker, with a wrong key as control | Laboratory IOC, both units | Right keys accepted, wrong key rejected, no passphrase in the configuration |
-| T6 | Configuration | An endpoint with both forms, and a key pair recorded for another engine ID, on the fixture agent | Linux host, ordinary product | Both rejected with a message, no GET or SET sent for the mismatch |
+| T1 | Device | Files created by the procedure, with the algorithm set each unit is configured with, on both units | Laboratory IOC, both units | Accepted set recorded per card generation |
+| T2 | Tracked tree and history | Secret scan of this repository | Linux host | No secret material or disposition recorded |
+| T3 | Device and configuration | A configuration holding only localized keys, through the worker, with a wrong key as control | Laboratory IOC, both units | Right keys accepted, wrong key rejected, no passphrase in the configuration |
+| T4 | Configuration and permissions | The 10 cases of D59 (among them a profile with both forms and the existing wrong-mode case repeated for key files; a key file of another owner is not a case), and a key pair recorded for another engine ID, on the fixture agent | Linux host, ordinary product | The valid key profile accepted; every other case rejected with a message, no GET or SET sent for the engine ID mismatch |
+| T5 | Key tool and worker | Keys made by the tool from separate passphrases and from one passphrase, used by the worker against the fixture agent configured with those passphrases | Linux host, ordinary product | The fixture agent answers with the keys of the tool |
+| T6 | Engine ID change | An endpoint of the localized key form whose fixture agent returns at the same address with another engine ID, as the state scenarios of `tests/rewrite/test_recovery.bash` start it | Linux host, ordinary product | The endpoint is `Unverified`, and no GET or SET is sent under the other engine ID |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
-| T2 | Not run | Laboratory IOC, both units | Pending | none |
-| T3 | Not run | Linux host | Pending | none |
-| T4 | Not run | Linux host | Pending | none |
-| T5 | Not run | Laboratory IOC, both units | Pending | none |
-| T6 | Not run | Linux host | Pending | none |
+| T1 | Not run | Laboratory IOC, both units | Pending | none |
+| T2 | Not run | Linux host | Pending | none |
+| T3 | Not run | Laboratory IOC, both units | Pending | none |
+| T4 | 2026-12-02T22:59Z to 23:21Z | Debian 13 host, ordinary product built against Base 7.0.10, uncommitted tree on `2479f80` | Partial: the item 1 part passes; the engine ID mismatch at session open waits for item 2 | Configuration cell `tests/rewrite/test_config.bash` (`work/m9-evidence/i1-config1`, exit 0, 721 PASS), with the six cases `key-both-forms`, `key-mode`, `key-one-absent`, `key-no-engine`, `key-shared-profile` and `key-form-accepted`; shell cell `tests/rewrite/test_shell_config.bash --only` for `wrong-key-mode`, `wrong-key-both-forms`, `wrong-key-one-absent` and `wrong-key-no-engine` (`work/m9-evidence/i1-shell-key-mode`, `i1-shell2-*`, each exit 0; the earlier runs `i1-shell-key-both-forms`, `i1-shell-key-one-absent` and `i1-shell-key-no-engine` failed only because they expected the IOC not to initialize, and are not evidence); the last three are rejected when the sessions are completed at iocInit, which names the session, fails the startup script and initializes the IOC without it. Mutations K1 to K4 (`work/m9-evidence/i1-mutations.json`, copies in `work/tmp/m9-mutants`, file hash checked): each failed the predicted checks (K1 `key-both-forms_exit`, K2 `key-shared-profile_exit`, K3 `key-no-engine_exit` and `wrong-key-no-engine`, K4 `wrong-key-both-forms` and `wrong-key-no-engine`); in the shell cases the worker refused the profile (`runtime startup failed`) where the configuration did not. Matrix stages `environment,ordinary` (`work/m9-evidence/i1-matrix`, 23:05Z to 23:21Z, rc 0): 51 PASS, `tsan` not run (instrumented stage) |
+| T5 | Not run | Linux host, ordinary product | Pending | none |
+| T6 | Not run | Linux host, ordinary product | Pending | none |
 
-Observation of localized-key access on 2026-11-11 (reads only, no unit changed): `work/baseline-direct-20261109-01/localized_key_check.py` computed the SHA and AES-128 localized keys of each unit from its existing secret files and its engine ID, read `sysUpTime` through a configuration that held only the keys, and repeated the read with one byte of the authentication key changed. The NMC2 unit and the NMC3 unit both accepted the keys and rejected the changed key by not answering; the results are in `work/baseline-direct-20261109-01/localized-key-check.txt`. AES-192 and AES-256 are not covered by this check. The authentication and the privacy secret files of the laboratory units hold identical content (compared without printing), so both localized keys derive from one passphrase; whether the key tool procedure keeps the two passphrases distinct is for the plan of this row.
+Observation of localized-key access on 2026-11-11 (reads only, no unit changed): `work/baseline-direct-20261109-01/localized_key_check.py` computed the SHA and AES-128 localized keys of each unit from its existing secret files and its engine ID, read `sysUpTime` through a configuration that held only the keys, and repeated the read with one byte of the authentication key changed. The NMC2 unit and the NMC3 unit both accepted the keys and rejected the changed key by not answering; the results are in `work/baseline-direct-20261109-01/localized-key-check.txt`. AES-192 and AES-256 are not covered by this check. The authentication and the privacy secret files of the laboratory units hold identical content (compared without printing), so both localized keys derive from one passphrase; the key tool takes the two passphrases separately and accepts the same value for both (D58).
 
 ##### Closure Evidence
 
@@ -2247,6 +2251,7 @@ Last Compared: 2026-11-20T17:24Z; issue updatedAt 2026-11-20T16:18:49Z; title `R
 | Tools | M12 | Negative-control harness outcome classification | Carry-forward | Open | No | D2 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m12---negative-control-harness-outcome-classification) |
 | Performance | M13 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D5 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m13---predictable-acquisition-performance-and-second-client-impact) |
 | Records | M14 | Deferred record verification cells | Carry-forward | Deferred | No | D6 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
+| Security | M23 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | M9, D58 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m23---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M6 | Reply time stamp on records | Milestone | Deferred | No | D28 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m6---reply-time-stamp-on-records) |
 
 ### Backlog Details
@@ -2499,6 +2504,58 @@ Observed State: open
 Observed Labels: enhancement
 Observed Milestone: none
 Last Compared: 2026-11-16T17:12Z; issue updatedAt 2026-11-16T17:12:08Z; state open, label and assignee jeonghanlee unchanged, no milestone; body carries the current state with the deferral and the measurements.
+
+#### M23 - Localized keys with the stronger algorithm sets
+
+Origin: 0.1.0 / M23
+Identity History: none
+GitHub Issue: none
+Status: Conditional
+
+##### Summary
+
+M9 verifies the localized key form with the algorithm set each laboratory unit is configured with, SHA and AES-128, and changes no setting on the units (D58). Whether each card generation accepts SHA-256 and AES-256 with localized keys is not known; a test needs a user with those algorithms on the unit, which the owner adds, and a card that offers them.
+
+##### Scope
+
+- On each unit whose card offers SHA-256 or AES-256, the owner adds a user with those algorithms; keys made by the key tool of M9 for that user are used through the worker, with a wrong key as control.
+- The accepted sets per card generation are recorded in the procedure page of M9.
+
+Out of scope: a card that does not offer the stronger algorithms, and changes of the module beyond what the test shows to be needed.
+
+##### Completion Criteria
+
+- For each card generation that offers them, the stronger sets are recorded as accepted or rejected through the worker, without addresses, user names or secrets.
+
+##### Dependencies And Decisions
+
+- Condition: a card of the laboratory units offers SHA-256 or AES-256 in its SNMPv3 user settings, observed by the owner on the unit; when observed and M9 is Complete, the row moves to Not started.
+- M9 provides the localized key form and the key tool. D58 places this work here.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. With the user the owner added, make keys with the key tool and read through the worker; repeat with a wrong key; record the result in the procedure page.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Device | Localized keys of the stronger sets through the worker, with a wrong key as control | Laboratory IOC, each unit whose card offers them | Accepted or rejected set recorded per card generation |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Laboratory IOC | Pending | none |
+
+##### Closure Evidence
+
+- none
 
 ## History
 

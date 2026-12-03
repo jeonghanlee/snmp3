@@ -461,6 +461,39 @@ sub main {
         $errno == 1 || $errno == 13 || $errno == 22 or die "chown failed: $!\n";
         write_bytes($owner_note, "V3.3_wrong_owner\tcannot create an independently owned regular fixture; chown errno=$errno\n");
     }
+
+    # Localized key form: a profile with key files and the engine ID they were made for, served by one endpoint.
+    for my $entry (['key-auth.txt', ('a1' x 20) . "\n", 0600], ['key-priv.txt', ('b2' x 16) . "\n", 0600],
+                   ['key-mode.txt', ('a1' x 20) . "\n", 0640]) {
+        write_bytes("$fixtures/$entry->[0]", $entry->[1]);
+        chmod $entry->[2], "$fixtures/$entry->[0]";
+    }
+    my $keyed = sub {
+        my (%change) = @_;
+        my $doc = clone($seed);
+        my $profile = OJ->new;
+        $profile->set($_->[0], $_->[1]) for ['id', 'Keyed'], ['version', '3'], ['user', 'fixture-user'],
+            ['securityLevel', 'authPriv'], ['authAlgorithm', $auth], ['authKeyFile', 'key-auth.txt'],
+            ['privAlgorithm', $priv], ['privKeyFile', 'key-priv.txt'], ['keyEngineId', '800000000a0b0c'];
+        for my $key (sort keys %change) {
+            if (defined $change{$key}) { $profile->set($key, $change{$key}); } else { $profile->delete($key); }
+        }
+        push @{ $doc->get('profiles') }, $profile;
+        my $endpoint = OJ->new;
+        $endpoint->set($_->[0], $_->[1]) for ['id', 'Keyed'], ['address', '127.0.0.1'], ['profile', 'Keyed'];
+        push @{ $doc->get('endpoints') }, $endpoint;
+        return $doc;
+    };
+    $negative->('key-both-forms', $keyed->(authSecretFile => 'auth.txt'), { reason => 'passphrase and key forms rejected' });
+    $negative->('key-mode', $keyed->(authKeyFile => 'key-mode.txt'), { reason => 'secret permissions rejected' });
+    $negative->('key-one-absent', $keyed->(privKeyFile => undef), { reason => 'required field absent' });
+    $negative->('key-no-engine', $keyed->(keyEngineId => undef), { reason => 'key engine ID absent' });
+    $document = $keyed->();
+    my $second = OJ->new;
+    $second->set($_->[0], $_->[1]) for ['id', 'KeyedSecond'], ['address', '127.0.0.2'], ['profile', 'Keyed'];
+    push @{ $document->get('endpoints') }, $second;
+    $negative->('key-shared-profile', $document, { reason => 'key profile shared by endpoints' });
+    $component->('key-form-accepted', 'accept', $write_case->('key-form-accepted', $keyed->()), $probe);
     push @cases, join("\t", 'stage', 'negative-documents');
 
     my @positive;

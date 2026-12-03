@@ -80,20 +80,27 @@ void validateProfile(const Profile& p)
         return v.size()>=minimum && v.size()<=maximum &&
             std::none_of(v.begin(),v.end(),[](uint8_t b){return b<32 || b==127;});
     };
-    require(engine(p.securityEngineId) && engine(p.contextEngineId));
+    auto key=[](const std::vector<uint8_t>& v) { return v.size()>=16 && v.size()<=64; };
+    require(engine(p.securityEngineId) && engine(p.contextEngineId) && engine(p.keyEngineId));
     if (p.version!=Version::V3) {
         require(secret(p.community,1,255) && p.user.empty() &&
                 p.contextName.empty() && p.authSecret.empty() && p.privSecret.empty() &&
+                p.authKey.empty() && p.privKey.empty() && p.keyEngineId.empty() &&
                 p.authentication.name.empty() && p.privacy.name.empty() &&
                 p.securityEngineId.empty() && p.contextEngineId.empty() && p.securityLevel==SecurityLevel::NoAuthNoPriv);
     } else {
         require(!p.user.empty() && p.community.empty());
         const bool auth=p.securityLevel!=SecurityLevel::NoAuthNoPriv;
         const bool priv=p.securityLevel==SecurityLevel::AuthPriv;
-        require(auth ? !p.authentication.name.empty() && secret(p.authSecret,8,1024)
-                     : p.authentication.name.empty() && p.authSecret.empty());
-        require(priv ? !p.privacy.name.empty() && secret(p.privSecret,8,1024)
-                     : p.privacy.name.empty() && p.privSecret.empty());
+        // A profile holds passphrases, or localized keys with the engine ID they were made for and no fixed engine ID.
+        const bool keys=!p.keyEngineId.empty();
+        require(!keys || (auth && p.securityEngineId.empty()));
+        require(auth ? !p.authentication.name.empty() &&
+                       (keys ? key(p.authKey) && p.authSecret.empty() : secret(p.authSecret,8,1024) && p.authKey.empty())
+                     : p.authentication.name.empty() && p.authSecret.empty() && p.authKey.empty());
+        require(priv ? !p.privacy.name.empty() &&
+                       (keys ? key(p.privKey) && p.privSecret.empty() : secret(p.privSecret,8,1024) && p.privKey.empty())
+                     : p.privacy.name.empty() && p.privSecret.empty() && p.privKey.empty());
     }
 }
 ssize_t receive(int fd, void* data, size_t length)
@@ -378,6 +385,7 @@ void bootstrap(Writer& w,const Configuration& c,const std::string& address)
         w.u16(p.version==Version::V1 ? 1:p.version==Version::V2c ? 2:3); w.u16(p.securityLevel==SecurityLevel::NoAuthNoPriv ? 1:p.securityLevel==SecurityLevel::AuthNoPriv ? 2:3);
         w.u32(p.timeoutMs); w.u32(p.retries); w.u32(p.maxVarbinds); w.u32(p.maxMessageSize); w.u32(p.checkRanges ? 1:0); w.text(p.user); w.text(p.contextName); w.text(p.authentication.name); w.text(p.privacy.name);
         w.bytes(p.community); w.bytes(p.authSecret); w.bytes(p.privSecret); w.bytes(p.securityEngineId); w.bytes(p.contextEngineId);
+        w.bytes(p.authKey); w.bytes(p.privKey); w.bytes(p.keyEngineId);
     }
     w.u32(selectedEndpoints.size());
     for(const auto& e:c.endpoints) { if(!selectedEndpoints.count(e.first))continue; w.u64(endpoints.at(e.first)); w.text(e.first); w.text(e.second.address); w.u32(e.second.port); w.u64(profiles.at(e.second.profile)); }
@@ -406,7 +414,7 @@ uint64_t bootstrapOwnedBytes(const Configuration& c,const std::string& address)
         const auto& p=c.profiles.at(name); uint64_t bytes=sizeof(Profile)+384+192;
         for(const auto* s:{&p.id,&p.user,&p.contextName,&p.authentication.name,&p.privacy.name})bytes=add(bytes,text(*s));
         for(const auto* a:{&p.authentication,&p.privacy})if(!a->name.empty())bytes=add(bytes,add(text(a->name),multiply(a->oid.size(),4)));
-        for(const auto* secret:{&p.community,&p.authSecret,&p.privSecret,&p.securityEngineId,&p.contextEngineId})bytes=add(bytes,secret->size());
+        for(const auto* secret:{&p.community,&p.authSecret,&p.privSecret,&p.securityEngineId,&p.contextEngineId,&p.authKey,&p.privKey,&p.keyEngineId})bytes=add(bytes,secret->size());
         total=add(total,bytes);
     }
     for(const auto& name:endpoints) { const auto& e=c.endpoints.at(name); total=add(total,add(sizeof(Endpoint)+384+192,add(text(e.id),text(e.address)))); }
@@ -433,7 +441,7 @@ std::shared_ptr<const Configuration> decodeBootstrap(const std::vector<uint8_t>&
         p.user=r.text(255); p.contextName=r.text(255); auto auth=r.text(128),priv=r.text(128);
         if(!auth.empty()) { const auto& a=c->capabilities.authentication.at(auth); r.reserveOwned(a.name.capacity()+1+multiply(a.oid.capacity(),4)); p.authentication=a; }
         if(!priv.empty()) { const auto& a=c->capabilities.privacy.at(priv); r.reserveOwned(a.name.capacity()+1+multiply(a.oid.capacity(),4)); p.privacy=a; }
-        p.community=r.bytes(1024); p.authSecret=r.bytes(1024); p.privSecret=r.bytes(1024); p.securityEngineId=r.bytes(32); p.contextEngineId=r.bytes(32); validateProfile(p);
+        p.community=r.bytes(1024); p.authSecret=r.bytes(1024); p.privSecret=r.bytes(1024); p.securityEngineId=r.bytes(32); p.contextEngineId=r.bytes(32); p.authKey=r.bytes(64); p.privKey=r.bytes(64); p.keyEngineId=r.bytes(32); validateProfile(p);
         profiles[id]=p.id; const auto name=p.id; require(c->profiles.emplace(name,std::move(p)).second);
     }
     count=r.u32(); require(count<=4096 && count<=r.left()/28);

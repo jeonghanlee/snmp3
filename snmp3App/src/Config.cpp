@@ -44,6 +44,9 @@ const size_t MaxIdBytes = 64;
 const size_t MaxOidArcs = 128;
 const size_t MaxEngineBytes = 32;
 const size_t MinEngineBytes = 5;
+// Bounds of a localized key: the shortest is the 16 bytes of MD5 or AES-128, the longest the 64 of SHA-512.
+const size_t MinKeyBytes = 16;
+const size_t MaxKeyBytes = 64;
 
 void reject(const char* message) { throw std::runtime_error(message); }
 class Descriptor {
@@ -153,6 +156,23 @@ std::vector<uint8_t> secretFile(const std::string& path, bool community)
         reject("secret content rejected");
     return std::vector<uint8_t>(bytes.begin(), bytes.end());
 }
+// Decodes hex text of an even number of digits, without a prefix, into bytes; false on any other character.
+bool hexBytes(const std::string& hex, std::vector<uint8_t>& result)
+{
+    auto digit = [](char c) -> int {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    };
+    result.clear();
+    for (size_t i = 0; i + 1 < hex.size(); i += 2) {
+        const int a = digit(hex[i]), b = digit(hex[i + 1]);
+        if (a < 0 || b < 0) return false;
+        result.push_back(static_cast<uint8_t>(a * 16 + b));
+    }
+    return true;
+}
 std::vector<uint8_t> engineText(std::string hex);
 std::vector<uint8_t> engine(const Json& node, const char* key)
 {
@@ -164,22 +184,46 @@ std::vector<uint8_t> engineText(std::string hex)
     if (hex.compare(0, 2, "0x") == 0 || hex.compare(0, 2, "0X") == 0) hex.erase(0, 2);
     if (hex.size() % 2 || hex.size() < MinEngineBytes * 2 || hex.size() > MaxEngineBytes * 2)
         reject("engine ID length rejected");
-    auto digit = [](char c) -> int {
-        if (c >= '0' && c <= '9') return c - '0';
-        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
-        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
-        return -1;
-    };
     std::vector<uint8_t> result;
-    for (size_t i = 0; i < hex.size(); i += 2) {
-        const int a = digit(hex[i]), b = digit(hex[i + 1]);
-        if (a < 0 || b < 0) reject("engine ID hex rejected");
-        result.push_back(static_cast<uint8_t>(a * 16 + b));
-    }
+    if (!hexBytes(hex, result)) reject("engine ID hex rejected");
     if (std::all_of(result.begin(), result.end(), [](uint8_t c) { return c == 0; }) ||
         std::all_of(result.begin(), result.end(), [](uint8_t c) { return c == 255; }))
         reject("engine ID value rejected");
     return result;
+}
+// A localized key file: hex text of 16 to 64 bytes and one optional line end, under the checks of a secret file.
+std::vector<uint8_t> keyFile(const std::string& path)
+{
+    std::string text = readFile(path, true);
+    if (!text.empty() && text.back() == '\n') {
+        text.pop_back();
+        if (!text.empty() && text.back() == '\r') text.pop_back();
+    }
+    std::vector<uint8_t> result;
+    if (text.size() % 2 || text.size() < MinKeyBytes * 2 || text.size() > MaxKeyBytes * 2 || !hexBytes(text, result))
+        reject("key content rejected");
+    return result;
+}
+std::vector<uint8_t> key(const Json& node, const char* name, const std::string& directory)
+{
+    std::string path = string(node, name);
+    if (path.empty()) reject("secret path rejected");
+    if (path[0] != '/') path = directory + '/' + path;
+    return keyFile(path);
+}
+// The rules of the localized key form that a complete SNMPv3 profile follows, whatever its source: no passphrase
+// beside a key, the keys its security level needs, the engine ID the keys were made for, and discovery of the
+// engine ID at session open, so that the worker can compare the two.
+void checkKeyForm(const Profile& profile)
+{
+    if (profile.authKey.empty() && profile.privKey.empty() && profile.keyEngineId.empty()) return;
+    if (!profile.authSecret.empty() || !profile.privSecret.empty()) reject("passphrase and key forms rejected");
+    if (profile.securityLevel == SecurityLevel::NoAuthNoPriv) reject("unused authentication rejected");
+    if (profile.authKey.empty()) reject("required field absent");
+    if (profile.securityLevel == SecurityLevel::AuthPriv && profile.privKey.empty()) reject("required field absent");
+    if (profile.securityLevel != SecurityLevel::AuthPriv && !profile.privKey.empty()) reject("unused privacy rejected");
+    if (profile.keyEngineId.empty()) reject("key engine ID absent");
+    if (!profile.securityEngineId.empty()) reject("securityEngineId with keys rejected");
 }
 std::vector<uint32_t> oid(const std::string& value)
 {
@@ -350,7 +394,8 @@ std::shared_ptr<Configuration> candidate(const std::string& file, const std::str
     for (const Json& item : array(root, "profiles")) {
         fields(item, {"id", "version", "timeoutMs", "retries", "maxVarbinds", "maxMessageSize", "checkRanges",
                       "communityFile", "user", "securityLevel", "authAlgorithm", "authSecretFile",
-                      "privAlgorithm", "privSecretFile", "contextName", "securityEngineId", "contextEngineId"});
+                      "privAlgorithm", "privSecretFile", "contextName", "securityEngineId", "contextEngineId",
+                      "authKeyFile", "privKeyFile", "keyEngineId"});
         Profile profile; profile.id = id(item, "id");
         profile.timeoutMs = option(item, "timeoutMs", 1000, 1, 60000);
         profile.retries = option(item, "retries", 3, 0, 10);
@@ -366,7 +411,8 @@ std::shared_ptr<Configuration> candidate(const std::string& file, const std::str
             profile.version = version == "1" ? Version::V1 : Version::V2c;
             if (item.object.size() > 7) reject("profile security fields rejected");
             for (const char* key : {"user", "securityLevel", "authAlgorithm", "authSecretFile", "privAlgorithm",
-                                    "privSecretFile", "contextName", "securityEngineId", "contextEngineId"})
+                                    "privSecretFile", "contextName", "securityEngineId", "contextEngineId",
+                                    "authKeyFile", "privKeyFile", "keyEngineId"})
                 if (present(item, key)) reject("profile security fields rejected");
             profile.community = secret(item, "communityFile", directory, true);
         } else if (version == "3") {
@@ -379,18 +425,27 @@ std::shared_ptr<Configuration> candidate(const std::string& file, const std::str
             else if (level == "authNoPriv") profile.securityLevel = SecurityLevel::AuthNoPriv;
             else if (level == "authPriv") profile.securityLevel = SecurityLevel::AuthPriv;
             else reject("security level rejected");
+            // Each secret is a passphrase file or a localized key file; checkKeyForm rejects a profile with both.
             if (profile.securityLevel != SecurityLevel::NoAuthNoPriv) {
                 profile.authentication = algorithm(item, "authAlgorithm", result->capabilities.authentication);
-                profile.authSecret = secret(item, "authSecretFile", directory, false);
-            } else if (present(item, "authAlgorithm") || present(item, "authSecretFile")) reject("unused authentication rejected");
+                if (present(item, "authKeyFile")) profile.authKey = key(item, "authKeyFile", directory);
+                if (present(item, "authSecretFile") || !present(item, "authKeyFile"))
+                    profile.authSecret = secret(item, "authSecretFile", directory, false);
+            } else if (present(item, "authAlgorithm") || present(item, "authSecretFile") || present(item, "authKeyFile"))
+                reject("unused authentication rejected");
             if (profile.securityLevel == SecurityLevel::AuthPriv) {
                 profile.privacy = algorithm(item, "privAlgorithm", result->capabilities.privacy);
-                profile.privSecret = secret(item, "privSecretFile", directory, false);
-            } else if (present(item, "privAlgorithm") || present(item, "privSecretFile")) reject("unused privacy rejected");
+                if (present(item, "privKeyFile")) profile.privKey = key(item, "privKeyFile", directory);
+                if (present(item, "privSecretFile") || !present(item, "privKeyFile"))
+                    profile.privSecret = secret(item, "privSecretFile", directory, false);
+            } else if (present(item, "privAlgorithm") || present(item, "privSecretFile") || present(item, "privKeyFile"))
+                reject("unused privacy rejected");
             if (present(item, "contextName")) profile.contextName = string(item, "contextName");
             if (profile.contextName.size() > 255) reject("context name rejected");
             profile.securityEngineId = engine(item, "securityEngineId");
             profile.contextEngineId = engine(item, "contextEngineId");
+            profile.keyEngineId = engine(item, "keyEngineId");
+            checkKeyForm(profile);
         } else reject("protocol version rejected");
         const std::string name = profile.id;
         if (!result->profiles.emplace(name, std::move(profile)).second) reject("duplicate profile");
@@ -407,6 +462,12 @@ std::shared_ptr<Configuration> candidate(const std::string& file, const std::str
         if (!result->profiles.count(endpoint.profile)) reject("endpoint profile absent");
         const std::string name = endpoint.id;
         if (!result->endpoints.emplace(name, std::move(endpoint)).second) reject("duplicate endpoint");
+    }
+    // Localized keys belong to the engine ID of one unit, so a profile with keys serves one endpoint.
+    std::set<std::string> keyed;
+    for (const auto& entry : result->endpoints) {
+        const Profile& profile = result->profiles.at(entry.second.profile);
+        if (!profile.keyEngineId.empty() && !keyed.insert(profile.id).second) reject("key profile shared by endpoints");
     }
     for (const Json& item : array(root, "bindings")) {
         fields(item, {"id", "endpoint", "group", "oid", "operation", "valueType", "capacity", "systemInfo"});
@@ -495,6 +556,9 @@ void applyOption(Profile& profile, std::set<std::string>& given, const Capabilit
     else if (name == "authSecretFile") profile.authSecret = secretFile(value, false);
     else if (name == "privAlgorithm") profile.privacy = algorithmNamed(value, capabilities.privacy);
     else if (name == "privSecretFile") profile.privSecret = secretFile(value, false);
+    else if (name == "authKeyFile") profile.authKey = keyFile(value);
+    else if (name == "privKeyFile") profile.privKey = keyFile(value);
+    else if (name == "keyEngineId") profile.keyEngineId = engineText(value);
     else if (name == "contextName") {
         if (value.size() > 255) reject("context name rejected");
         profile.contextName = value;
@@ -510,7 +574,8 @@ void checkSession(const Profile& profile, const std::set<std::string>& given)
     if (!has("version")) reject("session version absent");
     if (profile.version != Version::V3) {
         for (const char* name : {"user", "securityLevel", "authAlgorithm", "authSecretFile", "privAlgorithm",
-                                 "privSecretFile", "contextName", "securityEngineId", "contextEngineId"})
+                                 "privSecretFile", "contextName", "securityEngineId", "contextEngineId",
+                                 "authKeyFile", "privKeyFile", "keyEngineId"})
             if (has(name)) reject("profile security fields rejected");
         if (!has("communityFile")) reject("required field absent");
         return;
@@ -518,11 +583,12 @@ void checkSession(const Profile& profile, const std::set<std::string>& given)
     if (has("communityFile")) reject("profile security fields rejected");
     if (!has("user") || !has("securityLevel")) reject("required field absent");
     if (profile.securityLevel != SecurityLevel::NoAuthNoPriv) {
-        if (!has("authAlgorithm") || !has("authSecretFile")) reject("required field absent");
-    } else if (has("authAlgorithm") || has("authSecretFile")) reject("unused authentication rejected");
+        if (!has("authAlgorithm") || (!has("authSecretFile") && !has("authKeyFile"))) reject("required field absent");
+    } else if (has("authAlgorithm") || has("authSecretFile") || has("authKeyFile")) reject("unused authentication rejected");
     if (profile.securityLevel == SecurityLevel::AuthPriv) {
-        if (!has("privAlgorithm") || !has("privSecretFile")) reject("required field absent");
-    } else if (has("privAlgorithm") || has("privSecretFile")) reject("unused privacy rejected");
+        if (!has("privAlgorithm") || (!has("privSecretFile") && !has("privKeyFile"))) reject("required field absent");
+    } else if (has("privAlgorithm") || has("privSecretFile") || has("privKeyFile")) reject("unused privacy rejected");
+    checkKeyForm(profile);
 }
 // The names of the values a profile of a file holds, for a file endpoint that takes options afterwards.
 std::set<std::string> givenOf(const Profile& profile)
@@ -530,8 +596,13 @@ std::set<std::string> givenOf(const Profile& profile)
     std::set<std::string> given = {"version"};
     if (profile.version != Version::V3) { given.insert("communityFile"); return given; }
     given.insert("user"); given.insert("securityLevel");
-    if (profile.securityLevel != SecurityLevel::NoAuthNoPriv) { given.insert("authAlgorithm"); given.insert("authSecretFile"); }
-    if (profile.securityLevel == SecurityLevel::AuthPriv) { given.insert("privAlgorithm"); given.insert("privSecretFile"); }
+    if (profile.securityLevel != SecurityLevel::NoAuthNoPriv) {
+        given.insert("authAlgorithm"); given.insert(profile.authKey.empty() ? "authSecretFile" : "authKeyFile");
+    }
+    if (profile.securityLevel == SecurityLevel::AuthPriv) {
+        given.insert("privAlgorithm"); given.insert(profile.privKey.empty() ? "privSecretFile" : "privKeyFile");
+    }
+    if (!profile.keyEngineId.empty()) given.insert("keyEngineId");
     if (!profile.contextName.empty()) given.insert("contextName");
     if (!profile.securityEngineId.empty()) given.insert("securityEngineId");
     if (!profile.contextEngineId.empty()) given.insert("contextEngineId");

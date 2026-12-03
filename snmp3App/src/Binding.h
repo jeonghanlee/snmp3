@@ -32,6 +32,9 @@ struct Profile {
     bool checkRanges = true;
     Algorithm authentication, privacy;
     std::vector<uint8_t> community, authSecret, privSecret;
+    // Localized keys of one unit, in place of the passphrases, and the engine ID they were made for; a profile holds
+    // either passphrases or keys, and a profile with keys serves one endpoint.
+    std::vector<uint8_t> authKey, privKey, keyEngineId;
     // Empty engine storage declares discovery/inheritance, never an explicit empty ID.
     std::vector<uint8_t> securityEngineId, contextEngineId;
 };

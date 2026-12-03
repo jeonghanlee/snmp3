@@ -67,7 +67,12 @@ my $SECRET_MARK = 'shell-config-secret-content-7f3a91';
 my @TYPES = (['Ao', $OID_FLOAT, 'opaqueFloat', '2.5', 'AoRead'], ['Longout', $OID_INTEGER, 'integer', '41', 'LongoutRead'],
              ['Int64out', $OID_COUNTER64, 'counter64', '123456789012', 'Int64outRead'],
              ['Stringout', $OID_OCTETS, 'octets', 'abc', 'OctetsRead'], ['Lso', $OID_OCTETS, 'octets', 'longer text', 'OctetsRead']);
-# Wrong line of each wrong case and the reason line the module prints for it. SESSION stands for a valid session.
+# Options of an SNMPv3 session of the localized key form, without its key files and engine ID.
+my $KEYED = 'version=3 user=fixtureUser securityLevel=authPriv authAlgorithm=SHA privAlgorithm=AES';
+# Wrong line of each wrong case and the reason line the module prints for it. SESSION stands for a valid session;
+# KEYAUTH, KEYPRIV and KEYMODE stand for key files, the last with group read permission. A case marked at => 'init'
+# is rejected only when the sessions are completed at iocInit, so the startup script reaches its marker first and the
+# IOC initializes without the session.
 my %WRONG = (
     'unknown-option-first' => { lines => ['snmp3Session W ADDRESS noSuchOption=1'], reason => 'snmp3: unknown option' },
     'unknown-option-after' => { lines => ['SESSION', 'snmp3Options W noSuchOption=1'], reason => 'snmp3: unknown option' },
@@ -78,6 +83,15 @@ my %WRONG = (
     'secret-kept'          => { lines => ['snmp3Session W ADDRESS version=3 user=fixtureUser securityLevel=authNoPriv '
                                           . 'authAlgorithm=NoSuchAlgorithm authSecretFile=SECRETFILE'],
                                 reason => 'snmp3: native algorithm unavailable' },
+    'key-mode'             => { lines => ["snmp3Session W ADDRESS $KEYED authKeyFile=KEYMODE privKeyFile=KEYPRIV keyEngineId=800000000a0b0c"],
+                                reason => 'snmp3: secret permissions rejected' },
+    'key-both-forms'       => { lines => ["snmp3Session W ADDRESS $KEYED authKeyFile=KEYAUTH privKeyFile=KEYPRIV keyEngineId=800000000a0b0c "
+                                          . 'authSecretFile=SECRETFILE'],
+                                reason => 'snmp3: session W: passphrase and key forms rejected', at => 'init' },
+    'key-one-absent'       => { lines => ["snmp3Session W ADDRESS $KEYED authKeyFile=KEYAUTH keyEngineId=800000000a0b0c"],
+                                reason => 'snmp3: session W: required field absent', at => 'init' },
+    'key-no-engine'        => { lines => ["snmp3Session W ADDRESS $KEYED authKeyFile=KEYAUTH privKeyFile=KEYPRIV"],
+                                reason => 'snmp3: session W: key engine ID absent', at => 'init' },
 );
 
 sub write_file {
@@ -180,11 +194,16 @@ sub command_prepare {
             endpoints => [{ id => 'F', address => '127.0.0.1', port => $agent + 0, profile => 'File' }], bindings => [] }));
         write_file("$dir/secret", "$SECRET_MARK\n");
         chmod(0600, "$dir/secret") or die "cannot set the mode of $dir/secret: $!\n";
+        for my $key (['key-auth', 'a1' x 20, 0600], ['key-priv', 'b2' x 16, 0600], ['key-mode', 'a1' x 20, 0640]) {
+            write_file("$dir/$key->[0]", "$key->[1]\n");
+            chmod($key->[2], "$dir/$key->[0]") or die "cannot set the mode of $dir/$key->[0]: $!\n";
+        }
         my $session = "snmp3Session W 127.0.0.1:$agent " . community_options($secrets);
         for my $line ($spec->{lines}->@*) {
             my $text = $line eq 'SESSION' ? $session : $line eq 'LOAD' ? "snmp3Load(\"$dir/configuration.json\",\"$products/snmp3NativeProbe\")" : $line;
             $text =~ s/ADDRESS/127.0.0.1:$agent/;
             $text =~ s/SECRETFILE/$dir\/secret/;
+            $text =~ s/KEY(AUTH|PRIV|MODE)/$dir\/key-\L$1/g;
             push @lines, $text;
         }
         push @lines, "echo reached > $dir/marker";
@@ -472,7 +491,9 @@ sub judge_wrong {
                  "$stderr$stdout" =~ /iocRun: All initialization complete/ ? 'initialized' : 'not-initialized',
                  index("$stderr$stdout", $SECRET_MARK) >= 0 ? 'secret-printed' : 'no-secret',
                  (grep { /127\.0\.0\.1/ } @module) ? 'address-in-module-line' : 'no-address');
-    check("wrong-$name", join(' ', @parts), 'status=1 reason failed-startup no-marker not-initialized no-secret no-address');
+    # A session that is incomplete at iocInit is left out and named, and the IOC initializes without it.
+    my $stage = ($spec->{at} // '') eq 'init' ? 'marker initialized' : 'no-marker not-initialized';
+    check("wrong-$name", join(' ', @parts), "status=1 reason failed-startup $stage no-secret no-address");
     return;
 }
 
