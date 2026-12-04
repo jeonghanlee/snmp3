@@ -274,8 +274,9 @@ REPEAT_CONTROLS.update({
         [('case initHookAfterStopCallback: name = "AfterStopCallback"; break;',
           'case initHookAfterStopCallback: snmp3::Requests::instance().queuesDestroyed(); name = "AfterStopCallback"; break;')]),
     "repeat-release-before-free": ("Register.cpp", "repeat-detach-contexts-retained-before-free",
-        [("case initHookBeforeFree: isolatedCleanup=true; return;",
-          "case initHookBeforeFree: snmp3::Requests::instance().queuesDestroyed(); isolatedCleanup=true; return;")]),
+        [("case initHookBeforeFree: isolatedCleanup=true; snmp3::setStateObserver(nullptr); return;",
+          "case initHookBeforeFree: snmp3::Requests::instance().queuesDestroyed(); isolatedCleanup=true;"
+          " snmp3::setStateObserver(nullptr); return;")]),
     "repeat-cleanup-retains-contexts": ("Request.cpp", "repeat-detach-cleanup-contexts-zero",
         [("    contexts.clear(); cursor=contexts.end(); visited=0; activation.reset();", "    cursor=contexts.end(); visited=0; activation.reset();")]),
     "repeat-cleanup-not-stopped": ("Runtime.cpp", "repeat-detach-cleanup-stopped",
@@ -376,8 +377,8 @@ WAKE_CONTROLS.update({
     "worker-channel-read-omitted": ("Worker.cpp", "qualification", "ipc-forward", None, [
         ("        NETSNMP_LARGE_FD_SET(channel, &readable);\n", "")]),
     "retry-timer-omitted": ("Runtime.cpp", "record", "stop-enqueue-failed", "enqueue-retry-passes-on-timer-without-spinning", [
-        ("self.pause(self.supervisor->nextWake(after),outcome.retry,UINT64_MAX);",
-         "self.pause(self.supervisor->nextWake(after),false,UINT64_MAX);")]),
+        ("self.pause(std::min(self.supervisor->nextWake(after),outcome.timerUs),outcome.retry,UINT64_MAX);",
+         "self.pause(std::min(self.supervisor->nextWake(after),outcome.timerUs),false,UINT64_MAX);")]),
     "stale-wake-kept": ("Runtime.cpp", "lifecycle", "module", None, [
         ("        ready.tryWait();\n        wake.clear();\n", "        ready.tryWait();\n"),
         ("        for(;;) {\n            self.wake.clear();\n            { epicsGuard<epicsMutex> state(self.stateMutex); if(self.current.state!=State::Running)break; }",
