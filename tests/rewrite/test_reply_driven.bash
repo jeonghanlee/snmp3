@@ -286,6 +286,40 @@ function case_refused {
     finish_ioc
 }
 
+# A record of a session refused for the count of its address: a record of a second session to a port without an
+# agent holds the one place of the queue, and then the first record is scanned every second.
+function case_session_count {
+    local port silent
+    port="$(perl "${TOOL}" port)" || return 2
+    silent="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    prepare "${port}" "${silent}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    tool send "${CASE_DIR}" 'dbpf "C_Hold.PROC" "1"' || return 2
+    tool send "${CASE_DIR}" 'dbpf "C_In.SCAN" "1 second"' || return 2
+    sleep "${SETTLE_SECONDS}"
+    tool observe "${CASE_DIR}" session-count C_Hold.PACT C_In.SEVR C_In.STAT C_In.AMSG || return 2
+    finish_ioc
+}
+
+# A record of a session refused for the bytes of its address, an input record scanned every second or an output
+# record put once.
+function case_session_bytes {
+    local port
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    prepare "${port}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    [[ "${CASE}" != session-output ]] || tool send "${CASE_DIR}" 'dbpf "W_Out" "5"' || return 2
+    sleep "${SETTLE_SECONDS}"
+    if [[ "${CASE}" == session-output ]]; then
+        tool observe "${CASE_DIR}" session-output W_Out.SEVR W_Out.STAT W_Out.AMSG || return 2
+    else
+        tool observe "${CASE_DIR}" session-bytes B_In.SEVR B_In.STAT B_In.AMSG || return 2
+    fi
+    finish_ioc
+}
+
 function case_wrong_records {
     local port
     port="$(perl "${TOOL}" port)" || return 2
@@ -318,6 +352,8 @@ function run_case {
         one-request) case_one_request || status=$? ;;
         wrong-records) case_wrong_records || status=$? ;;
         refused) case_refused || status=$? ;;
+        session-count) case_session_count || status=$? ;;
+        session-bytes|session-output) case_session_bytes || status=$? ;;
         wrong-*) case_wrong || status=$? ;;
         *) status=2 ;;
     esac

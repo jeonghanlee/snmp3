@@ -50,7 +50,8 @@ void snapshot(const char* phase, int restart=-1)
         out<<"{\"dpvt_null\":"<<(record->dpvt==nullptr)
            <<",\"attached\":"<<(i<ContextCount && record->dpvt==test.contexts[i] && record->dpvt)
            <<",\"pact\":"<<unsigned(record->pact)<<",\"stat\":"<<record->stat
-           <<",\"sevr\":"<<record->sevr<<",\"value\":"<<value<<"}";
+           <<",\"sevr\":"<<record->sevr<<",\"amsg_empty\":"<<(record->amsg[0]=='\0')
+           <<",\"value\":"<<value<<"}";
         dbScanUnlock(record);
     }
     out<<"],\"contexts\":[";

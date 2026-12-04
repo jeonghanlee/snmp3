@@ -842,8 +842,8 @@ STARTUP_CONTROLS = {
         ('require(producers && entryOpen && context.owner==activation && !context.active &&',
          'if(!producers) { context.active=true; context.record->pact=TRUE; return; }\n    require(producers && entryOpen && context.owner==activation && !context.active &&')]),
     "startup-refusal-alarm-omitted": ("DeviceSupport.cpp", "startup-admission-refused-with-alarm", [
-        ('} catch(const std::exception&) { recGblSetSevr(record,error,INVALID_ALARM); return -1; }',
-         '} catch(const std::exception&) { (void)error; return -1; }')]),
+        ('} catch(const NotAdmitted&) { recGblSetSevrMsg(record,error,INVALID_ALARM,"%s",NotAdmittedMessage); return -1; }',
+         '} catch(const NotAdmitted&) { (void)error; return -1; }')]),
     "startup-release-after-join": ("Register.cpp", "startup-storage-retained-after-join", [
         ('} else if(state==initHookAfterShutdown && isolatedCleanup) {',
          '} else if(state==initHookAfterStopCallback || (state==initHookAfterShutdown && isolatedCleanup)) {')]),
@@ -910,6 +910,11 @@ def main_startup(args, jobs, output):
             edits = [(old, new.replace("if(!producers)", "if(!Runtime::instance().snapshot().admission)")
                       .replace("context.active=true;", "context.active=true; context.callbackState=CallbackState::Inert;"))
                      for old, new in edits]
+        if phase == "preflight" and name == "startup-refusal-alarm-omitted":
+            # Without a Runtime producer the state check of Requests::admit refuses the request, so the alarm comes
+            # from the handler of any other exception, not from the one of a refused admission.
+            edits = [('    catch(const std::exception&) { recGblSetSevr(record,error,INVALID_ALARM); return -1; }',
+                      '    catch(const std::exception&) { (void)error; return -1; }')]
         item = output / name
         item.mkdir(mode=0o700)
         products = item / "products"

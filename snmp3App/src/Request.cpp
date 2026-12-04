@@ -149,7 +149,7 @@ void Requests::startCycle(Cycle& cycle,uint64_t nowUs)
         } catch(const std::exception&) {
             // The queue of the address did not take the request, for its count or its bytes.
             for(auto* member:asked) {
-                member->syntheticAlarm=READ_ALARM; member->syntheticMessage="request not admitted"; member->ready=true;
+                member->syntheticAlarm=READ_ALARM; member->syntheticMessage=NotAdmittedMessage; member->ready=true;
             }
         }
     }
@@ -240,7 +240,9 @@ void Requests::admit(RecordContext& context,const std::vector<Value>& payload)
     std::lock_guard<std::mutex> guard(mutex);
     require(producers && entryOpen && context.owner==activation && !context.active &&
             context.callbackState==CallbackState::Idle && context.record);
-    const auto identities=Runtime::instance().admit({context.handle},payload,context.definition.budgetMs);
+    std::vector<ipc::Identity> identities;
+    try { identities=Runtime::instance().admit({context.handle},payload,context.definition.budgetMs); }
+    catch(const std::exception&) { throw NotAdmitted(); }
     context.identity=identities.front(); context.active=true; context.published=false;
     context.alarm=0; context.message=nullptr; context.valueWithAlarm=false;
     context.record->pact=TRUE;

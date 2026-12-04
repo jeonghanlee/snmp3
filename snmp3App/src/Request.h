@@ -6,6 +6,7 @@
 #include <callback.h>
 #include <condition_variable>
 #include <list>
+#include <stdexcept>
 
 struct dbCommon;
 struct typed_rset;
@@ -98,6 +99,13 @@ struct ServiceOutcome {
     // Time at which the next request of a subscription is due; UINT64_MAX when none waits for its time.
     uint64_t timerUs=UINT64_MAX;
 };
+// The alarm message of a record whose request the runtime did not admit, for a record of a session and of a
+// subscription alike.
+const char* const NotAdmittedMessage="request not admitted";
+// Thrown by Requests::admit when the runtime refuses the request; a failed state check throws another exception.
+struct NotAdmitted : std::runtime_error {
+    NotAdmitted() : std::runtime_error(NotAdmittedMessage) {}
+};
 // Context storage outlives Base callback queue references and isolated record teardown.
 class Requests {
 public:
@@ -121,6 +129,7 @@ public:
     bool attachmentAllowed();
     bool detach(RecordContext& context);
     void start(std::shared_ptr<Scheduler> owner);
+    // Asks the runtime to admit the request of a record of a session; throws NotAdmitted when it refuses.
     void admit(RecordContext& context, const std::vector<Value>& payload);
     bool completing(RecordContext& context);
     ServiceOutcome service();

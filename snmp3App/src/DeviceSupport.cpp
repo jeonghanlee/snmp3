@@ -369,7 +369,8 @@ long process(dbCommon* record,RecordKind kind)
         if(!input(kind))payload.push_back(capture(*context));
         Requests::instance().admit(*context,payload);
         return 0;
-    } catch(const std::exception&) { recGblSetSevr(record,error,INVALID_ALARM); return -1; }
+    } catch(const NotAdmitted&) { recGblSetSevrMsg(record,error,INVALID_ALARM,"%s",NotAdmittedMessage); return -1; }
+    catch(const std::exception&) { recGblSetSevr(record,error,INVALID_ALARM); return -1; }
 }
 long add(dbCommon* record)
 { return Requests::instance().attachmentAllowed() && !record->dpvt ? 0:S_dev_badInpType; }

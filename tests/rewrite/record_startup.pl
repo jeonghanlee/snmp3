@@ -249,7 +249,7 @@ sub phase_schema {
     return 0 unless ints($item, @PHASE_FIELDS) && defined $item->{state} && !ref $item->{state};
     return 0 unless ref $item->{records} eq 'ARRAY' && @{ $item->{records} } == 4;
     for my $record (@{ $item->{records} }) {
-        return 0 unless ints($record, qw(dpvt_null attached pact stat sevr)) && is_number($record->{value});
+        return 0 unless ints($record, qw(dpvt_null attached pact stat sevr amsg_empty)) && is_number($record->{value});
     }
     return 0 unless ref $item->{contexts} eq 'ARRAY' && (@{ $item->{contexts} } == 0 || @{ $item->{contexts} } == 2);
     return 0 if grep { !ints($_, @CONTEXT_FIELDS) } @{ $item->{contexts} };
@@ -334,6 +334,8 @@ sub companion_checks {
         my $attempted = $phases{attempted};
         push @$checks, ['startup-admission-refused-with-alarm', join(',', map { $_->{stat} } @{ $attempted->{records} }[0, 1]) eq '1,2' &&
             !grep({ $_->{sevr} != 3 || $_->{pact} != 0 } @{ $attempted->{records} }[0, 1]) && @{ $attempted->{contexts} } == 2 &&
+            # Without a Runtime producer the state check of Requests::admit refuses the request, with no message.
+            ($thread_failure || !grep({ $_->{amsg_empty} != 1 } @{ $attempted->{records} }[0, 1])) &&
             !grep({ $_->{generation} != 0 || $_->{admission} != 0 } @{ $attempted->{contexts} })];
         push @$checks, ['startup-no-accepted-work', !grep({ my $e = $_; grep { $e->{$_} != 0 } qw(active pending queued entered completions drain_failed) } @all) &&
             !grep({ my $e = $_; grep { my $q = $_; grep { $q->{$_} != 0 } qw(count bytes undelivered retirement_pending) } @{ $e->{reservations} } } @all)];

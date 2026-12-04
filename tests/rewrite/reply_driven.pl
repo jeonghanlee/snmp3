@@ -23,6 +23,9 @@
 #     on a subscription and a record of a subscription with a group label are rejected at initialization;
 #   a request of a subscription that the queue of its address does not take is READ/INVALID with
 #     "request not admitted" on every record of it;
+#   a request of a record of a session that the queue of its address does not take, for its count or its bytes,
+#     is READ/INVALID with "request not admitted" for an input record and WRITE/INVALID with it for an output
+#     record; a request in flight keeps its place in the count until it has ended;
 #   a subscription under the name of a session, on an unknown session, or with a period outside 100 to 3600000 ms
 #     fails its command.
 #
@@ -77,6 +80,17 @@
 #   refused-admission         refused      two records of one subscription on   SEVR, STAT, AMSG of both          INVALID READ request not
 #                                          an address whose queue takes one                                       admitted, for both
 #                                          request
+#   refused-session-count     session-count  a record of a session with SCAN      SEVR, STAT, AMSG of that record   INVALID READ request not
+#                                          "1 second" on an address whose queue 2 s after its SCAN is set         admitted
+#                                          takes one request, held by a record
+#                                          of a second session to a port without
+#                                          an agent and a timeout of 60 s
+#   refused-session-bytes     session-bytes  a record of a session with SCAN      SEVR, STAT, AMSG of that record   INVALID READ request not
+#                                          "1 second" on an address whose queue                                   admitted
+#                                          takes one byte
+#   refused-session-output    session-output  an output record of a session put  SEVR, STAT, AMSG of that record   INVALID WRITE request not
+#                                          on an address whose queue takes one                                    admitted
+#                                          byte
 #   wrong-<name>              wrong-*      one wrong snmp3Subscription line     exit status, standard error,      status 1, the reason line, the
 #                                          under "on error break", a marker     marker file                       failed-startup line, no marker,
 #                                          line and iocInit after it                                              no initialization
@@ -94,6 +108,7 @@ my $OID = '1.3.6.1.4.1.53864.4.1.0';
 my $PERIOD_MS = 500;
 my $SLOW_PERIOD_MS = 2000;
 my $LONG_TIMEOUT_MS = 600;
+my $HOLD_TIMEOUT_MS = 60000;
 my $STEP_SECONDS = 15;
 my $POLL_SECONDS = 0.02;
 my $RETURN_SECONDS = 30;
@@ -129,7 +144,8 @@ sub read_file {
 sub encode { return JSON::PP->new->canonical->pretty->encode($_[0]); }
 
 sub command_cases {
-    print join(' ', 'period', 'loss', 'engine', 'one-request', 'wrong-records', 'refused', map { "wrong-$_" } sort keys %WRONG), "\n";
+    print join(' ', 'period', 'loss', 'engine', 'one-request', 'wrong-records', 'refused', 'session-count', 'session-bytes',
+        'session-output', map { "wrong-$_" } sort keys %WRONG), "\n";
     return 0;
 }
 
@@ -222,6 +238,24 @@ sub command_prepare {
         push @lines, "snmp3Session R 127.0.0.1:$agent " . community_options($secrets), "snmp3Subscription SR R $PERIOD_MS",
             'snmp3QueueLimit("127.0.0.1",1,1048576)';
         $db .= plain('longin', "F_$_", 'INP', "\@SR $OID type=integer", 'SCAN, "I/O Intr"') for 1, 2;
+    } elsif ($case eq 'session-count') {
+        my ($agent, $silent) = @ports;
+        # The queue of the address takes one request. The record of the second session asks a port without an
+        # agent and keeps that place for its long timeout; the record of the first session is then refused.
+        push @lines, "snmp3Session C 127.0.0.1:$agent " . community_options($secrets),
+            "snmp3Session H 127.0.0.1:$silent version=2c communityFile=$secrets/community timeoutMs=$HOLD_TIMEOUT_MS retries=0",
+            'snmp3QueueLimit("127.0.0.1",1,1048576)';
+        $db .= plain('longin', 'C_Hold', 'INP', "\@H $OID type=integer", 'SCAN, "Passive"');
+        $db .= plain('longin', 'C_In', 'INP', "\@C $OID type=integer", 'SCAN, "Passive"');
+    } elsif ($case eq 'session-bytes') {
+        my ($agent) = @ports;
+        # The queue of the address takes one byte, less than the charge of any request.
+        push @lines, "snmp3Session B 127.0.0.1:$agent " . community_options($secrets), 'snmp3QueueLimit("127.0.0.1",1024,1)';
+        $db .= plain('longin', 'B_In', 'INP', "\@B $OID type=integer", 'SCAN, "1 second"');
+    } elsif ($case eq 'session-output') {
+        my ($agent) = @ports;
+        push @lines, "snmp3Session W 127.0.0.1:$agent " . community_options($secrets), 'snmp3QueueLimit("127.0.0.1",1024,1)';
+        $db .= plain('longout', 'W_Out', 'OUT', "\@W $OID type=integer");
     } elsif ($case =~ /^wrong-(.+)$/) {
         my $spec = $WRONG{$1} or die "unknown wrong case $case\n";
         my ($agent) = @ports;
@@ -609,6 +643,14 @@ sub command_judge {
             my $obs = observation($dir, 'refused');
             check('refused-admission', defined $obs ? join(' | ', map { field_of($obs, "F_$_.SEVR", "F_$_.STAT", "F_$_.AMSG") } 1, 2)
                   : missing($dir, 'refused'), join(' | ', ('INVALID READ request not admitted') x 2));
+        }
+        my %session = ('session-count' => ['C_In', 'READ'], 'session-bytes' => ['B_In', 'READ'],
+                       'session-output' => ['W_Out', 'WRITE']);
+        if (my $refused = $session{$case}) {
+            my ($record, $status) = @$refused;
+            my $obs = observation($dir, $case);
+            check("refused-$case", defined $obs ? field_of($obs, "$record.SEVR", "$record.STAT", "$record.AMSG") : missing($dir, $case),
+                  "INVALID $status request not admitted");
         }
         judge_wrong($1, $dir) if $case =~ /^wrong-(.+)$/ && $case ne 'wrong-records';
     }
