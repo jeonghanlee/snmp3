@@ -3,12 +3,17 @@
 ## Scope
 
 Collect and evaluate native SNMP request events, fresh IOC resource reports,
-CA values and grouped polling cycles. Python commands require Python 3 and
-accept `--help`. Runtime inputs and outputs belong outside this directory.
+CA values and grouped polling cycles, and compare the module with the earlier
+SNMP module on two units. Python commands require Python 3 and accept
+`--help`. Perl commands use only core modules and accept `--help`, which prints
+their synopsis and options; `pod2text <command>` prints their output and exit
+statuses as well. Runtime inputs and outputs belong outside this directory.
 
 **Out of scope:** Equipment configuration, write tests, application-specific
-legacy conversion rules and deployment. APC-specific comparison and recovery
-scenarios belong in the APC application's `tests/` directory.
+legacy conversion rules and deployment. APC-specific recovery scenarios belong
+in the APC application's `tests/` directory. The comparison with the earlier
+SNMP module covers the read measurement of two units, labelled `PDU1` and
+`PDU2`, by the Perl commands below.
 
 ## Components And Data Flow
 
@@ -22,6 +27,11 @@ scenarios belong in the APC application's `tests/` directory.
 | `poll_cycles.py` | CA monitor text and UTC nanosecond window | Paired State/Meas/Slow polling generations |
 | `evaluate_cycles.py` | Monitor digest and window JSON | Polling coverage and cycle durations |
 | `analyze_observation.py` | Completed run, binding inventory and PV prefix | Separate replay inputs, commands and combined summary |
+| `startup_from_bindings.pl` | Database of binding links, configuration with one profile, MIB names and key directories | `startup.cmd` and `records.db` of a module IOC |
+| `udp_relay.pl` | Listen address and unit address | Forwarded datagrams, one JSON line per datagram and a summary of paired requests |
+| `interval_stats.pl` | `camonitor -tsc` lines of one record and an optional window | Intervals between new values on server and client time |
+| `measure_run.pl` | Targets file, IOC command, input record names and freshness records | Run directory with relay logs, `camonitor.log`, `inputs.json` and `run.json` |
+| `count_errors.pl` | `dbl` listing, `camonitor -tsc` log, `run.json` and IOC log | Alarm events per unit and error lines of the log |
 
 The native collector reuses `resource_sampler.py`. CA capture reuses
 `tests/rewrite/apcpdu_grouped_ca.py`; it does not install another CA framework.
@@ -72,6 +82,20 @@ existing grouped observation format. The inventory contains `bindings` with
 `rawRecord`, `record` and `tier`. The native callback header must match the
 original result's header digest. Selected sends use the requested closed
 window; retained terminal observations may extend into the captured drain.
+
+`measure_run.pl` measures the two units of the targets file labelled `PDU1`
+and `PDU2`, and rejects a file without them. It starts one `udp_relay.pl` per
+unit on its own listen address, the IOC with the given command and a
+`camonitor -tsc` of the input records, and then runs a check of the freshness
+records (`--check-only`) or one phase A of a fixed length; it calls
+`interval_stats.pl` for the intervals of the phase.
+The IOC must name each unit by the listen address of its relay. With
+`--legacy-credentials` it writes the credential file of the earlier module into
+a new directory below `--credential-base` and removes it at `iocInit`.
+`count_errors.pl` reads the `run.json` of `measure_run.pl`.
+`startup_from_bindings.pl` writes no passphrase and no unit address: the
+addresses of the sessions come from environment variables when the IOC starts,
+and only an address given with `--queue-limit` is written as given.
 
 ## Fault Helper And Interpretation
 
