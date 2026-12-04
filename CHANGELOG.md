@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.0.12 — Message Of A Refused Admission
+
+### Product
+
+- An input record of a session whose request the runtime does not admit shows `READ` / `INVALID` with the `AMSG` text `request not admitted`, and an output record so refused shows `WRITE` / `INVALID` with the same text; the value of the input record stays and the unit is not written. The runtime refuses a request when the queue of its address is full for its count or its bytes, when its value or result does not fit its object or the transfer frame, and when it has closed its admission. A record of a subscription shows the same text, as before.
+- A request of a session that the module refuses on its own state before the request reaches the runtime, as in an IOC whose runtime failed before it started, keeps `READ` / `INVALID` or `WRITE` / `INVALID` with no message, as before.
+- `docs/snmp-record-behavior.md` has the section "A request that is not admitted": the place and the charge of a request in the queue of its address, the limits that the sessions and subscriptions of one IP address share, and what each kind of record shows.
+
+### Compatibility
+
+- A configuration, a database, a record link and the lines of the report work as in `0.0.11`. Only the `AMSG` of a refused record of a session changes, from empty to `request not admitted`.
+
+### Known limits
+
+- The message does not tell which limit refused the request; the queue lines of `snmp3RuntimeReport` show the count and the bytes of each address.
+
 ## 0.0.11 — SNMPv3 Localized Keys
 
 ### Product
