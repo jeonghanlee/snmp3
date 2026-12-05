@@ -9,11 +9,11 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: Two units are in progress in `docs/milestone-0.1.0.md`. M20, the comparison with the earlier module on the two units, has its plan accepted with D60 and its implementation authorized on 2026-12-03; items 1 and 2 are recorded (the startup file for the units is `work/m20-units/private/startup/startup.cmd`); item 3 ran on 2026-12-03: the legacy IOC passed; the final product with every record scanned by itself failed, its records refused at admission when the queue of the shared address was full, and passed with the records read through subscriptions and a queue limit of 4 MiB (D65; startup file `work/m20-units/private/startup-items/startup.cmd`); the measurement was redone by D66 with new Perl programs and one loopback address per unit (startup file `work/m20-units/private/startup-d66/startup.cmd`, used by items 8, 9 and 5): T6 and items 8 and 9 ran on 2026-12-04, T1 and T2 pass, T3 passes with the equality of D67 and the three SETs of outlet 8 of item 5 (2026-12-04), and item 6 judged every criterion met but the fourth: T4 is Pending until M16 / T4 and M16 / T5 are Pass, then T4 is read again and the unit closes. M16 is In progress: its change is on `origin/master`, T1, T2, T3 and T6 are recorded, and item 7 on the units remains, T4 (link cut and restore) and T5 (power loss and return, with engine ID and boots read before and after), which wait until the owner can cut the link and the power (start `work/m16-units/run_units.sh` before the cut, as its Dependencies And Decisions describe); then its `CHANGELOG.md` entry, the tag with the next free number (D31) and the closure, each under its own authority. The release line is named `0.1.0` (D37) and holds M8, M9, M16, M17, M19, M20, M21, M22, M24 and M25. The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: Two units are in progress in `docs/milestone-0.1.0.md`. M20, the comparison with the earlier module on the two units, has its plan accepted with D60 and its implementation authorized on 2026-12-03; items 1 and 2 are recorded (the startup file for the units is `work/m20-units/private/startup/startup.cmd`); item 3 ran on 2026-12-03: the legacy IOC passed; the final product with every record scanned by itself failed, its records refused at admission when the queue of the shared address was full, and passed with the records read through subscriptions and a queue limit of 4 MiB (D65; startup file `work/m20-units/private/startup-items/startup.cmd`); the measurement was redone by D66 with new Perl programs and one loopback address per unit (startup file `work/m20-units/private/startup-d66/startup.cmd`, used by items 8, 9 and 5): T6 and items 8 and 9 ran on 2026-12-04, T1 and T2 pass, T3 passes with the equality of D67 and the three SETs of outlet 8 of item 5 (2026-12-04), and item 6 judged every criterion met but the fourth: T4 is Pending until M16 / T4 and M16 / T5 are Pass, then T4 is read again and the unit closes. M16 is In progress: its change is on `origin/master`, T1, T2, T3 and T6 are recorded, and item 7 on the units remains, T4 (link cut and restore) and T5 (power loss and return, with engine ID and boots read before and after), which wait until the owner can cut the link and the power (start `work/m16-units/run_units.sh` before the cut, as its Dependencies And Decisions describe); then its `CHANGELOG.md` entry, the tag with the next free number (D31) and the closure, each under its own authority. M14, the record verification cells left out of the record qualification, returned from the Backlog by D71 and is the one Ready row: its plan is in draft, so its plan review comes first. The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24 and M25. The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
-The release line `0.1.0` (named `1.0.0` until 2026-11-20, D37) delivers a module that runs as the earlier SNMP module does: it reads the same signals with a response that is not slower and with no more errors, reads every input that the earlier module fills and sets an output as it does (shown by the SET of outlet 8 on both units), and offers errors shown on the records, recovery of a unit that returns after a loss without a restart of the IOC, the state of the module as records, and configuration by shell command with objects named by MIB. The guarantees in [What snmp3 guarantees against each cause](why-snmp3.md#what-snmp3-guarantees-against-each-cause) read Implemented, and the product is verified on one NMC2 unit and one NMC3 unit sharing one IOC. The five causes and the 23 items behind them are recorded in [The operating problems behind snmp3](why-snmp3.md) and the [Review record](legacy-review.md). The line includes the table-read request (GETBULK, M8), localized keys (M9), the SET outcome contract, shared-library SONAME versioning, the MIB tools (M19), the matrix cells in bash and Perl (M17) and a comparison with the earlier module on the two units (M20) and the message size of a unit read at session start (M21) and a review of the module for races and locks (M22) and the message of a refused admission of a scanned record (M24) and a general outlet SET timer for the repeat of the comparison (M25) (D1, D3, D35, D37, D38, D42, D44, D64, D65, D68).
+The release line `0.1.0` (named `1.0.0` until 2026-11-20, D37) delivers a module that runs as the earlier SNMP module does: it reads the same signals with a response that is not slower and with no more errors, reads every input that the earlier module fills and sets an output as it does (shown by the SET of outlet 8 on both units), and offers errors shown on the records, recovery of a unit that returns after a loss without a restart of the IOC, the state of the module as records, and configuration by shell command with objects named by MIB. The guarantees in [What snmp3 guarantees against each cause](why-snmp3.md#what-snmp3-guarantees-against-each-cause) read Implemented, and the product is verified on one NMC2 unit and one NMC3 unit sharing one IOC. The five causes and the 23 items behind them are recorded in [The operating problems behind snmp3](why-snmp3.md) and the [Review record](legacy-review.md). The line includes the table-read request (GETBULK, M8), localized keys (M9), the SET outcome contract, shared-library SONAME versioning, the MIB tools (M19), the matrix cells in bash and Perl (M17) and a comparison with the earlier module on the two units (M20) and the message size of a unit read at session start (M21) and a review of the module for races and locks (M22) and the message of a refused admission of a scanned record (M24) and a general outlet SET timer for the repeat of the comparison (M25) and the record verification cells left out of the record qualification (M14) (D1, D3, D35, D37, D38, D42, D44, D64, D65, D68, D71).
 
 Work is ordered by the code surface each unit shares with the next; the row order is the execution order. Each completed M row that changes the product adds a `CHANGELOG.md` entry and an annotated tag with the version named in its detail; a row that changes no product code (M2, M17 and M20) adds neither; the final release is `0.1.0`. The tags `0.0.1` to `0.0.7` were made while the line was named `1.0.0` and stay as they are.
 
@@ -44,9 +44,10 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Records | M24 | Message of a refused admission of a scanned record | Milestone | Complete | No | D31, D64, D65, D69 | A record of a session whose request is not admitted shows `request not admitted` with `READ` / `INVALID`, or `WRITE` / `INVALID` for an output record, as a record of a subscription does, and the record behavior document describes the case; issue #12; tag `0.0.12`; [detail](#m24---message-of-a-refused-admission-of-a-scanned-record) |
 | Tools | M25 | General outlet SET timer | Milestone | Complete | No | D68, D70 | The SET timer and its observer take the unit, the outlet object, the values put for on and off and the values read for on and off as options, `outlet_watch.c` builds from the repository, and both value forms pass on the fixture agent; [detail](#m25---general-outlet-set-timer) |
 | Tools | M17 | Matrix cells moved from Python to bash and Perl | Milestone | Complete | No | D19, D38, D50, D51, D52, D53, D54, D55, D56, D57 | Each moved cell kills the same mutations as the Python cell it replaces, and the matrix gives the same cell names and statuses; [detail](#m17---matrix-cells-moved-from-python-to-bash-and-perl) |
-| Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M16, M17, M18, M19, M20, M21, M22, M24, M25 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Records | M14 | Deferred record verification cells | Carry-forward | Not started | Yes | D6, D71 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
+| Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 16 Complete, 2 In progress, 1 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 1 Open, 3 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 16 Complete, 2 In progress, 2 Not started, 0 Blocked; G1 Complete. Ready rows: M14. Backlog contains 1 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -122,6 +123,7 @@ Current work tally: 16 Complete, 2 In progress, 1 Not started, 0 Blocked; G1 Com
 | D68 | After the second-person review of the M20 change: the SET timer `outlet_set_time.pl` and its observer `outlet_watch` are made general in a new unit M25 before they enter the repository, because the observer reads one object fixed at its build, both accept only the unit `PDU1`, the values of on and off are fixed to 1 and 2, those of the command object `rPDU2OutletSwitchedControlCommand` that the observer reads, which the state object `rPDU2OutletSwitchedStatusState` inverts (off(1), on(2)) on either unit, and `outlet_watch.c` is not in the repository. Until M25 closes, `outlet_set_time.pl` stays out of the commits, untracked in `docs/snmp-performance/tools/`, and the other five Perl programs of M20 are committed. M11 depends on M25, because Release Verification 11 repeats M20 / T3, which holds the SET of outlet 8. | 2026-12-04 |
 | D69 | M24, second pass of its plan review: `request not admitted` is given to every refusal of `Runtime::admit` for a request of a session, as the subscription path does, and not to a failed state check of `Requests::admit` itself; it is given to output records as well, with `WRITE` / `INVALID`, because a refused SET shows no cause either. The refusals of `Runtime::admit` are a closed admission, a runtime without a configured address, an exhausted identity, and in `Scheduler::admit` the count and byte limits of the queue, an address that no longer accepts, a budget out of range, a handle whose earlier generation is not consumed, a SET value whose type or size does not fit its object and a request or a response larger than the data frame; for the last two the message does not name the cause. | 2026-12-04 |
 | D70 | M25, first pass of its plan review: the timer takes the values it puts to the record for on and off and the values the observer reads for on and off as two separate pairs, 1 and 2 by default for both, because the state object `rPDU2OutletSwitchedStatusState` reads off(1) and on(2) while the record puts immediateOn(1) and immediateOff(2) to the command object, so one pair cannot serve both objects; a run on another unit or another object than outlet 8 of `PDU1` needs `--record-pattern`, so that no naming rule of a site is added to the tool; T2 runs the driver of M20 / T7 under `work/` with the changed timer, because the tools of `docs/snmp-performance/tools/` are not cells of the matrix. | 2026-12-04 |
+| D71 | M14 returns from the Backlog to the milestone table and takes part in `0.1.0`, as Not started: its cells run on the host with the fixture agent and need no laboratory unit, so they can be done while M16 / T4 and M16 / T5 wait for the laboratory; M11 depends on M14. M6, M12, M13 and M23 stay in the Backlog. | 2026-12-05 |
 
 ### ID Migration
 
@@ -148,6 +150,7 @@ A baseline row, created as M15 and placed as M2 on 2026-11-10 so the row order s
 | --- | --- | --- | --- | --- |
 | 1.0.0 / M5, current ID M6 | `docs/milestone-1.0.0.md`, Milestone | `docs/milestone-1.0.0.md`, Backlog | this synchronization commit | this synchronization commit |
 | 0.1.0 / M17 | `docs/milestone-0.1.0.md`, Backlog | `docs/milestone-0.1.0.md`, Milestone | this synchronization commit | this synchronization commit |
+| 0.1.0 / M13, current ID M14 | `docs/milestone-0.1.0.md`, Backlog | `docs/milestone-0.1.0.md`, Milestone | this synchronization commit | this synchronization commit |
 
 ### Milestone Details
 
@@ -2312,6 +2315,60 @@ Size of the checks of the fourth batch, stated before the build and widened only
 
 - Retired by the owner's decision of 2026-12-01 (D57). The cells moved in the seven batches stay moved and verified (T1 to T22); the run of the matrix at the end gave 89 PASS with the names and statuses of the last full run (T22). Waived: the move of the 10 cells `rec-*` that `test_records.py` still runs (`scan-proc`, `alarm-flow`, `chain-flow`, `boundaries`, `active`, `numeric`, `active-unforced`, `contract`, `stale-record` and `final-clauses`, 403 checks) and of their twins, of the cells `qualification` and `native-adapter` and their twins (`test_qualification.py`, `test_native.py`), of the 167 controls of `test_record_controls.py`, and of the Python programs that the cell `tsan` runs through `test_tsan.bash`; for these cells neither Completion Criterion was checked, because none of them was moved.
 
+#### M14 - Deferred record verification cells
+
+Origin: 0.1.0 / M13
+Identity History: M13 -> M14 (baseline row inserted before it, 2026-11-10)
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+Cells excluded from the accepted record qualification and still unexecuted: Channel Access signed-minimum int64 access, maximum-capacity `lsi`/`lso` `VAL$` access, `ao`/`longout` writes, long active client writes, delayed output-simulation mode changes, and isolated rebuild and reuse beyond the existing `rebuild` clause. Their definitions are in the [prior register](https://github.com/jeonghanlee/snmp3/blob/ba6c558a1118c792e769aed79ded7581538c3888/docs/milestone-6f015f8.md#m4---deferred-record-verification-cells). M5 of this register covers the SET outcome contract; a cell it executes is recorded there and retired here by decision.
+
+##### Scope
+
+- Each listed cell defined against shipped records, Channel Access and the fixture agent, with its failing check named.
+
+Out of scope: other accepted record cells.
+
+##### Completion Criteria
+
+- Each listed cell has a real-path receipt on identified ordinary and instrumented products, or is retired by a dated decision.
+
+##### Dependencies And Decisions
+
+- D6 excludes these cells from the accepted record qualification. D2 placed the work in Backlog; D71 returns it to the milestone table and the release line `0.1.0`.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Define each cell and name the failing check before execution.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Channel Access | Real IOC and Base CA clients: signed minima, maximum capacity and output writes | Linux host, ordinary and instrumented products | Values and alarms meet the retained conversion requirements |
+| T2 | Active writes and simulation | Long active client writes and delayed output-simulation mode changes against a delayed SET | Linux host, ordinary and instrumented products | Completion, alarms and ownership meet retained record policy |
+| T3 | Isolated rebuild | Rebuild isolated databases with delayed or abandoned completions, `lsi`/`lso` buffers and maximum-capacity payloads | Linux host, ordinary and instrumented products | No post-detach access; ownership released |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary and instrumented products | Pending | none |
+| T2 | Not run | Linux host, ordinary and instrumented products | Pending | none |
+| T3 | Not run | Linux host, ordinary and instrumented products | Pending | none |
+
+##### Closure Evidence
+
+- none
+
 #### M11 - Release 0.1.0
 
 Origin: 0.1.0 / M10
@@ -2445,7 +2502,6 @@ Last Compared: 2026-11-20T17:24Z; issue updatedAt 2026-11-20T16:18:49Z; title `R
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tools | M12 | Negative-control harness outcome classification | Carry-forward | Open | No | D2 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m12---negative-control-harness-outcome-classification) |
 | Performance | M13 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D5 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m13---predictable-acquisition-performance-and-second-client-impact) |
-| Records | M14 | Deferred record verification cells | Carry-forward | Deferred | No | D6 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
 | Security | M23 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | M9, D58 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m23---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M6 | Reply time stamp on records | Milestone | Deferred | No | D28 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m6---reply-time-stamp-on-records) |
 
@@ -2562,60 +2618,6 @@ Superseded Plan Artifacts: none
 ##### Closure Evidence
 
 - none; D5 is a deferral, not completion or a performance exception.
-
-#### M14 - Deferred record verification cells
-
-Origin: 0.1.0 / M13
-Identity History: M13 -> M14 (baseline row inserted before it, 2026-11-10)
-GitHub Issue: none
-Status: Deferred
-
-##### Summary
-
-Cells excluded from the accepted record qualification and still unexecuted: Channel Access signed-minimum int64 access, maximum-capacity `lsi`/`lso` `VAL$` access, `ao`/`longout` writes, long active client writes, delayed output-simulation mode changes, and isolated rebuild and reuse beyond the existing `rebuild` clause. Their definitions are in the [prior register](https://github.com/jeonghanlee/snmp3/blob/ba6c558a1118c792e769aed79ded7581538c3888/docs/milestone-6f015f8.md#m5---deferred-record-verification-cells). M5 of this register covers the SET outcome contract; a cell it executes is recorded there and retired here by decision.
-
-##### Scope
-
-- Each listed cell defined against shipped records, Channel Access and the fixture agent, with its failing check named.
-
-Out of scope: other accepted record cells.
-
-##### Completion Criteria
-
-- Each listed cell has a real-path receipt on identified ordinary and instrumented products, or is retired by a dated decision.
-
-##### Dependencies And Decisions
-
-- D6 excludes these cells from the accepted record qualification. D2 places the work in Backlog.
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. Define each cell and name the failing check before execution.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Channel Access | Real IOC and Base CA clients: signed minima, maximum capacity and output writes | Linux host, ordinary and instrumented products | Values and alarms meet the retained conversion requirements |
-| T2 | Active writes and simulation | Long active client writes and delayed output-simulation mode changes against a delayed SET | Linux host, ordinary and instrumented products | Completion, alarms and ownership meet retained record policy |
-| T3 | Isolated rebuild | Rebuild isolated databases with delayed or abandoned completions, `lsi`/`lso` buffers and maximum-capacity payloads | Linux host, ordinary and instrumented products | No post-detach access; ownership released |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary and instrumented products | Deferred | none |
-| T2 | Not run | Linux host, ordinary and instrumented products | Deferred | none |
-| T3 | Not run | Linux host, ordinary and instrumented products | Deferred | none |
-
-##### Closure Evidence
-
-- none
 
 #### M6 - Reply time stamp on records
 
