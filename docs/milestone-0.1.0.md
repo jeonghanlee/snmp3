@@ -17,7 +17,7 @@ The release line `0.1.0` (named `1.0.0` until 2026-11-20, D37) delivers a module
 
 Work is ordered by the code surface each unit shares with the next; the row order is the execution order. Each completed M row that changes the product adds a `CHANGELOG.md` entry and an annotated tag with the version named in its detail; a row that changes no product code (M2, M17 and M20) adds neither; the final release is `0.1.0`. The tags `0.0.1` to `0.0.7` were made while the line was named `1.0.0` and stay as they are.
 
-Out of scope: performance criteria and acceptance beyond the comparison of M20 (Backlog M13), the deferred record verification cells (Backlog M14), the negative-control harness classification (Backlog M12), the time stamp of records (Backlog M6), a new measurement tool before an existing one is shown insufficient (D4), and any deployment to the operations network before `0.1.0`.
+Out of scope: performance criteria and acceptance beyond the comparison of M20 (Backlog M13), the negative-control harness classification (Backlog M12), the time stamp of records (Backlog M6), a new measurement tool before an existing one is shown insufficient (D4), and any deployment to the operations network before `0.1.0`.
 
 ## Milestone
 
@@ -44,7 +44,7 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Records | M24 | Message of a refused admission of a scanned record | Milestone | Complete | No | D31, D64, D65, D69 | A record of a session whose request is not admitted shows `request not admitted` with `READ` / `INVALID`, or `WRITE` / `INVALID` for an output record, as a record of a subscription does, and the record behavior document describes the case; issue #12; tag `0.0.12`; [detail](#m24---message-of-a-refused-admission-of-a-scanned-record) |
 | Tools | M25 | General outlet SET timer | Milestone | Complete | No | D68, D70 | The SET timer and its observer take the unit, the outlet object, the values put for on and off and the values read for on and off as options, `outlet_watch.c` builds from the repository, and both value forms pass on the fixture agent; [detail](#m25---general-outlet-set-timer) |
 | Tools | M17 | Matrix cells moved from Python to bash and Perl | Milestone | Complete | No | D19, D38, D50, D51, D52, D53, D54, D55, D56, D57 | Each moved cell kills the same mutations as the Python cell it replaces, and the matrix gives the same cell names and statuses; [detail](#m17---matrix-cells-moved-from-python-to-bash-and-perl) |
-| Records | M14 | Deferred record verification cells | Carry-forward | Not started | Yes | D6, D71 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
+| Records | M14 | Deferred record verification cells | Carry-forward | Not started | Yes | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
 | Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
 Current work tally: 16 Complete, 2 In progress, 2 Not started, 0 Blocked; G1 Complete. Ready rows: M14. Backlog contains 1 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
@@ -124,6 +124,10 @@ Current work tally: 16 Complete, 2 In progress, 2 Not started, 0 Blocked; G1 Com
 | D69 | M24, second pass of its plan review: `request not admitted` is given to every refusal of `Runtime::admit` for a request of a session, as the subscription path does, and not to a failed state check of `Requests::admit` itself; it is given to output records as well, with `WRITE` / `INVALID`, because a refused SET shows no cause either. The refusals of `Runtime::admit` are a closed admission, a runtime without a configured address, an exhausted identity, and in `Scheduler::admit` the count and byte limits of the queue, an address that no longer accepts, a budget out of range, a handle whose earlier generation is not consumed, a SET value whose type or size does not fit its object and a request or a response larger than the data frame; for the last two the message does not name the cause. | 2026-12-04 |
 | D70 | M25, first pass of its plan review: the timer takes the values it puts to the record for on and off and the values the observer reads for on and off as two separate pairs, 1 and 2 by default for both, because the state object `rPDU2OutletSwitchedStatusState` reads off(1) and on(2) while the record puts immediateOn(1) and immediateOff(2) to the command object, so one pair cannot serve both objects; a run on another unit or another object than outlet 8 of `PDU1` needs `--record-pattern`, so that no naming rule of a site is added to the tool; T2 runs the driver of M20 / T7 under `work/` with the changed timer, because the tools of `docs/snmp-performance/tools/` are not cells of the matrix. | 2026-12-04 |
 | D71 | M14 returns from the Backlog to the milestone table and takes part in `0.1.0`, as Not started: its cells run on the host with the fixture agent and need no laboratory unit, so they can be done while M16 / T4 and M16 / T5 wait for the laboratory; M11 depends on M14. M6, M12, M13 and M23 stay in the Backlog. | 2026-12-05 |
+| D72 | Retire the Channel Access signed-minimum cell of M14. Channel Access carries INT64_MIN to the module (`tests/rewrite/record_ca.pl`, check `INT64_MIN-CA-Counter64-rejected-without-SET`), INT32_MIN round-trips through Channel Access (check `INT32_MIN-CA-SET-GET`), no advertised signed type is wider than Integer32, and the Integer32 range rejection of `int64out` is checked in the isolated record test (`tests/rewrite/RecordTest.cpp`, the `signed64_target_boundary` samples of the numeric matrix); the remaining combination proves nothing new. | 2026-12-05 |
+| D73 | Retire the Channel Access `ao`/`longout` write cell of M14. Ordinary Channel Access writes to both records run in the active-write checks of `tests/rewrite/record_ca.pl`; the conversion edges run in the isolated record test from VAL; the span between them is the Base conversion of a DBR value into VAL, which the module does not own. | 2026-12-05 |
+| D74 | The long active client write of M14 is three Channel Access writes of `lso` values longer than 255 bytes, up to the maximum capacity of 32766 data bytes: the first starts a SET, and the second and third are issued while that SET is active. The SET of the first value keeps its payload, the second value is replaced in VAL by the third, the reprocessing sends the third value, and the agent holds it. | 2026-12-05 |
+| D75 | A change of SIMM from YES to NO during a delayed output simulation (SDLY >= 0, IVOA Continue normally) ends that processing with a WRITE alarm of INVALID severity and no SET; the next processing follows the new mode. Base reprocesses the record with PACT set and calls the device write, which the module treats as the completion of a SET it never started. | 2026-12-05 |
 
 ### ID Migration
 
@@ -2324,21 +2328,24 @@ Status: Not started
 
 ##### Summary
 
-Cells excluded from the accepted record qualification and still unexecuted: Channel Access signed-minimum int64 access, maximum-capacity `lsi`/`lso` `VAL$` access, `ao`/`longout` writes, long active client writes, delayed output-simulation mode changes, and isolated rebuild and reuse beyond the existing `rebuild` clause. Their definitions are in the [prior register](https://github.com/jeonghanlee/snmp3/blob/ba6c558a1118c792e769aed79ded7581538c3888/docs/milestone-6f015f8.md#m4---deferred-record-verification-cells). M5 of this register covers the SET outcome contract; a cell it executes is recorded there and retired here by decision.
+Cells excluded from the accepted record qualification and still unexecuted: Channel Access signed-minimum int64 access, maximum-capacity `lsi`/`lso` `VAL$` access, `ao`/`longout` writes, long active client writes, delayed output-simulation mode changes, and reload of an isolated database in the same process beyond the existing `rebuild` case. Their definitions are in the [prior register](https://github.com/jeonghanlee/snmp3/blob/ba6c558a1118c792e769aed79ded7581538c3888/docs/milestone-6f015f8.md#m4---deferred-record-verification-cells). D72 and D73 retire the signed-minimum and `ao`/`longout` cells; the other four are executed as T1-T3. M5 of this register covers the SET outcome contract; a cell it executes is recorded there and retired here by decision.
 
 ##### Scope
 
-- Each listed cell defined against shipped records, Channel Access and the fixture agent, with its failing check named.
+- T1: a SIMM change during a delayed output simulation on the five output kinds (`ao`, `longout`, `int64out`, `stringout`, `lso`), with the outcome of D75.
+- T2: the long active `lso` write over Channel Access as D74 defines it, with the maximum-capacity `lsi`/`lso` `VAL$` access and its rejection edge of 32767 data bytes.
+- T3: reload of the isolated database in the same process after a stop that retained (a) a queued maximum-capacity `lso` SET behind a retirement-pending one together with an unfinished maximum-capacity `lsi` GET, (b) a delayed Base completion that finishes within the drain attempt, and (c) an abandoned Base completion.
 
-Out of scope: other accepted record cells.
+Out of scope: other accepted record cells; a change of the contract that an expired drain blocks a restart for the life of the process, including after isolated cleanup has released every context.
 
 ##### Completion Criteria
 
-- Each listed cell has a real-path receipt on identified ordinary and instrumented products, or is retired by a dated decision.
+- T1-T3 have real-path receipts on identified ordinary and instrumented products; each of T1-T3 has been shown to fail on a scratch mutation that its checks name.
+- D72 and D73 retire the other two cells.
 
 ##### Dependencies And Decisions
 
-- D6 excludes these cells from the accepted record qualification. D2 placed the work in Backlog; D71 returns it to the milestone table and the release line `0.1.0`.
+- D6 excludes these cells from the accepted record qualification. D2 placed the work in Backlog; D71 returns it to the milestone table and the release line `0.1.0`. D72 and D73 retire two cells; D74 defines the long active client write; D75 fixes the expected outcome of T1.
 
 ##### Implementation Plan
 
@@ -2347,15 +2354,21 @@ Plan Acceptance: none
 Implementation Authorization: none
 Superseded Plan Artifacts: none
 
-1. Define each cell and name the failing check before execution.
+1. T1 observation: one ordinary run of a scratch case on `ao` with the Base callback queue held: PACT set by a delayed simulation, SIMM changed from YES to NO with `dbPutField`, the queue released. If the outcome differs from D75, stop and report before any further item.
+2. T1 case: a new case of `tests/rewrite/records.pl` and `tests/rewrite/test_records.bash` with its database under `tests/rewrite/db/` and its trial in `tests/rewrite/RecordTest.cpp`.
+3. T2 setting: `EPICS_CA_MAX_ARRAY_BYTES`, 16384 by default in Base, is 65536 for the IOC, `caput` and `caget` of the cell, confirmed by one write and read of 32766 data bytes. The OCTET STRING object of T2 is one that no other check of the cell reads, or it gets its own index.
+4. T2 cell: records and checks in `tests/rewrite/db/record-ca.db`, `tests/rewrite/record_ca.pl` and `tests/rewrite/test_record_ca.bash`; bindings of capacity 32766 on the `Local` and `Delayed` endpoints in `config` of `record_ca.pl` and a driver step beside the active-write steps. The response delay of the fault proxy holds the first SET active.
+5. T3 cases: three cases beside `rebuild` in `tests/rewrite/records.pl`, `tests/rewrite/test_records.bash` and `tests/rewrite/RecordTest.cpp`, each in its own process because a failed drain is retained for the life of the process. Case (c) attempts the second activation with `testIocInitOk()`, which Base completes because `iocInit` ignores the `init_record` status and the module start runs in a hook that returns void.
+6. One scratch mutation per T row that makes its checks fail for the intended reason.
+7. T1-T3 on the ordinary and instrumented products; one rerun only when a probe shows an environmental cause.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Channel Access | Real IOC and Base CA clients: signed minima, maximum capacity and output writes | Linux host, ordinary and instrumented products | Values and alarms meet the retained conversion requirements |
-| T2 | Active writes and simulation | Long active client writes and delayed output-simulation mode changes against a delayed SET | Linux host, ordinary and instrumented products | Completion, alarms and ownership meet retained record policy |
-| T3 | Isolated rebuild | Rebuild isolated databases with delayed or abandoned completions, `lsi`/`lso` buffers and maximum-capacity payloads | Linux host, ordinary and instrumented products | No post-detach access; ownership released |
+| T1 | Isolated record test | SIMM=YES, SDLY=0.01 on each output kind; the Base callback queue is held by a blocker, the record is processed so that PACT is set with no native generation, SIMM is set to NO with `dbPutField`, the blocker is released; then one ordinary processing with SIMM=NO | Linux host, fixture agent, ordinary and instrumented products | The delayed processing completes once with WRITE / INVALID, FLNK runs once, the native identity and the completion count do not change and the agent receives no SET; the following processing sends exactly one SET |
+| T2 | Channel Access | Production IOC with an `lso` and an `lsi` of SIZV 32767 on one OCTET STRING object, with bindings of capacity 32766 on the `Delayed` and `Local` endpoints; Base `caput` of 300 data bytes, then of 4000 and 32766 data bytes after the proxy records the first SET request and before its delayed response; one `caput` of 32767 data bytes; `caget` of the `lsi` afterwards | Linux host, fixture agent, ordinary and instrumented products | The three `caput` of 300, 4000 and 32766 data bytes exit 0; after the second SET completes the record is idle (PACT 0) with no alarm; two SETs, the first with the 300-byte value and the second with the 32766-byte value; no SET of the 4000-byte value; the 32767-byte write is rejected by `caput` before the put and the 32766-byte value is preserved; the `lsi` reads it back with the full length |
+| T3 | Isolated record test | Each case in its own process: (a) the stop of the `rebuild` case with `lso`/`lsi` records of SIZV 32767 and 32766-byte payloads, reload, one maximum SET and GET on the new database; (b) one record completion queued in Base behind a blocker that holds the callback queue past the stop request and is released within the drain attempt, then reload; (c) the same with the blocker held past the drain attempt, then reload | Linux host, fixture agent, ordinary and instrumented products | (a) and (b): state Stopped, contexts 0 after cleanup, a new worker on reload and the new records complete their requests; (c): state IncompleteStopped, the abandoned completion finalized once, on reload every snmp3 record has no context (DPVT null) and a pending LINK / INVALID alarm, no worker is started and contexts are 0; in all three the instrumented product reports no access after detach |
 
 ##### Verification Results
 
@@ -2390,7 +2403,7 @@ Release `0.1.0` when the product runs as the earlier SNMP module does (D37): eve
 - On the Rocky Linux 8.10 host of Release Verification 5, the ASan and UBSan stage and the cell `tsan` of the matrix, where its policy asks for them (D45); the result is recorded with Release Verification 5, which runs before the version change on Debian 13 and Rocky Linux 8.10.
 - Version values, tag, GitHub release, and the next register entry point.
 
-Out of scope: operations deployment, performance acceptance beyond the comparison of M20 (M13), the deferred cells (M14).
+Out of scope: operations deployment, performance acceptance beyond the comparison of M20 (M13).
 
 ##### Completion Criteria
 
