@@ -1,0 +1,39 @@
+record(lso, "$(P)QueueLso") {
+    field(DESC, "Maximum SET behind a retirement")
+    field(DTYP, "snmp3")
+    field(SIZV, "32767")
+    field(OUT, "@binding=QueueOctetsWrite deadline_ms=$(BUDGET)")
+    field(FLNK, "$(P)QueueLsoCompleted")
+}
+
+record(calc, "$(P)QueueLsoCompleted") {
+    field(DESC, "Maximum queued SET FLNK count")
+    field(CALC, "VAL+1")
+}
+
+record(lsi, "$(P)QueueLsi") {
+    field(DESC, "Maximum GET unfinished at stop")
+    field(DTYP, "snmp3")
+    field(SIZV, "32767")
+    field(INP, "@binding=QueueOctetsRead deadline_ms=30000")
+    field(FLNK, "$(P)QueueLsiCompleted")
+}
+
+record(calc, "$(P)QueueLsiCompleted") {
+    field(DESC, "Maximum unfinished GET FLNK count")
+    field(CALC, "VAL+1")
+}
+
+record(lso, "$(P)MaximumLso") {
+    field(DESC, "Maximum SET after reload")
+    field(DTYP, "snmp3")
+    field(SIZV, "32767")
+    field(OUT, "@binding=MaximumWrite deadline_ms=5000")
+}
+
+record(lsi, "$(P)MaximumLsi") {
+    field(DESC, "Maximum GET after reload")
+    field(DTYP, "snmp3")
+    field(SIZV, "32767")
+    field(INP, "@binding=MaximumRead deadline_ms=5000")
+}

@@ -10,6 +10,7 @@
 #include <dbCommon.h>
 #include <dbLock.h>
 #include <dbLink.h>
+#include <dbStaticLib.h>
 #include <devSup.h>
 #include <initHooks.h>
 #include <dbUnitTest.h>
@@ -66,6 +67,9 @@ bool nearDeadline=false;
 bool accounting=false;
 bool stopQueued=false;
 bool rebuild=false;
+bool rebuildMaximum=false;
+bool rebuildDrained=false;
+bool rebuildAbandoned=false;
 bool stopInflight=false;
 bool stopEnqueueFailed=false;
 bool stopDownstream=false;
@@ -212,7 +216,7 @@ void outputs()
 void baseline()
 {
     std::printf("{\"event\":\"record_contexts\",\"count\":%zu}\n",Requests::instance().snapshot().contexts);
-    check(Requests::instance().snapshot().contexts==(edges?33u:alarms?24u:(active || activeUnforced || accounting)?19u:policy?24u:numeric?160u:12u),"eleven DSET kinds and aliases were not initialized");
+    check(Requests::instance().snapshot().contexts==(edges?33u:rebuildMaximum?16u:alarms?24u:(active || activeUnforced || accounting)?19u:policy?24u:numeric?160u:12u),"eleven DSET kinds and aliases were not initialized");
     check(!typed<waveformRecord>("Records_Waveform").busy,"initial waveform BUSY was not normalized");
     process("Records_Ai"); check(typed<aiRecord>("Records_Ai").val==-123,"ai input mismatch");
     process("Records_Longin"); check(typed<longinRecord>("Records_Longin").val==-123,"longin input mismatch");
@@ -822,6 +826,49 @@ void queuedShutdown()
     check(Runtime::instance().snapshot().state==State::IncompleteStopped && !Runtime::instance().start(),
           "abandoned callback drain permitted successful restart");
     std::printf("{\"event\":\"queued_shutdown\",\"storage_retained_until_cleanup\":true,\"abandoned_finalized_once\":true,\"restart_rejected\":true}\n");
+}
+// Delay from the observed stop request to the release of the Base callback queue, inside the 2 s record drain budget.
+const uint64_t DrainedReleaseUs=1000000;
+// Shutdown while one record completion waits in the Base callback queue behind a blocker that is released within the
+// drain attempt: the completion is finalized once during the drain, the drain succeeds and the runtime stops cleanly.
+void drainedShutdown()
+{
+    std::vector<SupervisionEvent> events;
+    Runtime::instance().takeSupervisionEvents();
+    QueueBlocker blocker; blocker.queued=callbackRequest(&blocker.callback)==0;
+    check(blocker.queued && blocker.entered.wait(3.0),"drained shutdown external queue blocker did not enter");
+    const auto before=Requests::instance().snapshot().completions;
+    auto* rec=record("Records_Longin");
+    { RecordLock lock(rec); dbProcess(rec); check(rec->pact,"drained shutdown request did not admit"); }
+    check(until([]{return Requests::instance().snapshot().queued==1;}),"drained shutdown completion was not queued in Base");
+    int64_t worker=0;
+    check(until([&]{ for(auto& e:Runtime::instance().takeSupervisionEvents()) { events.push_back(e); if(e.code==13 && e.pid>0)worker=e.pid; }
+                     return worker>0; }),"drained shutdown worker identity not observed");
+    firstActivationWorker=worker;
+    std::atomic<bool> finished{false};
+    std::atomic<uint64_t> finishedAt{0};
+    const auto startAt=monotonicUs();
+    std::thread shutdown([&]{testIocShutdownOk(); finishedAt=monotonicUs(); finished=true;});
+    const bool stopping=until([]{return Runtime::instance().snapshot().state==State::Stopping;},3000000);
+    const auto stopAt=monotonicUs();
+    while(monotonicUs()<ipc::add(stopAt,DrainedReleaseUs) && !finished)epicsThreadSleep(0.001);
+    const auto held=Requests::instance().snapshot();
+    const bool waiting=!finished;
+    const auto releaseAt=monotonicUs();
+    blocker.release.trigger(); shutdown.join();
+    const auto after=Requests::instance().snapshot();
+    const auto runtime=Runtime::instance().snapshot();
+    std::printf("{\"event\":\"drained_shutdown\",\"stopping_observed\":%s,\"waiting_at_release\":%s,\"held_active\":%llu,\"held_queued\":%llu,"
+                "\"held_entered\":%llu,\"held_drain_failed\":%s,\"held_entry_open\":%s,\"release_after_stop_us\":%llu,"
+                "\"finish_after_release_us\":%llu,\"stop_after_start_us\":%llu,\"completions_delta\":%llu,\"contexts\":%llu,"
+                "\"drain_failed\":%s,\"state\":%d}\n",
+                stopping?"true":"false",waiting?"true":"false",(unsigned long long)held.active,(unsigned long long)held.queued,
+                (unsigned long long)held.entered,held.drainFailed?"true":"false",held.entryOpen?"true":"false",
+                (unsigned long long)(releaseAt-stopAt),(unsigned long long)(finishedAt-releaseAt),(unsigned long long)(stopAt-startAt),
+                (unsigned long long)(after.completions-before),(unsigned long long)after.contexts,
+                after.drainFailed?"true":"false",int(runtime.state));
+    check(stopping && waiting,"drained shutdown finished before the release");
+    check(after.completions==before+1 && !after.drainFailed,"drained completion was not finalized once within the drain");
 }
 void blockedShutdown()
 {
@@ -2443,6 +2490,106 @@ void stopWithQueuedSuccessor()
                 waitExit,waitRpro,waitPact,(unsigned long long)waitGeneration,waitLinks,timeline(events).c_str());
     check(std::strcmp(waitExit,"timeout")!=0,"stop trial reprocess was not observed before stop");
 }
+// Data bytes of the maximum-capacity long string records, and the byte pattern of each maximum SET of the case.
+const size_t MaximumBytes=32766;
+const char MaximumFirst='A', MaximumQueued='B', MaximumReloaded='C';
+// Byte limit of the address queue that holds the stop state of the maximum-capacity case.
+const uint64_t MaximumQueueBytes=4194304;
+// Fills a long string output with the maximum data bytes of one pattern and its terminating NUL.
+void fillMaximum(const char* name,char pattern)
+{
+    auto& output=typed<lsoRecord>(name);
+    RecordLock lock(reinterpret_cast<dbCommon*>(&output));
+    std::memset(output.val,pattern,MaximumBytes); output.val[MaximumBytes]=0; output.len=MaximumBytes+1; output.udf=FALSE;
+}
+// Stop while a maximum-capacity lso SET is Deadline-selected, consumed and unreaped (its worker stopped at the worker-signal
+// boundary), a second maximum SET of the same record waits behind that retirement, and a maximum-capacity lsi GET of the same
+// address is unfinished: the queued SET and the GET each complete Stopping through Base with FLNK once, the GET publishes no
+// partial value, and drain succeeds before the predecessor is reaped.
+void stopWithQueuedMaximum()
+{
+    auto* rec=record("Records_QueueLso");
+    auto* input=record("Records_QueueLsi");
+    auto* context=static_cast<RecordContext*>(rec->dpvt);
+    auto scheduler=Runtime::instance().schedulerOwner();
+    const auto before=Requests::instance().snapshot().completions;
+    const auto packets=delayedSets();
+    const auto setLinks=typed<calcRecord>("Records_QueueLsoCompleted").val;
+    const auto getLinks=typed<calcRecord>("Records_QueueLsiCompleted").val;
+    std::vector<SupervisionEvent> events;
+    Runtime::instance().takeSupervisionEvents();
+    // Two maximum SET generations and a maximum GET exceed the default byte limit of the address queue.
+    Runtime::instance().queueLimit("127.0.0.1",ipc::DefaultCount,MaximumQueueBytes);
+    fillMaximum("Records_QueueLso",MaximumFirst);
+    { RecordLock lock(rec); dbProcess(rec); check(rec->pact,"maximum stop trial first SET was not admitted"); }
+    check(until([&]{return delayedSets()>packets;}),"maximum stop trial SET packet not observed");
+    int64_t worker=0;
+    check(until([&]{ for(auto& e:Runtime::instance().takeSupervisionEvents()) { events.push_back(e); if(e.code==13 && e.pid>0)worker=e.pid; }
+                     return worker>0; }),"maximum stop trial worker identity not observed");
+    firstActivationWorker=worker;
+    check(::kill(pid_t(worker),SIGSTOP)==0,"maximum stop trial worker could not be stopped");
+    std::vector<char> queued(MaximumBytes+1,MaximumQueued); queued[MaximumBytes]=0;
+    put("Records_QueueLso.VAL",DBR_CHAR,queued.data(),long(queued.size()));
+    { RecordLock lock(input); dbProcess(input); check(input->pact,"maximum stop trial GET was not admitted"); }
+    check(until([&]{return Requests::instance().snapshot().completions>=before+1;},30000000),"maximum stop trial first generation did not complete");
+    // Base clears RPRO before scanOnce runs the reprocess, so the wait ends only on an observed reprocess.
+    const char* waitExit="timeout";
+    until([&]{ RecordLock lock(rec);
+               if(context->identity.generation>=2 && rec->pact)waitExit="queued";
+               else if(typed<calcRecord>("Records_QueueLsoCompleted").val-setLinks>=2)waitExit="rejected";
+               else return false;
+               return true; },3000000);
+    const auto held=scheduler->snapshot(1);
+    bool queuedSuccessor=false, getHeld=false;
+    { RecordLock lock(rec); queuedSuccessor=context->identity.generation>=2 && rec->pact; }
+    { RecordLock lock(input); getHeld=input->pact && typed<calcRecord>("Records_QueueLsiCompleted").val==getLinks; }
+    const auto atStop=Requests::instance().snapshot().completions-before;
+    Runtime::instance().stop();
+    for(auto& e:Runtime::instance().takeSupervisionEvents())events.push_back(e);
+    const auto records=Requests::instance().snapshot();
+    const auto runtime=Runtime::instance().snapshot();
+    const auto after=scheduler->snapshot(1);
+    RecordLock lock(rec);
+    RecordLock lockInput(input);
+    const auto& text=*reinterpret_cast<lsiRecord*>(input);
+    std::printf("{\"event\":\"stop_queued\",\"queued_successor\":%s,\"held_retirement_pending\":%llu,\"held_queued\":%llu,"
+                "\"held_bytes\":%llu,\"get_held\":%s,\"completions_at_stop\":%llu,"
+                "\"generation\":%llu,\"stat\":\"%s\",\"sevr\":\"%s\",\"pact\":%u,\"flnk_delta\":%.0f,\"completions_delta\":%llu,"
+                "\"get_stat\":\"%s\",\"get_sevr\":\"%s\",\"get_pact\":%u,\"get_flnk_delta\":%.0f,\"get_udf\":%u,\"get_len\":%u,\"get_first\":%d,"
+                "\"drain_failed\":%s,\"state\":%d,\"reap_at_us\":%llu,\"retirement_pending_after\":%llu,"
+                "\"settled\":%s,\"amsg\":\"%s\",\"wait_exit\":\"%s\",\"timeline\":%s}\n",
+                queuedSuccessor?"true":"false",(unsigned long long)held.retirementPending,(unsigned long long)held.queued,
+                (unsigned long long)held.bytes,getHeld?"true":"false",(unsigned long long)atStop,
+                (unsigned long long)context->identity.generation,epicsAlarmConditionStrings[rec->stat],
+                epicsAlarmSeverityStrings[rec->sevr],rec->pact,typed<calcRecord>("Records_QueueLsoCompleted").val-setLinks,
+                (unsigned long long)(records.completions-before),
+                epicsAlarmConditionStrings[input->stat],epicsAlarmSeverityStrings[input->sevr],input->pact,
+                typed<calcRecord>("Records_QueueLsiCompleted").val-getLinks,input->udf,text.len,int(text.val[0]),
+                records.drainFailed?"true":"false",int(runtime.state),(unsigned long long)firstAt(events,7),
+                (unsigned long long)after.retirementPending,scheduler->settled()?"true":"false",rec->amsg,
+                waitExit,timeline(events).c_str());
+    check(std::strcmp(waitExit,"timeout")!=0,"maximum stop trial reprocess was not observed before stop");
+}
+// On the second activation: the agent holds the first maximum SET and not the queued one, and a maximum SET and GET of the
+// new database complete with the full long string.
+void reloadedMaximum()
+{
+    process("Records_MaximumLsi");
+    auto& readback=typed<lsiRecord>("Records_MaximumLsi");
+    bool first=false, reloaded=false; unsigned firstLen=0, reloadedLen=0;
+    { RecordLock lock(reinterpret_cast<dbCommon*>(&readback));
+      firstLen=readback.len; first=readback.len==MaximumBytes+1 && std::string(readback.val)==std::string(MaximumBytes,MaximumFirst); }
+    fillMaximum("Records_MaximumLso",MaximumReloaded);
+    process("Records_MaximumLso");
+    process("Records_MaximumLsi");
+    { RecordLock lock(reinterpret_cast<dbCommon*>(&readback));
+      reloadedLen=readback.len;
+      reloaded=readback.len==MaximumBytes+1 && !readback.udf && std::string(readback.val)==std::string(MaximumBytes,MaximumReloaded); }
+    std::printf("{\"event\":\"rebuild_maximum\",\"stored_first\":%s,\"stored_len\":%u,\"reloaded\":%s,\"reloaded_len\":%u}\n",
+                first?"true":"false",firstLen,reloaded?"true":"false",reloadedLen);
+    check(first,"agent did not hold the first maximum SET alone");
+    check(reloaded,"reloaded maximum SET and GET did not publish the full long string");
+}
 
 // Admits all eleven record kinds on one unanswered address, waits until a batch is on the worker channel, then stops the
 // runtime: every record, whether sent or still queued, must complete once with a communication alarm, and every FLNK must run once.
@@ -3850,6 +3997,11 @@ void secondActivation(char** argv)
     command("snmp3WorkerPath("+quoted(argv[3])+")");
     testdbReadDatabase(argv[5],nullptr,"P=Records_");
     testdbReadDatabase(argv[6],nullptr,"P=Records_");
+    if(rebuildMaximum) {
+        const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
+        const std::string macros=std::string("P=Records_,BUDGET=")+std::getenv("SNMP3_RECORD_BUDGET_MS");
+        testdbReadDatabase((root+"record-rebuild.db").c_str(),nullptr,macros.c_str());
+    }
     check(Requests::instance().snapshot().contexts==0,"second load performed device initialization");
     Runtime::instance().takeSupervisionEvents();
     testIocInitOk();
@@ -3857,6 +4009,7 @@ void secondActivation(char** argv)
     check(second.activation==first.activation+1 && second.state==State::Running && second.admission,
           "second activation did not start");
     baseline();
+    if(rebuildMaximum)reloadedMaximum();
     std::vector<SupervisionEvent> events=Runtime::instance().takeSupervisionEvents();
     int64_t worker=0;
     for(const auto& e:events)if(e.code==13 && e.pid>0) { worker=e.pid; break; }
@@ -3872,6 +4025,60 @@ void secondActivation(char** argv)
     check(Requests::instance().snapshot().contexts==0,"second isolated queue cleanup retained detached contexts");
     check(Runtime::instance().snapshot().state==State::Stopped,"second activation stop outcome mismatch");
     testdbCleanup();
+}
+// Settle time after the second iocInit in which a started worker would report a supervision event.
+const double AbandonedSettleSeconds=0.5;
+// After an isolated cleanup of an activation whose record drain expired with a completion abandoned in the Base
+// callback queue, the same process loads the database again and runs iocInit: every snmp3 record is refused at its
+// initialization with no context and a pending LINK / INVALID alarm, the runtime stays IncompleteStopped, starts
+// no worker and holds no context through the second stop and cleanup.
+void abandonedActivation(char** argv)
+{
+    const auto first=Runtime::instance().snapshot();
+    testdbPrepare(); testdbReadDatabase(argv[4],nullptr,nullptr);
+    check(snmp3RecordTest_registerRecordDeviceDriver(pdbbase)==0,"abandoned record registrar failed");
+    command("snmp3WorkerPath("+quoted(argv[3])+")");
+    testdbReadDatabase(argv[5],nullptr,"P=Records_");
+    testdbReadDatabase(argv[6],nullptr,"P=Records_");
+    check(Requests::instance().snapshot().contexts==0,"abandoned reload performed device initialization");
+    Runtime::instance().takeSupervisionEvents();
+    testIocInitOk();
+    unsigned total=0,refused=0;
+    DBENTRY entry; dbInitEntry(pdbbase,&entry);
+    for(long type=dbFirstRecordType(&entry);type==0;type=dbNextRecordType(&entry))
+        for(long found=dbFirstRecord(&entry);found==0;found=dbNextRecord(&entry)) {
+            if(dbIsAlias(&entry))continue;
+            auto* rec=static_cast<dbCommon*>(entry.precnode->precord);
+            if(dbFindField(&entry,"DTYP")!=0 || std::strcmp(dbGetString(&entry),"snmp3")!=0)continue;
+            ++total;
+            if(!rec->dpvt && rec->nsta==LINK_ALARM && rec->nsev==INVALID_ALARM)++refused;
+        }
+    dbFinishEntry(&entry);
+    const auto initialized=Runtime::instance().snapshot();
+    const auto initContexts=Requests::instance().snapshot().contexts;
+    epicsThreadSleep(AbandonedSettleSeconds);
+    const auto events=Runtime::instance().takeSupervisionEvents();
+    const auto batches=std::count_if(events.begin(),events.end(),[](const SupervisionEvent& e){return e.code==13;});
+    const bool restartRejected=!Runtime::instance().start();
+    testIocShutdownOk();
+    const auto stopped=Runtime::instance().snapshot();
+    const auto stopContexts=Requests::instance().snapshot().contexts;
+    testdbCleanup();
+    const auto cleanContexts=Requests::instance().snapshot().contexts;
+    std::printf("{\"event\":\"abandoned_rebuild\",\"first_activation\":%lu,\"second_activation\":%lu,\"first_created\":%lu,"
+                "\"second_created\":%lu,\"init_state\":%d,\"init_admission\":%s,\"snmp3_records\":%u,\"refused_records\":%u,"
+                "\"init_contexts\":%llu,\"events\":%zu,\"queued_batches\":%lld,\"restart_rejected\":%s,\"stop_state\":%d,"
+                "\"stop_contexts\":%llu,\"cleanup_contexts\":%llu}\n",
+                first.activation,initialized.activation,first.created,initialized.created,int(initialized.state),
+                initialized.admission?"true":"false",total,refused,(unsigned long long)initContexts,events.size(),
+                (long long)batches,restartRejected?"true":"false",int(stopped.state),(unsigned long long)stopContexts,
+                (unsigned long long)cleanContexts);
+    check(total>0 && refused==total,"abandoned reload left an snmp3 record with a context or without a pending link alarm");
+    check(initialized.state==State::IncompleteStopped && !initialized.admission &&
+          initialized.activation==first.activation && initialized.created==first.created && batches==0 && restartRejected,
+          "abandoned reload started a runtime activation or a worker");
+    check(initContexts==0 && stopContexts==0 && cleanContexts==0,"abandoned reload retained record contexts");
+    check(stopped.state==State::IncompleteStopped,"abandoned reload stop outcome mismatch");
 }
 }
 
@@ -3905,6 +4112,9 @@ int main(int argc,char** argv)
         accounting=std::strcmp(argv[8],"accounting")==0;
         stopQueued=std::strcmp(argv[8],"stop-queued")==0;
         rebuild=std::strcmp(argv[8],"rebuild")==0;
+        rebuildMaximum=std::strcmp(argv[8],"rebuild-maximum")==0;
+        rebuildDrained=std::strcmp(argv[8],"rebuild-drained")==0;
+        rebuildAbandoned=std::strcmp(argv[8],"rebuild-abandoned")==0;
         stopInflight=std::strcmp(argv[8],"stop-inflight")==0;
         stopEnqueueFailed=std::strcmp(argv[8],"stop-enqueue-failed")==0;
         stopDownstream=std::strcmp(argv[8],"stop-downstream")==0;
@@ -4001,6 +4211,11 @@ int main(int argc,char** argv)
             const std::string macros=std::string("P=Records_,BUDGET=")+budget+",BINDING="+binding;
             testdbReadDatabase((root+"record-queue.db").c_str(),nullptr,macros.c_str());
         }
+        if(rebuildMaximum) {
+            const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
+            const char* budget=std::getenv("SNMP3_RECORD_BUDGET_MS"); check(budget!=nullptr,"maximum record budget absent");
+            testdbReadDatabase((root+"record-rebuild.db").c_str(),nullptr,(std::string("P=Records_,BUDGET=")+budget).c_str());
+        }
         check(Requests::instance().snapshot().contexts==0,"loading DB performed device initialization");
         if(numeric) {
             const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
@@ -4008,7 +4223,7 @@ int main(int argc,char** argv)
         }
         testIocInitOk();
         if(edges)inputEdges();
-        if(!deadlineQueue && !nearDeadline && !stopQueued && !rebuild && !stopInflight && !stopEnqueueFailed && !stopDownstream && !liveDetach && !repeatDetach && !liveDtype && !supportTransition && !scanProc && !alarmFlow && !chainFlow && !queuedSimm && !delayedSimm && !boundaries && !retirementFlow && !contract && !staleRecord && !finalClauses && !wakeLoop) { baseline(); pressure("Records_Longin"); pressure("Records_Ao"); }
+        if(!deadlineQueue && !nearDeadline && !stopQueued && !rebuild && !rebuildMaximum && !rebuildDrained && !rebuildAbandoned && !stopInflight && !stopEnqueueFailed && !stopDownstream && !liveDetach && !repeatDetach && !liveDtype && !supportTransition && !scanProc && !alarmFlow && !chainFlow && !queuedSimm && !delayedSimm && !boundaries && !retirementFlow && !contract && !staleRecord && !finalClauses && !wakeLoop) { baseline(); pressure("Records_Longin"); pressure("Records_Ao"); }
         if(edges) { capacityAndOrder(); simulation(); outputEdges(); maxPayloadQueue(); }
         if(alarms)nativeTimeouts();
         if(active)activeOutputs();
@@ -4029,6 +4244,7 @@ int main(int argc,char** argv)
         if(nearDeadline)nearDeadlineTrial();
         if(accounting)accountingTrials();
         if(stopQueued || rebuild)stopWithQueuedSuccessor();
+        if(rebuildMaximum)stopWithQueuedMaximum();
         if(stopInflight)stopInFlight();
         if(stopEnqueueFailed)stopWithEnqueueFailures();
         if(wakeLoop)wakeLoopCells();
@@ -4039,10 +4255,11 @@ int main(int argc,char** argv)
         if(repeatDetach) { prepareRepeatDetach(); initHookRegister(repeatDetachHook); }
         Runtime::instance().report();
         const bool blocked=std::strcmp(argv[8],"shutdown")==0;
-        const bool abandoned=std::strcmp(argv[8],"queued-shutdown")==0 ||
+        const bool abandoned=std::strcmp(argv[8],"queued-shutdown")==0 || rebuildAbandoned ||
                              (stopEnqueueFailed && std::strcmp(std::getenv("SNMP3_RECORD_RELEASE"),"after")==0);
         const bool shutdownDone=liveDtype || supportTransition || (stopDownstream && std::strcmp(std::getenv("SNMP3_RECORD_RELEASE"),"shutdown")==0);
-        if(blocked)blockedShutdown(); else if(abandoned && !stopEnqueueFailed)queuedShutdown(); else if(!shutdownDone)testIocShutdownOk();
+        if(blocked)blockedShutdown(); else if(abandoned && !stopEnqueueFailed)queuedShutdown(); else if(rebuildDrained)drainedShutdown();
+        else if(!shutdownDone)testIocShutdownOk();
         // Repeat-detach reports cleanup failures through named runner checks after real database cleanup.
         if(!repeatDetach && !liveDtype && !supportTransition) {
             check(Requests::instance().snapshot().contexts==0,"isolated queue cleanup retained detached contexts");
@@ -4055,7 +4272,8 @@ int main(int argc,char** argv)
         if(supportTransition)
             std::printf("{\"event\":\"support_cleanup\",\"mode\":%s,\"contexts\":%llu,\"state\":%d}\n",jsonText(supportMode).c_str(),
                         (unsigned long long)Requests::instance().snapshot().contexts,int(Runtime::instance().snapshot().state));
-        if(rebuild)secondActivation(argv);
+        if(rebuild || rebuildMaximum || rebuildDrained)secondActivation(argv);
+        if(rebuildAbandoned)abandonedActivation(argv);
         if(repeatDetach)
             std::printf("{\"event\":\"repeat_detach_cleanup\",\"contexts\":%llu,\"state\":%d}\n",
                         (unsigned long long)Requests::instance().snapshot().contexts,int(Runtime::instance().snapshot().state));
