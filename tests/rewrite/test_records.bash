@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Record cell: runs the record test program (snmp3RecordTest, with the actual DSET, the callback path, the worker and the native
 # library) against a fixture agent on a loopback port, and records.pl judges what they produced. The cases baseline, shutdown,
-# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, wake-loop and repeat-detach are moved
+# queued-shutdown, edges, accounting, near-deadline, deadline-queue, queued-simm, delayed-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, wake-loop and repeat-detach are moved
 # so far; the other cases of the former harness test_records.py still run there. The cell starts the fixture agents and the fault proxies of the case,
 # writes the configuration, runs the program (through retired_hold.py when the case holds the Retired send of the worker), stops the
 # proxies and the agents and judges.
@@ -22,7 +22,7 @@ readonly AGENT6_NAME="agent-ipv6-2"
 readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
-readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
+readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm delayed-simm retirement-flow
     stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild wake-loop repeat-detach)
 readonly -a PROXY_SPECS_DROP=("record-response-drop drop-all")
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
@@ -211,7 +211,7 @@ function start_proxies {
         return 0
     fi
     case "${case}" in
-        accounting | queued-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
+        accounting | queued-simm | delayed-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
         deadline-queue | stop-queued | rebuild) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
         alarms | stop-inflight | stop-downstream | stop-enqueue-failed | policy | live-detach | wake-loop | repeat-detach) specs=("${PROXY_SPECS_DROP[@]}") ;;
@@ -258,6 +258,9 @@ function run_program {
     if [[ "${case}" == accounting ]]; then
         run_held records "${OUTPUT}/hold-accounting" "${ACCOUNTING_WINDOWS}" "${PROCESS_SECONDS}" "${case}" \
             "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/active-response-delay.stdout" || status=$?
+    elif [[ "${case}" == delayed-simm ]]; then
+        timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/active-response-delay.stdout" \
+            "${command[@]}" < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?
     else
         timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "${command[@]}" \
             < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?

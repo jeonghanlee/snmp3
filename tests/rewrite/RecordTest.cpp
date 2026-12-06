@@ -77,6 +77,7 @@ bool scanProc=false;
 bool alarmFlow=false;
 bool chainFlow=false;
 bool queuedSimm=false;
+bool delayedSimm=false;
 bool boundaries=false;
 bool retirementFlow=false;
 bool contract=false;
@@ -1843,6 +1844,61 @@ void activeUnforcedOutputs()
                     (unsigned long long)resultAt,(unsigned long long)retiredAt,(unsigned long long)admittedAt,
                     admittedAt && retiredAt && admittedAt<retiredAt?"true":"false",timeline(events).c_str());
     }
+}
+// Delayed output simulation whose mode changes to NO while the delayed reprocessing waits in the Base callback queue: a blocker
+// holds the queue, the record is processed with SIMM=YES and SDLY>0 so that PACT is set with no native generation, SIMM is put to
+// NO, the blocker is released; then one ordinary processing follows. The event carries what the judge compares with D75.
+void delayedSimmKind(const std::string& name)
+{
+    auto* rec=record(name.c_str()); auto* context=static_cast<RecordContext*>(rec->dpvt);
+    check(context!=nullptr,"delayed SIMM record has no context");
+    const epicsUInt16 yes=1,no=0;
+    put((name+".SIMM").c_str(),DBR_USHORT,&yes);
+    OutputFixture fixture{context->definition.kind,name.c_str(),nullptr,nullptr};
+    prepareOutput(fixture,1);
+    const auto completions0=Requests::instance().snapshot().completions;
+    const auto generation0=context->identity.generation;
+    const auto sets0=delayedSets();
+    const auto links0=typed<calcRecord>("Records_ActiveCompleted").val;
+    QueueBlocker blocker; blocker.queued=callbackRequest(&blocker.callback)==0;
+    check(blocker.queued && blocker.entered.wait(3.0),"delayed SIMM queue blocker did not enter");
+    bool pactAfterProcess=false;
+    { RecordLock lock(rec); dbProcess(rec); pactAfterProcess=rec->pact; }
+    epicsThreadSleep(0.1);
+    DBADDR simm{}; check(dbNameToAddr((name+".SIMM").c_str(),&simm)==0,"delayed SIMM address absent");
+    const long putStatus=dbPutField(&simm,DBR_USHORT,&no,1);
+    bool pactBeforeRelease=false; { RecordLock lock(rec); pactBeforeRelease=rec->pact; }
+    blocker.release.trigger();
+    const bool cleared=until([&]{RecordLock lock(rec); return !rec->pact;});
+    epicsThreadSleep(0.2);
+    std::string stat1,sevr1,amsg1;
+    { RecordLock lock(rec); stat1=epicsAlarmConditionStrings[rec->stat]; sevr1=epicsAlarmSeverityStrings[rec->sevr]; amsg1=rec->amsg; }
+    const auto completions1=Requests::instance().snapshot().completions;
+    const auto generation1=context->identity.generation;
+    const auto sets1=delayedSets();
+    const auto links1=typed<calcRecord>("Records_ActiveCompleted").val;
+    prepareOutput(fixture,2);
+    { RecordLock lock(rec); dbProcess(rec); }
+    const bool cleared2=until([&]{RecordLock lock(rec); return !rec->pact && !context->active;});
+    epicsThreadSleep(0.2);
+    std::string stat2,sevr2,amsg2;
+    { RecordLock lock(rec); stat2=epicsAlarmConditionStrings[rec->stat]; sevr2=epicsAlarmSeverityStrings[rec->sevr]; amsg2=rec->amsg; }
+    std::printf("{\"event\":\"delayed_simm\",\"record\":\"%s\",\"pact_after_process\":%d,\"simm_put_status\":%ld,"
+                "\"pact_before_release\":%d,\"delayed_cleared\":%d,\"delayed_stat\":\"%s\",\"delayed_sevr\":\"%s\",\"delayed_amsg\":\"%s\","
+                "\"delayed_completions\":%llu,\"delayed_generations\":%llu,\"delayed_sets\":%u,\"delayed_flnk\":%g,"
+                "\"next_cleared\":%d,\"next_stat\":\"%s\",\"next_sevr\":\"%s\",\"next_amsg\":\"%s\",\"next_completions\":%llu,"
+                "\"next_generations\":%llu,\"next_sets\":%u,\"next_flnk\":%g}\n",
+                name.c_str(),pactAfterProcess,putStatus,pactBeforeRelease,cleared,stat1.c_str(),sevr1.c_str(),amsg1.c_str(),
+                (unsigned long long)(completions1-completions0),(unsigned long long)(generation1-generation0),
+                sets1-sets0,links1-links0,cleared2,stat2.c_str(),sevr2.c_str(),amsg2.c_str(),
+                (unsigned long long)(Requests::instance().snapshot().completions-completions1),
+                (unsigned long long)(context->identity.generation-generation1),delayedSets()-sets1,
+                typed<calcRecord>("Records_ActiveCompleted").val-links1);
+}
+void delayedSimmTrial()
+{
+    for(const char* kind:{"Ao","Longout","Int64out","Stringout","Lso"})
+        delayedSimmKind(std::string("Records_Active")+kind);
 }
 void queuedSimmTrial()
 {
@@ -3860,6 +3916,7 @@ int main(int argc,char** argv)
         alarmFlow=std::strcmp(argv[8],"alarm-flow")==0;
         chainFlow=std::strcmp(argv[8],"chain-flow")==0;
         queuedSimm=std::strcmp(argv[8],"queued-simm")==0;
+        delayedSimm=std::strcmp(argv[8],"delayed-simm")==0;
         boundaries=std::strcmp(argv[8],"boundaries")==0;
         retirementFlow=std::strcmp(argv[8],"retirement-flow")==0;
         contract=std::strcmp(argv[8],"contract")==0;
@@ -3918,9 +3975,13 @@ int main(int argc,char** argv)
             testdbReadDatabase((root+(alarms?"record-alarms.db":"record-stop.db")).c_str(),nullptr,
                                stopDownstream?"P=Records_,FLNK=Records_StopExternal.PROC CA":"P=Records_");
         }
-        if(active || activeUnforced || accounting || queuedSimm) {
+        if(active || activeUnforced || accounting || queuedSimm || delayedSimm) {
             const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
             testdbReadDatabase((root+"record-active.db").c_str(),nullptr,"P=Records_");
+        }
+        if(delayedSimm) {
+            const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
+            testdbReadDatabase((root+"record-delayed-simm.db").c_str(),nullptr,"P=Records_");
         }
         if(queuedSimm) {
             const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
@@ -3947,7 +4008,7 @@ int main(int argc,char** argv)
         }
         testIocInitOk();
         if(edges)inputEdges();
-        if(!deadlineQueue && !nearDeadline && !stopQueued && !rebuild && !stopInflight && !stopEnqueueFailed && !stopDownstream && !liveDetach && !repeatDetach && !liveDtype && !supportTransition && !scanProc && !alarmFlow && !chainFlow && !queuedSimm && !boundaries && !retirementFlow && !contract && !staleRecord && !finalClauses && !wakeLoop) { baseline(); pressure("Records_Longin"); pressure("Records_Ao"); }
+        if(!deadlineQueue && !nearDeadline && !stopQueued && !rebuild && !stopInflight && !stopEnqueueFailed && !stopDownstream && !liveDetach && !repeatDetach && !liveDtype && !supportTransition && !scanProc && !alarmFlow && !chainFlow && !queuedSimm && !delayedSimm && !boundaries && !retirementFlow && !contract && !staleRecord && !finalClauses && !wakeLoop) { baseline(); pressure("Records_Longin"); pressure("Records_Ao"); }
         if(edges) { capacityAndOrder(); simulation(); outputEdges(); maxPayloadQueue(); }
         if(alarms)nativeTimeouts();
         if(active)activeOutputs();
@@ -3963,6 +4024,7 @@ int main(int argc,char** argv)
         if(finalClauses)finalClauseTrial();
         if(activeUnforced)activeUnforcedOutputs();
         if(queuedSimm)queuedSimmTrial();
+        if(delayedSimm)delayedSimmTrial();
         if(deadlineQueue)deadlineTrial(std::getenv("SNMP3_RECORD_TRIAL")?std::getenv("SNMP3_RECORD_TRIAL"):"unnamed");
         if(nearDeadline)nearDeadlineTrial();
         if(accounting)accountingTrials();

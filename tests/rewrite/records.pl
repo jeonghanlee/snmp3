@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, wake-loop and repeat-detach are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, delayed-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, wake-loop and repeat-detach are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
@@ -27,7 +27,7 @@ use JSON::PP;
 use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
-my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm retirement-flow
+my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm delayed-simm retirement-flow
                stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild wake-loop repeat-detach);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
@@ -37,6 +37,7 @@ my %SECOND_AGENT = ('retirement-flow' => 'retirement-response');
 # the case holds.
 my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], 'near-deadline' => [qw(near-response-delay)],
                'deadline-queue' => [qw(queue-response-drop)], 'queued-simm' => [qw(active-response-delay active-response-drop)],
+               'delayed-simm' => [qw(active-response-delay active-response-drop)],
                'retirement-flow' => [qw(retirement-response retirement-progress)], 'stop-inflight' => [qw(record-response-drop)],
                'stop-downstream' => [qw(record-response-drop)], 'alarms' => [qw(record-response-drop)],
                'stop-enqueue-failed' => [qw(record-response-drop)], 'policy' => [qw(record-response-drop)],
@@ -76,7 +77,7 @@ my $WAKE_WORKER_IDLE_ITERATIONS = 30;
 my $WAKE_HANGUP_PASSES = 10;
 my $WAKE_RESULT_FRAME_US = 2000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
-my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
+my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'delayed-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
                     'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1, 'rebuild' => 1, 'wake-loop' => 1,
                     'repeat-detach' => 1);
 # The case repeat-detach: the two fields whose links it replaces, with the labels of their checks, the link type INST_IO, the status
@@ -209,7 +210,7 @@ sub config {
     my @profiles = (\%local);
     my @endpoints = ({ id => 'Local', address => '127.0.0.1', port => $port + 0, profile => 'Local' });
     my ($dropped_port, @outputs);
-    if ($case eq 'accounting' || $case eq 'queued-simm') {
+    if ($case eq 'accounting' || $case eq 'queued-simm' || $case eq 'delayed-simm') {
         my ($delayed, $dropped) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
         push @profiles, { %local, id => 'Delayed', timeoutMs => 1500 }, { %local, id => 'NativeRetry', retries => 1 };
         push @endpoints, { id => 'Delayed', address => '127.0.0.1', port => $delayed, profile => 'Delayed' },
@@ -721,6 +722,33 @@ sub case_checks {
                 !grep({ ($_->{command} // -1) != 163 } @requests) &&
                 join(',', map { $_->{request_id} } @requests) eq join(',', map { $_->{request_id} } @responses) ? 1 : 0];
         }
+    } elsif ($case eq 'delayed-simm') {
+        # D75: the delayed processing whose SIMM changes to NO ends with WRITE / INVALID, one FLNK, no native generation and no
+        # SET; the following processing sends exactly one SET, which completes with no alarm.
+        my @rows = grep { ($_->{event} // '') eq 'delayed_simm' } @$observed;
+        my $absent = "\0absent";
+        push @$checks, ['delayed-simm-inventory', join(',', map { $_->{record} // $absent } @rows) eq
+            join(',', map { "Records_Active$_" } @SIMM_KINDS) ? 1 : 0];
+        my $is = sub { my ($row, $key, $value) = @_; return defined $row->{$key} && $row->{$key} eq $value ? 1 : 0 };
+        for my $row (@rows) {
+            my $kind = substr(required($row, 'record'), length 'Records_Active');
+            push @$checks, ["$kind-delayed-simm-window", $is->($row, 'pact_after_process', 1) && $is->($row, 'simm_put_status', 0) &&
+                $is->($row, 'pact_before_release', 1) ? 1 : 0];
+            push @$checks, ["$kind-delayed-simm-completes", $is->($row, 'delayed_cleared', 1)];
+            push @$checks, ["$kind-delayed-simm-write-invalid", $is->($row, 'delayed_stat', 'WRITE') && $is->($row, 'delayed_sevr', 'INVALID') ? 1 : 0];
+            push @$checks, ["$kind-delayed-simm-flnk-once", $is->($row, 'delayed_flnk', 1)];
+            push @$checks, ["$kind-delayed-simm-no-native-work", $is->($row, 'delayed_generations', 0) &&
+                $is->($row, 'delayed_completions', 0) && $is->($row, 'delayed_sets', 0) ? 1 : 0];
+            push @$checks, ["$kind-delayed-simm-next-one-set", $is->($row, 'next_cleared', 1) && $is->($row, 'next_sets', 1) &&
+                $is->($row, 'next_generations', 1) && $is->($row, 'next_completions', 1) && $is->($row, 'next_flnk', 1) &&
+                $is->($row, 'next_stat', 'NO_ALARM') && $is->($row, 'next_sevr', 'NO_ALARM') ? 1 : 0];
+        }
+        my @wire = map { JSON::PP->new->utf8->decode($_) } split /\n/, read_file("$dir/active-response-delay.stdout");
+        my @requests = grep { ($_->{event} // '') eq 'fault_request' } @wire;
+        my @responses = grep { ($_->{event} // '') eq 'fault_response' } @wire;
+        push @$checks, ['active-response-delay-delayed-simm-wire', @requests == @SIMM_KINDS && @responses == @SIMM_KINDS &&
+            !grep({ ($_->{command} // -1) != 163 } @requests) &&
+            join(',', map { $_->{request_id} // $absent } @requests) eq join(',', map { $_->{request_id} // $absent } @responses) ? 1 : 0];
     } elsif ($case eq 'retirement-flow') {
         my $absent = "\0absent";
         my @rows = grep { ($_->{event} // '') eq 'input_retirement' } @$observed;
@@ -1164,6 +1192,8 @@ sub judge {
         if $case eq 'near-deadline' || $case eq 'deadline-queue' || $case eq 'stop-queued' || $case eq 'rebuild';
     push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-queued-simm.db",
         "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'queued-simm';
+    push @inputs, "$ROOT/tests/rewrite/db/record-active.db", "$ROOT/tests/rewrite/db/record-delayed-simm.db",
+        "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'delayed-simm';
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
     push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
     push @inputs, "$dir/record-wake.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'wake-loop';

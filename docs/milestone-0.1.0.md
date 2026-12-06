@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: Two units are in progress in `docs/milestone-0.1.0.md`. M20, the comparison with the earlier module on the two units, has its plan accepted with D60 and its implementation authorized on 2026-12-03; items 1 and 2 are recorded (the startup file for the units is `work/m20-units/private/startup/startup.cmd`); item 3 ran on 2026-12-03: the legacy IOC passed; the final product with every record scanned by itself failed, its records refused at admission when the queue of the shared address was full, and passed with the records read through subscriptions and a queue limit of 4 MiB (D65; startup file `work/m20-units/private/startup-items/startup.cmd`); the measurement was redone by D66 with new Perl programs and one loopback address per unit (startup file `work/m20-units/private/startup-d66/startup.cmd`, used by items 8, 9 and 5): T6 and items 8 and 9 ran on 2026-12-04, T1 and T2 pass, T3 passes with the equality of D67 and the three SETs of outlet 8 of item 5 (2026-12-04), and item 6 judged every criterion met but the fourth: T4 is Pending until M16 / T4 and M16 / T5 are Pass, then T4 is read again and the unit closes. M16 is In progress: its change is on `origin/master`, T1, T2, T3 and T6 are recorded, and item 7 on the units remains, T4 (link cut and restore) and T5 (power loss and return, with engine ID and boots read before and after), which wait until the owner can cut the link and the power (start `work/m16-units/run_units.sh` before the cut, as its Dependencies And Decisions describe); then its `CHANGELOG.md` entry, the tag with the next free number (D31) and the closure, each under its own authority. M14, the record verification cells left out of the record qualification, returned from the Backlog by D71 and is the one Ready row: its plan is in draft, so its plan review comes first. The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24 and M25. The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: Three units are in progress in `docs/milestone-0.1.0.md`. M20, the comparison with the earlier module on the two units, has its plan accepted with D60 and its implementation authorized on 2026-12-03; items 1 and 2 are recorded (the startup file for the units is `work/m20-units/private/startup/startup.cmd`); item 3 ran on 2026-12-03: the legacy IOC passed; the final product with every record scanned by itself failed, its records refused at admission when the queue of the shared address was full, and passed with the records read through subscriptions and a queue limit of 4 MiB (D65; startup file `work/m20-units/private/startup-items/startup.cmd`); the measurement was redone by D66 with new Perl programs and one loopback address per unit (startup file `work/m20-units/private/startup-d66/startup.cmd`, used by items 8, 9 and 5): T6 and items 8 and 9 ran on 2026-12-04, T1 and T2 pass, T3 passes with the equality of D67 and the three SETs of outlet 8 of item 5 (2026-12-04), and item 6 judged every criterion met but the fourth: T4 is Pending until M16 / T4 and M16 / T5 are Pass, then T4 is read again and the unit closes. M16 is In progress: its change is on `origin/master`, T1, T2, T3 and T6 are recorded, and item 7 on the units remains, T4 (link cut and restore) and T5 (power loss and return, with engine ID and boots read before and after), which wait until the owner can cut the link and the power (start `work/m16-units/run_units.sh` before the cut, as its Dependencies And Decisions describe); then its `CHANGELOG.md` entry, the tag with the next free number (D31) and the closure, each under its own authority. M14, the record verification cells left out of the record qualification, returned from the Backlog by D71 and is In progress: its plan is accepted and its implementation authorized on 2026-12-05 (`c8dafea`), item 1 is recorded and item 2 is done with the case `delayed-simm` of `tests/rewrite/test_records.bash`, and item 3, the setting of T2, is next. M26, the build against Net-SNMP 5.8 of Rocky Linux 8.10 (D76), is Ready with its plan in draft. The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25 and M26. The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -44,10 +44,11 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Records | M24 | Message of a refused admission of a scanned record | Milestone | Complete | No | D31, D64, D65, D69 | A record of a session whose request is not admitted shows `request not admitted` with `READ` / `INVALID`, or `WRITE` / `INVALID` for an output record, as a record of a subscription does, and the record behavior document describes the case; issue #12; tag `0.0.12`; [detail](#m24---message-of-a-refused-admission-of-a-scanned-record) |
 | Tools | M25 | General outlet SET timer | Milestone | Complete | No | D68, D70 | The SET timer and its observer take the unit, the outlet object, the values put for on and off and the values read for on and off as options, `outlet_watch.c` builds from the repository, and both value forms pass on the fixture agent; [detail](#m25---general-outlet-set-timer) |
 | Tools | M17 | Matrix cells moved from Python to bash and Perl | Milestone | Complete | No | D19, D38, D50, D51, D52, D53, D54, D55, D56, D57 | Each moved cell kills the same mutations as the Python cell it replaces, and the matrix gives the same cell names and statuses; [detail](#m17---matrix-cells-moved-from-python-to-bash-and-perl) |
-| Records | M14 | Deferred record verification cells | Carry-forward | Not started | Yes | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
-| Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Records | M14 | Deferred record verification cells | Carry-forward | In progress | No | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
+| Platform | M26 | Build against Net-SNMP 5.8 of Rocky Linux 8.10 | Milestone | Not started | Yes | D76 | The module builds and installs from one source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4, and a MIB file given by place is read on both; [detail](#m26---build-against-net-snmp-58-of-rocky-linux-810) |
+| Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 16 Complete, 2 In progress, 2 Not started, 0 Blocked; G1 Complete. Ready rows: M14. Backlog contains 1 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 16 Complete, 3 In progress, 2 Not started, 0 Blocked; G1 Complete. Ready rows: M26. Backlog contains 1 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -128,6 +129,7 @@ Current work tally: 16 Complete, 2 In progress, 2 Not started, 0 Blocked; G1 Com
 | D73 | Retire the Channel Access `ao`/`longout` write cell of M14. Ordinary Channel Access writes to both records run in the active-write checks of `tests/rewrite/record_ca.pl`; the conversion edges run in the isolated record test from VAL; the span between them is the Base conversion of a DBR value into VAL, which the module does not own. | 2026-12-05 |
 | D74 | The long active client write of M14 is three Channel Access writes of `lso` values longer than 255 bytes, up to the maximum capacity of 32766 data bytes: the first starts a SET, and the second and third are issued while that SET is active. The SET of the first value keeps its payload, the second value is replaced in VAL by the third, the reprocessing sends the third value, and the agent holds it. | 2026-12-05 |
 | D75 | A change of SIMM from YES to NO during a delayed output simulation (SDLY >= 0, IVOA Continue normally) ends that processing with a WRITE alarm of INVALID severity and no SET; the next processing follows the new mode. Base reprocesses the record with PACT set and calls the device write, which the module treats as the completion of a SET it never started. | 2026-12-05 |
+| D76 | M26 is created and takes part in `0.1.0`, as Not started: the module does not build on Rocky Linux 8.10 with Net-SNMP 5.8 (observed 2026-12-05 on `47fdb00`), and Release Verification 5 and 7 of M11 and the cell `tsan` of D45 run on that host, so M11 depends on M26. | 2026-12-05 |
 
 ### ID Migration
 
@@ -2324,7 +2326,7 @@ Size of the checks of the fourth batch, stated before the build and widened only
 Origin: 0.1.0 / M13
 Identity History: M13 -> M14 (baseline row inserted before it, 2026-11-10)
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -2349,12 +2351,12 @@ Out of scope: other accepted record cells; a change of the contract that an expi
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-05, the plan of this detail at `c8dafea`
+Implementation Authorization: 2026-12-05, the accepted plan at `c8dafea`
 Superseded Plan Artifacts: none
 
-1. T1 observation: one ordinary run of a scratch case on `ao` with the Base callback queue held: PACT set by a delayed simulation, SIMM changed from YES to NO with `dbPutField`, the queue released. If the outcome differs from D75, stop and report before any further item.
+1. T1 observation: one ordinary run of a scratch case on `ao` with the Base callback queue held: PACT set by a delayed simulation, SIMM changed from YES to NO with `dbPutField`, the queue released. If the outcome differs from D75, stop and report before any further item. Observed 2026-12-05 on `ao` (`work/tmp/m14-t1-obs/`): the outcome of D75; the following SET on the `Deadline` endpoint, whose fault proxy drops every response, ended with COMM / INVALID.
 2. T1 case: a new case of `tests/rewrite/records.pl` and `tests/rewrite/test_records.bash` with its database under `tests/rewrite/db/` and its trial in `tests/rewrite/RecordTest.cpp`.
 3. T2 setting: `EPICS_CA_MAX_ARRAY_BYTES`, 16384 by default in Base, is 65536 for the IOC, `caput` and `caget` of the cell, confirmed by one write and read of 32766 data bytes. The OCTET STRING object of T2 is one that no other check of the cell reads, or it gets its own index.
 4. T2 cell: records and checks in `tests/rewrite/db/record-ca.db`, `tests/rewrite/record_ca.pl` and `tests/rewrite/test_record_ca.bash`; bindings of capacity 32766 on the `Local` and `Delayed` endpoints in `config` of `record_ca.pl` and a driver step beside the active-write steps. The response delay of the fault proxy holds the first SET active.
@@ -2366,7 +2368,7 @@ Superseded Plan Artifacts: none
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Isolated record test | SIMM=YES, SDLY=0.01 on each output kind; the Base callback queue is held by a blocker, the record is processed so that PACT is set with no native generation, SIMM is set to NO with `dbPutField`, the blocker is released; then one ordinary processing with SIMM=NO | Linux host, fixture agent, ordinary and instrumented products | The delayed processing completes once with WRITE / INVALID, FLNK runs once, the native identity and the completion count do not change and the agent receives no SET; the following processing sends exactly one SET |
+| T1 | Isolated record test | SIMM=YES, SDLY=0.01 on each output kind bound through its `Active` binding to the `Delayed` endpoint, whose fault proxy delays the response; the Base callback queue is held by a blocker, the record is processed so that PACT is set with no native generation, SIMM is set to NO with `dbPutField`, the blocker is released; then one ordinary processing with SIMM=NO | Linux host, fixture agent, ordinary and instrumented products | The delayed processing completes once with WRITE / INVALID, FLNK runs once, the native identity and the completion count do not change and the agent receives no SET; the following processing sends exactly one SET, which completes with no alarm |
 | T2 | Channel Access | Production IOC with an `lso` and an `lsi` of SIZV 32767 on one OCTET STRING object, with bindings of capacity 32766 on the `Delayed` and `Local` endpoints; Base `caput` of 300 data bytes, then of 4000 and 32766 data bytes after the proxy records the first SET request and before its delayed response; one `caput` of 32767 data bytes; `caget` of the `lsi` afterwards | Linux host, fixture agent, ordinary and instrumented products | The three `caput` of 300, 4000 and 32766 data bytes exit 0; after the second SET completes the record is idle (PACT 0) with no alarm; two SETs, the first with the 300-byte value and the second with the 32766-byte value; no SET of the 4000-byte value; the 32767-byte write is rejected by `caput` before the put and the 32766-byte value is preserved; the `lsi` reads it back with the full length |
 | T3 | Isolated record test | Each case in its own process: (a) the stop of the `rebuild` case with `lso`/`lsi` records of SIZV 32767 and 32766-byte payloads, reload, one maximum SET and GET on the new database; (b) one record completion queued in Base behind a blocker that holds the callback queue past the stop request and is released within the drain attempt, then reload; (c) the same with the blocker held past the drain attempt, then reload | Linux host, fixture agent, ordinary and instrumented products | (a) and (b): state Stopped, contexts 0 after cleanup, a new worker on reload and the new records complete their requests; (c): state IncompleteStopped, the abandoned completion finalized once, on reload every snmp3 record has no context (DPVT null) and a pending LINK / INVALID alarm, no worker is started and contexts are 0; in all three the instrumented product reports no access after detach |
 
@@ -2377,6 +2379,66 @@ Superseded Plan Artifacts: none
 | T1 | Not run | Linux host, ordinary and instrumented products | Pending | none |
 | T2 | Not run | Linux host, ordinary and instrumented products | Pending | none |
 | T3 | Not run | Linux host, ordinary and instrumented products | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M26 - Build against Net-SNMP 5.8 of Rocky Linux 8.10
+
+Origin: 0.1.0 / M26
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+A build of `47fdb00` on Rocky Linux 8.10 (gcc 8.5.0, `net-snmp-devel` 5.8-33.el8_10, EPICS Base 7.0.10, outside the EPICS tree, `make -j2`) ended with status 2 in `snmp3App/native/NativeProbe.cpp`: `add_mibfile` is called with two arguments, as `net-snmp/library/parse.h` of Net-SNMP 5.9.4 declares it, while that header of Net-SNMP 5.8 declares a third argument `FILE *`. `libsnmp3.so`, `libsnmp3Wire.so`, `snmp3.dbd` and `snmp3Ioc.dbd` were installed before the stop; `libsnmp3Native.so` was linked and not installed. The build stopped at the first error, so other differences of the Net-SNMP 5.8 interface are not known. The same commit builds on Debian 13 with `libsnmp-dev` 5.9.4. Observed 2026-12-05; recheck with `make` of the module on a Rocky Linux 8.10 host and `grep -n add_mibfile /usr/include/net-snmp/library/parse.h` there.
+
+##### Scope
+
+- The calls of the module to the Net-SNMP library that do not compile or do not behave the same with Net-SNMP 5.8, the call of `add_mibfile` in `NativeProbe.cpp` first, changed so that one source builds with Net-SNMP 5.8 and 5.9.4.
+- A complete build and installation of the module on Rocky Linux 8.10 with its Net-SNMP 5.8 development package.
+- The reading of a MIB file given by place, the path that calls `add_mibfile`, on both versions.
+
+Out of scope: Rocky Linux 9 and 10; other Net-SNMP versions; the checks on Rocky Linux 8.10 that M11 owns (Release Verification 5 and 7, and the ASan, UBSan and `tsan` stages of D45).
+
+##### Completion Criteria
+
+- The module builds and installs with no error from the same source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4.
+- A check that gives a MIB file by place resolves the objects of that file by name on both hosts.
+- The ordinary matrix stage passes on Debian 13 on the changed source.
+
+##### Dependencies And Decisions
+
+- D76 created this unit and placed it in `0.1.0`; M11 depends on it, because Release Verification 5 and 7 install on Rocky Linux 8.10.
+- A Rocky Linux 8.10 build can run in a container of the image `jeonghanlee/rocky8-epics-runner`, used in M17 item 15; whether that image holds the Net-SNMP development package is not checked.
+- The unit changes product code, so it takes the next free tag number at its closing (D31) and a `CHANGELOG.md` entry.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+The items are written before the plan review.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Build | `make` of the module from a clean tree, then its installation | Rocky Linux 8.10, gcc 8.5.0, Net-SNMP 5.8 development package, EPICS Base 7.0.10 | Exit status 0; every library and DBD file of the module installed, `libsnmp3Native.so` among them |
+| T2 | Build | `make` of the module from a clean tree, then its installation | Debian 13, Net-SNMP 5.9.4, EPICS Base 7.0.10 | Exit status 0; every library and DBD file of the module installed |
+| T3 | Isolated | A check that gives a MIB file by place and resolves its objects by name, on both hosts | Rocky Linux 8.10 and Debian 13 | The objects of that file are resolved by name on both |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Rocky Linux 8.10 | Pending | none |
+| T2 | Not run | Debian 13 | Pending | none |
+| T3 | Not run | Rocky Linux 8.10 and Debian 13 | Pending | none |
 
 ##### Closure Evidence
 

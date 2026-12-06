@@ -1,0 +1,50 @@
+record(ao, "$(P)ActiveAo") {
+    field(SIOL, "$(P)DelayedSimAo NPP")
+    field(SIMS, "NO_ALARM")
+    field(SDLY, "0.01")
+}
+
+record(longout, "$(P)ActiveLongout") {
+    field(SIOL, "$(P)DelayedSimLongout NPP")
+    field(SIMS, "NO_ALARM")
+    field(SDLY, "0.01")
+}
+
+record(int64out, "$(P)ActiveInt64out") {
+    field(SIOL, "$(P)DelayedSimInt64out NPP")
+    field(SIMS, "NO_ALARM")
+    field(SDLY, "0.01")
+}
+
+record(stringout, "$(P)ActiveStringout") {
+    field(SIOL, "$(P)DelayedSimStringout NPP")
+    field(SIMS, "NO_ALARM")
+    field(SDLY, "0.01")
+}
+
+record(lso, "$(P)ActiveLso") {
+    field(SIOL, "$(P)DelayedSimLso NPP")
+    field(SIMS, "NO_ALARM")
+    field(SDLY, "0.01")
+}
+
+record(ai, "$(P)DelayedSimAo") {
+    field(DESC, "Simulation target of ActiveAo")
+}
+
+record(longin, "$(P)DelayedSimLongout") {
+    field(DESC, "Simulation target of ActiveLongout")
+}
+
+record(int64in, "$(P)DelayedSimInt64out") {
+    field(DESC, "Simulation target of ActiveInt64out")
+}
+
+record(stringin, "$(P)DelayedSimStringout") {
+    field(DESC, "Simulation target of ActiveStringout")
+}
+
+record(lsi, "$(P)DelayedSimLso") {
+    field(DESC, "Simulation target of ActiveLso")
+    field(SIZV, "1024")
+}

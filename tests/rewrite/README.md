@@ -554,6 +554,7 @@ python3 tests/rewrite/test_records.py --case scan-proc --output work/r6-scan-pro
 python3 tests/rewrite/test_records.py --case alarm-flow --output work/r6-alarm-flow
 python3 tests/rewrite/test_records.py --case chain-flow --output work/r6-chain-flow
 bash tests/rewrite/test_records.bash --case queued-simm --output work/r6-queued-simm
+bash tests/rewrite/test_records.bash --case delayed-simm --output work/r6-delayed-simm
 python3 tests/rewrite/test_records.py --case boundaries --output work/r6-boundaries
 bash tests/rewrite/test_records.bash --case retirement-flow --output work/r6-retirement
 bash tests/rewrite/test_records.bash --case edges --output work/r6-edges
@@ -591,6 +592,7 @@ bash tests/rewrite/test_records.bash --case repeat-detach --output work/r6-repea
 | alarm-flow | records.db and record-output.db; real SETs establish agent values, then each of the six input types completes a valid GET before each of eight external response faults. Checks prior bytes/UDF/LEN/NORD, native-success history, no failed publication, Base FLNK, actual DBE_ALARM subscriptions, native error metadata, competing ai limit/UDF alarms and recovery. |
 | chain-flow | record-chain.db with the existing input/output records; all eleven source types drive actual FLNK observers and a native ai target on success, protocol failure, deadline and duplicate response. Independent IPv4/IPv6 fanout targets reverse response delays. |
 | queued-simm | record-active.db and record-queued-simm.db; five output types switch SIMM while their second SET is actually queued behind retirement, on normal and never-sent Deadline paths. Real GETs distinguish delivered and undelivered payloads; DBE_ALARM metadata observes the changed deadline message. |
+| delayed-simm | record-active.db and record-delayed-simm.db; five output types change SIMM from YES to NO while their delayed simulation (SDLY 0.01) waits behind an external callback that holds the actual Base queue; each delayed processing ends once with WRITE/INVALID, one FLNK, no native generation and no SET, and the following processing sends one SET through the 750 ms delayed UDP proxy that completes with NO_ALARM |
 | boundaries | record-boundaries.db; independent Binding/SIZV/NELM limits for octets, formatted OID/IPv4 and arrays; full previous-input preservation, text SET termination/LEN/capacity rejection and real Base oversized VAL$ handling with separate native GETs. |
 | retirement-flow | record-retirement.db; six input types retain two charged generations behind actual retirement, allow independent-address GET progress, complete normal/never-sent Deadline paths and recover through explicit retry; input DBE_ALARM message events. |
 | final-clauses | record-final.db; actual Pending/Queued/Running callback ownership across the original deadline, exact int64out drive clipping above 2^53 and positive/negative adjacent-halfway SET/GET in four ambient modes. |
@@ -1597,8 +1599,8 @@ stringout and lso on each of the normal and deadline paths. A real active VAL pu
 requests a second generation through Base RPRO. The driver changes SIMM only
 while that second generation has PACT set and the real Scheduler reports one
 queued request, one pending retirement and two charged generations. A missed
-window fails qualification. This tests admitted native SET ownership; it does
-not exercise the deferred delayed output-simulation mode change.
+window fails qualification. This tests admitted native SET ownership; the
+`delayed-simm` case covers the delayed output-simulation mode change.
 
 On the normal path, the outer UDP proxy delays each actual response by 750 ms.
 Before admission, `helpers/retired_hold.py` verifies the worker's actual parent
@@ -1658,6 +1660,32 @@ and no sanitizer or secret-sentinel diagnostic. `active-unforced`,
 `deadline-queue` and `alarm-flow` are separate shared-driver regressions.
 The output message-monitor coverage is a bounded T5 result; queued input
 message monitors and the rest of the record matrix remain separate requirements.
+
+
+## SIMM Changes During Delayed Output Simulation
+
+The `delayed-simm` case runs one IOC process with the five active outputs
+ao, longout, int64out, stringout and lso of `record-active.db`, which
+`record-delayed-simm.db` gives an SIOL target and SDLY 0.01. For each output,
+an external callback holds the actual Base callback queue, the record is
+processed with SIMM YES so that Base schedules the delayed reprocessing and
+sets PACT, SIMM is put to NO with `dbPutField`, and the callback is released.
+
+Base reprocesses the record with PACT set and calls the device write without
+reading SIMM again. The module has no SET of that record in progress, so it
+ends the processing with WRITE/INVALID. The case requires, for each output,
+that PACT is set before the SIMM put and before the release, that the delayed
+processing completes once with WRITE/INVALID and one FLNK, and that the native
+generation, the completion count and the SET requests of the delayed UDP proxy
+do not change. One ordinary processing with SIMM NO follows; it must send
+exactly one SET, add one generation, one completion and one FLNK, and complete
+with NO_ALARM. The proxy delays every response by 750 ms; its trace must hold
+five SET requests and five responses with matching request IDs.
+
+```bash
+make -C tests/rewrite -j4
+bash tests/rewrite/test_records.bash --case delayed-simm --output work/delayed-simm
+```
 
 
 ## Text And Structured Data Boundaries
