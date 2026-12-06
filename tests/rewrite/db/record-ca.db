@@ -94,6 +94,20 @@ record(lso, "$(P)ActiveLso") {
     field(FLNK, "$(P)ActiveCompleted")
 }
 
+record(lso, "$(P)MaximumOut") {
+    field(DESC, "Delayed maximum long SET with CA put")
+    field(DTYP, "snmp3")
+    field(SIZV, "32767")
+    field(OUT, "@binding=MaximumWrite deadline_ms=5000")
+}
+
+record(lsi, "$(P)MaximumIn") {
+    field(DESC, "Native maximum long string CA readback")
+    field(DTYP, "snmp3")
+    field(SIZV, "32767")
+    field(INP, "@binding=MaximumRead deadline_ms=5000")
+}
+
 record(calc, "$(P)ActiveCompleted") {
     field(DESC, "Base active CA output FLNK count")
     field(CALC, "VAL+1")

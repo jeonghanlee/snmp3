@@ -981,6 +981,16 @@ pending request completes. It observes two SETs on the wire, the agent storing
 the first and then the latest value, the record idle without alarm, and the
 put-callback completing only after the second SET.
 
+The maximum-capacity step uses an lso and an lsi of SIZV 32767 on fixture
+OCTET STRING index 27, with bindings of capacity 32766, `maxMessageSize` 65507
+on both profiles and `EPICS_CA_MAX_ARRAY_BYTES` 65536 for the IOC and every
+client. It writes 300 data bytes, then 4000 and 32766 data bytes while the
+first SET response is held by the proxy, and observes two SETs, the agent
+storing the 300-byte and then the 32766-byte value, no SET of the 4000-byte
+value, and the lso idle without alarm. caput rejects a 32767-byte VAL$ write
+before put, the 32766-byte value remains, and a native GET of the lsi reads
+it back with LEN 32767.
+
 Actual decimal CA STRING access preserves 2^53+1 and INT64_MAX through
 int64out SET/int64in GET; UINT64 waveform reads UINT64_MAX exactly. lso/lsi
 VAL$ CHAR arrays qualify 0/39/40/200/255 data bytes and LEN, while ordinary

@@ -3,7 +3,8 @@
 # The cell starts a fixture agent, a fault proxy that delays every answer by one second, a private caRepeater and the production
 # IOC with its shell on a FIFO. Then it runs caget and caput clients, one process for each operation, through the records of
 # tests/rewrite/db/record-ca.db: the numeric and text values, the input that runs at start, the active outputs that receive a second
-# write while their first request is in flight, and the signed minimum. It reads the worker of the IOC and ends the IOC with exit.
+# write while their first request is in flight, the maximum-capacity long string with EPICS_CA_MAX_ARRAY_BYTES 65536 for the IOC
+# and every client, and the signed minimum. It reads the worker of the IOC and ends the IOC with exit.
 # Every client keeps its output and exit status in OUTPUT/ca-NNN-TOOL.* for record_ca.pl, which writes the configuration, counts
 # events while the cell waits, reads the worker and judges.
 # usage: test_record_ca.bash --output NEW_DIRECTORY [--products DIRECTORY] [--sanitizers]
@@ -23,6 +24,8 @@ readonly AGENT_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=15
 readonly DELAY_MS=1000
+readonly MAXIMUM_INDEX=27
+readonly MAXIMUM_BYTES=32766
 
 OUTPUT=""
 PRODUCTS="${ROOT}/bin/${ARCH}"
@@ -376,6 +379,43 @@ function active_step {
     value Ca_ActiveCompleted
 }
 
+# The maximum-capacity lso: a first write of 300 data bytes, then writes of 4000 and 32766 data bytes while the first SET response
+# is held by the proxy, a write of 32767 data bytes that caput rejects, and a native GET of the lsi. The counts of the step are kept
+# in CASE_DIR/maximum.tsv.
+function maximum_step {
+    local name=Ca_MaximumOut field='Ca_MaximumOut.VAL$' applied=0 sets deliveries stored_before early
+    sets="$(proxy_count fault_request 163)"
+    deliveries="$(proxy_count fault_delayed_delivery)"
+    stored_before="$(agent_count "${MAXIMUM_INDEX}")"
+    repeat A 300
+    ca_run caput 0 -t -S "${field}" "${REPEATED}"
+    if wait_for "${PROCESS_SECONDS}" proxy_atleast fault_response 162 $((sets + 1)); then
+        applied=1
+    fi
+    repeat B 4000
+    ca_run caput 0 -t -S "${field}" "${REPEATED}"
+    repeat C "${MAXIMUM_BYTES}"
+    ca_run caput 0 -t -S "${field}" "${REPEATED}"
+    early="$(proxy_count fault_delayed_delivery)"
+    value "${name}.PACT"
+    settle "${name}" "${sets}" "${deliveries}"
+    printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n" "${sets}" "${deliveries}" "${stored_before}" "${applied}" "${early}" \
+        "${SETTLE_DELIVERED}" "${SETTLE_SECOND}" "$(proxy_count fault_request 163)" "$(proxy_count fault_delayed_delivery)" \
+        "$(agent_count "${MAXIMUM_INDEX}")" > "${CASE_DIR}/maximum.tsv"
+    value "${name}.STAT"
+    value "${name}.SEVR"
+    value "${name}.PACT"
+    value "${name}.LEN"
+    value "${field}" long
+    repeat D $((MAXIMUM_BYTES + 1))
+    ca_run caput 1 -t -S "${field}" "${REPEATED}"
+    value "${name}.LEN"
+    value "${field}" long
+    process_record Ca_MaximumIn
+    value Ca_MaximumIn.LEN
+    value 'Ca_MaximumIn.VAL$' long
+}
+
 # The Channel Access operations of the cell, in the order of the former harness, then the worker and the exit of the IOC. It runs
 # in a subshell: a client with an unexpected status ends it with status 1.
 function operations {
@@ -435,6 +475,7 @@ function operations {
     started="${REPEATED}"
     repeat U 230
     active_step Lso 6 put-callback "${started}" "${REPEATED}"
+    maximum_step
     ca_run caput 0 -c -t Ca_SignedOut -2147483648
     process_record Ca_IntegerIn
     process_record Ca_SignedWideIn
@@ -472,7 +513,7 @@ function run_cell {
         while [[ "${server}" == "${repeater}" ]]; do
             repeater="$(perl "${JUDGE}" port)" || die "no free UDP port"
         done
-        ENV_RUN+=("EPICS_CA_SERVER_PORT=${server}" "EPICS_CA_REPEATER_PORT=${repeater}" EPICS_CA_AUTO_ADDR_LIST=NO
+        ENV_RUN+=(EPICS_CA_MAX_ARRAY_BYTES=65536 "EPICS_CA_SERVER_PORT=${server}" "EPICS_CA_REPEATER_PORT=${repeater}" EPICS_CA_AUTO_ADDR_LIST=NO
             "EPICS_CA_ADDR_LIST=127.0.0.1:${server}" EPICS_CAS_INTF_ADDR_LIST=127.0.0.1 EPICS_CAS_BEACON_AUTO_ADDR_LIST=NO
             "EPICS_CAS_BEACON_ADDR_LIST=127.0.0.1:${repeater}")
         printf '{"server": %s, "repeater": %s}\n' "${server}" "${repeater}" > "${CASE_DIR}/ports.json"

@@ -30,6 +30,11 @@ use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my $DELAY_MS = 1000;
+# The maximum-capacity long string: fixture object, data bytes of the binding and of the lso/lsi (SIZV 32767 less the NUL), and
+# the SNMP message size of both profiles that carries a SET and its response of that size.
+my $MAXIMUM_INDEX = 27;
+my $MAXIMUM_BYTES = 32766;
+my $MAXIMUM_MESSAGE = 65507;
 
 sub read_file {
     my ($path) = @_;
@@ -133,8 +138,11 @@ sub config {
                  ['TextRead', 6, 'get', 'octets', 1024, 'Local'], ['TextWrite', 6, 'set', 'octets', 1024, 'Local'],
                  ['IntegerRead', 1, 'get', 'integer', 1, 'Local'], ['IntegerWrite', 1, 'set', 'integer', 1, 'Local'],
                  ['ActiveFloatWrite', 9, 'set', 'opaqueFloat', 1, 'Delayed'], ['ActiveIntegerWrite', 1, 'set', 'integer', 1, 'Delayed'],
-                 ['ActiveCounter64Write', 5, 'set', 'counter64', 1, 'Delayed'], ['ActiveOctetsWrite', 6, 'set', 'octets', 1024, 'Delayed']);
-    my $profile = { id => 'Local', version => '2c', communityFile => "$dir/agent-ipv4-1-community", timeoutMs => 100, retries => 0 };
+                 ['ActiveCounter64Write', 5, 'set', 'counter64', 1, 'Delayed'], ['ActiveOctetsWrite', 6, 'set', 'octets', 1024, 'Delayed'],
+                 ['MaximumRead', $MAXIMUM_INDEX, 'get', 'octets', $MAXIMUM_BYTES, 'Local'],
+                 ['MaximumWrite', $MAXIMUM_INDEX, 'set', 'octets', $MAXIMUM_BYTES, 'Delayed']);
+    my $profile = { id => 'Local', version => '2c', communityFile => "$dir/agent-ipv4-1-community", timeoutMs => 100, retries => 0,
+                    maxMessageSize => $MAXIMUM_MESSAGE };
     my $delayed = { %$profile, id => 'Delayed', timeoutMs => 3 * $DELAY_MS };
     write_file("$dir/records.json", JSON::PP->new->canonical->pretty->encode({ schema => 1, profiles => [$profile, $delayed],
         endpoints => [{ id => 'Local', address => '127.0.0.1', port => $agent_port + 0, profile => 'Local' },
@@ -437,6 +445,52 @@ sub judge {
                 }
             }
         }
+        # The maximum-capacity lso: the first write, two writes while its SET response is held, the idle outcome, the write that
+        # caput rejects, and the native GET of the lsi.
+        my $maximum = 'C' x $MAXIMUM_BYTES;
+        my @counts = split /\t/, (-f "$dir/maximum.tsv" ? read_file("$dir/maximum.tsv") : '');
+        chomp $counts[-1] if @counts;
+        die "no step Ca_MaximumOut\n" unless @counts == 10;
+        my ($sets, $deliveries, $stored_before, $applied, $early, $delivered, $second, $end_requests, $end_deliveries, $end_agent) = @counts;
+        $client->('caput', 0) for 1 .. 3;
+        my $active_pact = $value->('Ca_MaximumOut.PACT');
+        my $pact;
+        do { $pact = $value->('Ca_MaximumOut.PACT') } while ($pact ne '0');
+        $value->('Ca_MaximumOut.PACT');
+        my %outcome;
+        $outcome{$_} = $value->("Ca_MaximumOut.$_") for qw(STAT SEVR PACT LEN);
+        $outcome{VAL} = $value->('Ca_MaximumOut.VAL$', 1);
+        $expected += 2;
+        my @all_requests = proxy_events($proxy, 'fault_request', 163);
+        my @requests = $end_requests > $sets ? @all_requests[$sets .. $end_requests - 1] : ();
+        my @deliveries_all = $end_deliveries > 0 ? (proxy_events($proxy, 'fault_delayed_delivery'))[0 .. $end_deliveries - 1] : ();
+        my $first_delivery = 0;
+        for my $delivery (@deliveries_all) {
+            next unless @requests && $delivery->{monotonic_ns} > $requests[0]{monotonic_ns};
+            $first_delivery = $delivery->{monotonic_ns} if !$first_delivery || $delivery->{monotonic_ns} < $first_delivery;
+        }
+        my @agent_all = $end_agent > 0 ? (agent_values($agent, $MAXIMUM_INDEX))[0 .. $end_agent - 1] : ();
+        my @values = $end_agent > $stored_before ? map({ stored($_, 1) } @agent_all[$stored_before .. $end_agent - 1]) : ();
+        my $second_after = $second && @requests >= 2 && $requests[1]{monotonic_ns} > $first_delivery ? 1 : 0;
+        push @checks, ['Ca_MaximumOut:writes-while-active', $applied && $early == $deliveries && $active_pact eq '1'];
+        push @checks, ['Ca_MaximumOut:two-SETs-second-after-first-delivery', $second_after && @requests == 2];
+        push @checks, ['Ca_MaximumOut:agent-stored-first-then-maximum', @values == 2 && $values[0] eq expected_stored('Lso', 'A' x 300) &&
+                       $values[1] eq expected_stored('Lso', $maximum)];
+        push @checks, ['Ca_MaximumOut:no-SET-of-intermediate-value', !grep { $_ eq expected_stored('Lso', 'B' x 4000) } @values];
+        push @checks, ['Ca_MaximumOut:idle-without-alarm', $outcome{SEVR} eq 'NO_ALARM' && $outcome{PACT} eq '0' &&
+                       $outcome{LEN} eq $MAXIMUM_BYTES + 1 && $outcome{VAL} eq $maximum];
+        my $rejected = $ord + 1;
+        $client->('caput', 1);
+        my $refusal = read_file(sprintf('%s/ca-%03d-caput.stderr', $dir, $rejected));
+        my @kept = ($value->('Ca_MaximumOut.LEN'), $value->('Ca_MaximumOut.VAL$', 1));
+        push @checks, ['Ca_MaximumOut:CA-client-capacity-rejection', has($refusal, 'Invalid element count requested') &&
+                       $kept[0] eq $MAXIMUM_BYTES + 1 && $kept[1] eq $maximum];
+        $process->('Ca_MaximumIn');
+        my @read = ($value->('Ca_MaximumIn.LEN'), $value->('Ca_MaximumIn.VAL$', 1));
+        push @checks, ['Ca_MaximumIn:maximum-native-GET', $read[0] eq $MAXIMUM_BYTES + 1 && $read[1] eq $maximum];
+        push @observations, { event => 'ca_maximum_long_string', set_requests => scalar(@requests), agent_stored => \@values,
+            outcome => { map { $_ => $outcome{$_} } qw(STAT SEVR PACT LEN) }, value_bytes => length($outcome{VAL}),
+            rejected_data_bytes => $MAXIMUM_BYTES + 1, readback_bytes => length($read[1]) };
         $client->('caput', 0);
         $process->('Ca_IntegerIn');
         $process->('Ca_SignedWideIn');
@@ -506,7 +560,7 @@ sub judge {
     my %result = (passed => $passed ? JSON::PP::true : JSON::PP::false, aborted => ($aborted || !$replay) ? JSON::PP::true : JSON::PP::false,
         checks => [map { { name => $_->[0], passed => $_->[1] ? JSON::PP::true : JSON::PP::false } } @checks],
         inputs => digests(@inputs), loaded_libraries => digests(@libraries),
-        scope => 'Actual production IOC/CA/record/native path; selected numeric/text/PINI/active-output/signed-minimum/non-isolated shutdown subset');
+        scope => 'Actual production IOC/CA/record/native path; selected numeric/text/PINI/active-output/maximum-long-string/signed-minimum/non-isolated shutdown subset');
     write_file("$dir/results.json", JSON::PP->new->canonical->pretty->encode(\%result));
     printf "FAIL %s\n", $_->[0] for grep { !$_->[1] } @checks;
     printf "%s: %s/results.json\n", $passed ? 'PASS' : 'FAIL', $dir;

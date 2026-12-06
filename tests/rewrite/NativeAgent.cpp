@@ -22,7 +22,7 @@ constexpr size_t ConfigLimit = 65536;
 constexpr unsigned FirstPort = 1024;
 constexpr unsigned LastPort = 65535;
 constexpr size_t ContextCount = 3;
-constexpr size_t ScalarCount = 26;
+constexpr size_t ScalarCount = 27;
 // One column of integer instances, 1.3.6.1.4.1.53864.5.<row>, for the tests of table reads. The value of a row is
 // 1000 plus its number; SNMP3_FIXTURE_COLUMN_GAP names one row that the agent leaves out.
 // SNMP3_FIXTURE_MAX_MESSAGE_SIZE gives snmpEngineMaxMessageSize.0 (SNMP-FRAMEWORK-MIB) that value; without it the agent
@@ -150,7 +150,7 @@ Var value(unsigned index, unsigned context)
     case 3: type = ASN_GAUGE; data = &unsignedValue; length = sizeof(unsignedValue); break;
     case 4: type = ASN_TIMETICKS; data = &unsignedValue; length = sizeof(unsignedValue); break;
     case 5: case 19: case 20: type = ASN_COUNTER64; data = &wide; length = sizeof(wide); break;
-    case 6: type = ASN_OCTET_STR; data = bytes; length = sizeof(bytes); break;
+    case 6: case 27: type = ASN_OCTET_STR; data = bytes; length = sizeof(bytes); break;
     case 7: type = ASN_OBJECT_ID; data = arcs; length = sizeof(arcs); break;
     case 8: type = ASN_IPADDRESS; data = ip; length = sizeof(ip); break;
     case 9: case 21: case 22: case 23:
