@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.0.13 — Build With Net-SNMP 5.8
+
+### Product
+
+- The module builds and installs from one source with Net-SNMP 5.8, the version of Rocky Linux 8.10, and with Net-SNMP 5.9. Net-SNMP before 5.9 declares `add_mibfile` with a third argument; `snmp3App/native/Makefile` reads `net-snmp-config --version` and defines `SNMP3_ADD_MIBFILE_STREAM` for `NativeProbe.cpp` below 5.9, and the program then passes no stream in that argument.
+- A MIB file named by `snmp3Mib` is read the same way with both versions: its module is registered under its name and read when a name asks for it, a module it imports from a later place is found, and of two places that hold one module the one the IOC names first is used.
+
+### Compatibility
+
+- A configuration, a database, a record link and the lines of the report work as in `0.0.12`. With Net-SNMP 5.9 the program is built from the same call as before.
+
+### Known limits
+
+- Observed on 2026-12-07 on a Rocky Linux 8.10 test host (gcc 8.5.0, `net-snmp-devel` 5.8-33.el8_10, EPICS Base 7.0.10): the module built and installed with no error or warning, and the case `probe` of the MIB tools cell passed. The other cells, the sanitizer stages and the cell `tsan` were not run on that host, and the installation by the documented procedure on a clean Rocky Linux 8.10 host was not run.
+- The declaration of `add_mibfile` was read in Net-SNMP 5.8, 5.9.1 and 5.9.4; 5.9.0 was not checked, and the build takes it as 5.9.
+
 ## 0.0.12 — Message Of A Refused Admission
 
 ### Product
