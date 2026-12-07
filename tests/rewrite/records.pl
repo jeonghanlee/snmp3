@@ -66,7 +66,8 @@ my $NATIVE_TIMEOUT_MS = 10000;
 # The case rebuild-maximum: the fixture object of the maximum-capacity long string and its data bytes.
 my $MAXIMUM_INDEX = 27;
 my $MAXIMUM_BYTES = 32766;
-# The case rebuild-drained: the delay from the observed stop request to the release of the Base callback queue (microseconds).
+# The case rebuild-drained: the delay from the observed exit of the runtime thread, after which the record drain starts, to the
+# release of the Base callback queue (microseconds).
 my $DRAINED_RELEASE_US = 1000000;
 # The bound of the stop and the budget of the record drain that the cases stop-downstream and stop-enqueue-failed judge against (ms).
 my $STOP_BOUND_MS = 2000;
@@ -913,8 +914,9 @@ sub case_checks {
         push @$checks, ['drained-completion-held-in-Base-at-stop', is_true($drain->{stopping_observed}) &&
             is_true($drain->{waiting_at_release}) && ($drain->{held_active} // -1) == 1 && ($drain->{held_queued} // -1) == 1 &&
             ($drain->{held_entered} // -1) == 0 && is_false($drain->{held_drain_failed}) ? 1 : 0];
-        push @$checks, ['drained-release-within-drain-attempt', ($drain->{release_after_stop_us} // 0) >= $DRAINED_RELEASE_US &&
-            ($drain->{release_after_stop_us} // 10**9) < $DRAIN_BUDGET_MS * 1000 &&
+        push @$checks, ['drained-release-within-drain-attempt', is_true($drain->{exit_observed}) &&
+            ($drain->{release_after_exit_us} // 0) >= $DRAINED_RELEASE_US &&
+            ($drain->{release_after_exit_us} // 10**9) < $DRAIN_BUDGET_MS * 1000 &&
             ($drain->{finish_after_release_us} // 10**9) < $DRAIN_BUDGET_MS * 1000 - $DRAINED_RELEASE_US ? 1 : 0];
         push @$checks, ['drained-completion-finalized-once-and-stopped', ($drain->{completions_delta} // -1) == 1 &&
             is_false($drain->{drain_failed}) && ($drain->{contexts} // -1) == 0 && ($drain->{state} // -1) == $STOPPED ? 1 : 0];

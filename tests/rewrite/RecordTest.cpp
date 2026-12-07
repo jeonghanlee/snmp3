@@ -827,10 +827,13 @@ void queuedShutdown()
           "abandoned callback drain permitted successful restart");
     std::printf("{\"event\":\"queued_shutdown\",\"storage_retained_until_cleanup\":true,\"abandoned_finalized_once\":true,\"restart_rejected\":true}\n");
 }
-// Delay from the observed stop request to the release of the Base callback queue, inside the 2 s record drain budget.
+// Delay from the observed exit of the runtime thread, after which the record drain starts, to the release of the Base
+// callback queue, inside the 2 s record drain budget; and the bound of the wait for that exit (the stop bound is 2 s).
 const uint64_t DrainedReleaseUs=1000000;
-// Shutdown while one record completion waits in the Base callback queue behind a blocker that is released within the
-// drain attempt: the completion is finalized once during the drain, the drain succeeds and the runtime stops cleanly.
+const uint64_t DrainedExitBoundUs=5000000;
+// Shutdown while one record completion waits in the Base callback queue behind a blocker: the runtime thread ends at
+// its stop bound, the record drain starts after its join, and the blocker is released within the drain attempt; the
+// completion is finalized once during the drain, the drain succeeds and the runtime stops cleanly.
 void drainedShutdown()
 {
     std::vector<SupervisionEvent> events;
@@ -847,27 +850,32 @@ void drainedShutdown()
     firstActivationWorker=worker;
     std::atomic<bool> finished{false};
     std::atomic<uint64_t> finishedAt{0};
+    const auto exited0=Runtime::instance().snapshot().exited;
     const auto startAt=monotonicUs();
     std::thread shutdown([&]{testIocShutdownOk(); finishedAt=monotonicUs(); finished=true;});
     const bool stopping=until([]{return Runtime::instance().snapshot().state==State::Stopping;},3000000);
     const auto stopAt=monotonicUs();
-    while(monotonicUs()<ipc::add(stopAt,DrainedReleaseUs) && !finished)epicsThreadSleep(0.001);
+    const bool exited=until([&]{return Runtime::instance().snapshot().exited!=exited0 || finished;},DrainedExitBoundUs) &&
+                      Runtime::instance().snapshot().exited!=exited0;
+    const auto exitAt=monotonicUs();
+    while(monotonicUs()<ipc::add(exitAt,DrainedReleaseUs) && !finished)epicsThreadSleep(0.001);
     const auto held=Requests::instance().snapshot();
     const bool waiting=!finished;
     const auto releaseAt=monotonicUs();
     blocker.release.trigger(); shutdown.join();
     const auto after=Requests::instance().snapshot();
     const auto runtime=Runtime::instance().snapshot();
-    std::printf("{\"event\":\"drained_shutdown\",\"stopping_observed\":%s,\"waiting_at_release\":%s,\"held_active\":%llu,\"held_queued\":%llu,"
-                "\"held_entered\":%llu,\"held_drain_failed\":%s,\"held_entry_open\":%s,\"release_after_stop_us\":%llu,"
-                "\"finish_after_release_us\":%llu,\"stop_after_start_us\":%llu,\"completions_delta\":%llu,\"contexts\":%llu,"
-                "\"drain_failed\":%s,\"state\":%d}\n",
-                stopping?"true":"false",waiting?"true":"false",(unsigned long long)held.active,(unsigned long long)held.queued,
-                (unsigned long long)held.entered,held.drainFailed?"true":"false",held.entryOpen?"true":"false",
+    std::printf("{\"event\":\"drained_shutdown\",\"stopping_observed\":%s,\"exit_observed\":%s,\"waiting_at_release\":%s,\"held_active\":%llu,"
+                "\"held_queued\":%llu,\"held_entered\":%llu,\"held_drain_failed\":%s,\"held_entry_open\":%s,\"exit_after_stop_us\":%llu,"
+                "\"release_after_exit_us\":%llu,\"release_after_stop_us\":%llu,\"finish_after_release_us\":%llu,\"stop_after_start_us\":%llu,"
+                "\"completions_delta\":%llu,\"contexts\":%llu,\"drain_failed\":%s,\"state\":%d}\n",
+                stopping?"true":"false",exited?"true":"false",waiting?"true":"false",(unsigned long long)held.active,
+                (unsigned long long)held.queued,(unsigned long long)held.entered,held.drainFailed?"true":"false",
+                held.entryOpen?"true":"false",(unsigned long long)(exitAt-stopAt),(unsigned long long)(releaseAt-exitAt),
                 (unsigned long long)(releaseAt-stopAt),(unsigned long long)(finishedAt-releaseAt),(unsigned long long)(stopAt-startAt),
                 (unsigned long long)(after.completions-before),(unsigned long long)after.contexts,
                 after.drainFailed?"true":"false",int(runtime.state));
-    check(stopping && waiting,"drained shutdown finished before the release");
+    check(stopping && exited && waiting,"drained shutdown did not reach the record drain before the release");
     check(after.completions==before+1 && !after.drainFailed,"drained completion was not finalized once within the drain");
 }
 void blockedShutdown()
