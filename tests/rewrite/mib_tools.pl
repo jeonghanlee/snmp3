@@ -50,6 +50,15 @@
 #   describe-fixture, describe-powernet, describe-tripplite, resolve-equal  probe-*.json
 #                                                       what each MIB file states; --resolve of the changed
 #                                                       probe equal to that of the probe of the unchanged tree
+#   file-place             probe-file-*.json            --resolve with the fixture MIB and PowerNet-MIB each given
+#                                                       as one file equals --resolve with its directory
+#   file-imports           probe-file-imports.json      TRIPPLITE-PRODUCTS.MIB given as a file before a directory
+#                                                       that holds only TRIPPLITE.MIB equals --resolve with the
+#                                                       directory of both; a module imported from a later place
+#   file-order             probe-order-*.json           of two places that hold the fixture module, the one given
+#                                                       last is used, whether the file or the directory comes last
+#                                                       (docs/snmp-rewrite-config.md, Objects by MIB name; the
+#                                                       places go to the probe from the farthest to the nearest)
 #
 # Language level: Perl 5.26 (postfix dereference is the newest construct used).
 use strict;
@@ -69,6 +78,8 @@ my @FAULTS = (['name', 'F_Name'], ['module', 'F_Module'], ['object', 'F_Object']
               ['type', 'F_Type'], ['read-only', 'F_ReadOnly'], ['not-readable', 'F_Hidden']);
 my @IOCS = qw(agree draft-fixture draft-powernet draft-tripplite draft-system draft-tools);
 my $TOOLS_MODULE = 'SNMP3-TOOLS-MIB';
+my $OBJECTS_ARC = 'fixtureObjects OBJECT IDENTIFIER ::= { fixture 4 }';
+my $NEAR_ARC = 'fixtureObjects OBJECT IDENTIFIER ::= { fixture 9 }';
 
 sub write_file {
     my ($path, $text) = @_;
@@ -274,12 +285,35 @@ sub command_run_probe {
         powernet => [$place->{powernet}, map { "PowerNet-MIB::$_" } qw(rPDU2OutletSwitchedStatusState rPDU2OutletSwitchedControlCommand)],
         tripplite => [$place->{tripplite}, map { "TRIPPLITE-PRODUCTS::$_" } qw(tlpUpsDevicePowerOnDelay tlpUpsDeviceTemperatureC)]);
     my %instances = (fixture => ['0', '0'], powernet => ['1', '1'], tripplite => ['1', '1']);
+    my %indexed;
     for my $name (qw(fixture powernet tripplite)) {
         my ($mib, @objects) = $names{$name}->@*;
         run_tool("$dir/probe-describe-$name", "$products/snmp3NativeProbe", '--describe', '-', $mib, @objects);
         my @indexed = map { "$objects[$_].$instances{$name}[$_]" } 0 .. $#objects;
+        $indexed{$name} = \@indexed;
         run_tool("$dir/probe-resolve-$name", "$products/snmp3NativeProbe", '--resolve', '-', $mib, @indexed);
         run_tool("$dir/probe-baseline-$name", "$baseline/snmp3NativeProbe", '--resolve', '-', $mib, @indexed);
+    }
+    # Places that name one MIB file: the file alone; the file of TRIPPLITE-PRODUCTS before a directory that holds
+    # only the module it imports; the fixture file before and after a directory with a copy of its module whose
+    # objects lie under another arc. The places go to the probe from the farthest to the nearest.
+    my $fixture = "$place->{fixture}/$MODULE";
+    my $text = read_file($fixture);
+    my $count = () = $text =~ /\Q$OBJECTS_ARC\E/g;
+    $count == 1 or die "the fixture MIB holds the arc of its objects $count times\n";
+    (my $copy = $text) =~ s/\Q$OBJECTS_ARC\E/$NEAR_ARC/;
+    mkdir "$dir/near" or die "cannot create $dir/near: $!\n";
+    write_file("$dir/near/$MODULE", $copy);
+    mkdir "$dir/imported" or die "cannot create $dir/imported: $!\n";
+    write_file("$dir/imported/TRIPPLITE.MIB", read_file("$place->{tripplite}/TRIPPLITE.MIB"));
+    my %files = ('file-fixture' => [$fixture, $indexed{fixture}->@*],
+                 'file-powernet' => ["$place->{powernet}/PowerNet-MIB", $indexed{powernet}->@*],
+                 'file-imports' => ["$place->{tripplite}/TRIPPLITE-PRODUCTS.MIB:$dir/imported", $indexed{tripplite}->@*],
+                 'order-file-near' => ["$fixture:$dir/near", "$MODULE\::fixtureInteger.0"],
+                 'order-near-file' => ["$dir/near:$fixture", "$MODULE\::fixtureInteger.0"]);
+    for my $name (sort keys %files) {
+        my ($places, @texts) = $files{$name}->@*;
+        run_tool("$dir/probe-$name", "$products/snmp3NativeProbe", '--resolve', '-', $places, @texts);
     }
     return 0;
 }
@@ -598,7 +632,38 @@ sub judge_probe {
     my @same = map { read_file("$dir/probe-resolve-$_.stdout") eq read_file("$dir/probe-baseline-$_.stdout")
                      && read_file("$dir/probe-resolve-$_.stdout") ne '' ? "$_ equal" : "$_ different" } qw(fixture powernet tripplite);
     check('resolve-equal', join(' ', @same), 'fixture equal powernet equal tripplite equal');
+    my $equal = sub {
+        my ($file, $directory) = @_;
+        my $given = resolved_names("$dir/probe-$file.stdout");
+        return defined $given && $given eq (resolved_names("$dir/probe-resolve-$directory.stdout") // '') ? 'equal' : 'different';
+    };
+    check('file-place', join(' ', map { "$_ " . $equal->("file-$_", $_) } qw(fixture powernet)),
+          'fixture equal powernet equal');
+    check('file-imports', 'tripplite ' . $equal->('file-imports', 'tripplite'), 'tripplite equal');
+    check('file-order', join(' | ', map { "$_->[0]: " . arc_owner("$dir/probe-$_->[1].stdout") }
+                                    ['file then near', 'order-file-near'], ['near then file', 'order-near-file']),
+          'file then near: near | near then file: file');
     return;
+}
+
+# The names part of the output of --resolve, as canonical text, or undef when the output is no such document.
+sub resolved_names {
+    my ($path) = @_;
+    my $json = eval { decode_json(read_file($path)) };
+    return defined $json && ref $json eq 'HASH' && ref $json->{names} eq 'ARRAY' ? encode($json->{names}) : undef;
+}
+
+# Which copy of the fixture module gave the identifier of fixtureInteger.0: the arc of its objects is 4 in the
+# file and 9 in the copy.
+sub arc_owner {
+    my ($path) = @_;
+    my $json = eval { decode_json(read_file($path)) };
+    return 'no output' if !defined $json || ref $json ne 'HASH' || ref $json->{names} ne 'ARRAY';
+    my $entry = $json->{names}[0];
+    return 'name absent' if ref $entry ne 'HASH';
+    return "error $entry->{error}" if exists $entry->{error};
+    my $oid = $entry->{oid} // '';
+    return $oid eq '1.3.6.1.4.1.53864.4.1.0' ? 'file' : $oid eq '1.3.6.1.4.1.53864.9.1.0' ? 'near' : "oid $oid";
 }
 
 # Judges the named cases from their retained files and writes results.json. A case whose directory is missing or

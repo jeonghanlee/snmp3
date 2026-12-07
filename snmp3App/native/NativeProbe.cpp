@@ -119,8 +119,14 @@ void loadMibs(int count, char** names, const char* system, const char* places, b
         if (!place.empty() && !stat(place.c_str(), &status)) {
             if (S_ISDIR(status.st_mode)) add_mibdir(place.c_str());
             else {
+                // The file is registered under its module and read when a name asks for it, as a directory is.
                 const size_t slash = place.rfind('/');
-                add_mibfile(place.c_str(), place.c_str() + (slash == std::string::npos ? 0 : slash + 1));
+                const char* name = place.c_str() + (slash == std::string::npos ? 0 : slash + 1);
+#ifdef SNMP3_ADD_MIBFILE_STREAM
+                add_mibfile(place.c_str(), name, nullptr);
+#else
+                add_mibfile(place.c_str(), name);
+#endif
             }
         }
         begin = end + 1;

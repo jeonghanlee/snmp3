@@ -20,6 +20,8 @@ snmp3Native_SYS_LIBS += $(patsubst -l%,%,$(filter -l%,$(NATIVE_LIBS)))
 PROD_HOST += snmp3NativeProbe
 snmp3NativeProbe_SRCS += NativeProbe.cpp
 NativeProbe_CPPFLAGS += $(NATIVE_CFLAGS)
+# Net-SNMP before 5.9 declares add_mibfile with a third argument, the stream of an index file.
+NativeProbe_CPPFLAGS += $(shell $(NET_SNMP_CONFIG) --version | awk -F. '$$1 < 5 || ($$1 == 5 && $$2 + 0 < 9) { print "-DSNMP3_ADD_MIBFILE_STREAM" }')
 snmp3NativeProbe_LDFLAGS += $(filter-out -l%,$(NATIVE_LIBS))
 snmp3NativeProbe_SYS_LIBS += $(patsubst -l%,%,$(filter -l%,$(NATIVE_LIBS)))
 snmp3NativeProbe_LIBS += snmp3Native Com
