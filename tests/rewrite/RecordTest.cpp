@@ -912,7 +912,7 @@ struct AlarmMonitor {
     dbEventCtx events=nullptr;
     dbChannel* channel=nullptr;
     dbEventSubscription subscription=nullptr;
-    std::atomic<unsigned> count{0},alarm{0},emptyComm{0},neverSent{0};
+    std::atomic<unsigned> count{0},alarm{0},emptyComm{0},neverSent{0},noReply{0};
     static void changed(void* raw,dbChannel*,int,db_field_log* value)
     {
         auto& self=*static_cast<AlarmMonitor*>(raw);
@@ -921,6 +921,7 @@ struct AlarmMonitor {
             if(value->stat==COMM_ALARM && value->sevr==INVALID_ALARM) {
                 if(!value->amsg[0])++self.emptyComm;
                 if(std::strcmp(value->amsg,"deadline before send")==0)++self.neverSent;
+                if(std::strcmp(value->amsg,"no reply")==0)++self.noReply;
             }
             ++self.count;
         }
@@ -2073,11 +2074,11 @@ void queuedSimmTrial()
     } else checkOutput(fixture,deadline?1:2,false,true);
     check(context->identity.generation==2 && Requests::instance().snapshot().completions==before+3,
           "queued SIMM return to normal replayed SET");
-    std::printf("{\"event\":\"queued_simm\",\"record\":\"%s\",\"mode\":\"%s\",\"paused_at\":%llu,\"switched_at\":%llu,\"retired_at\":%llu,\"queued\":%llu,\"retirement_pending\":%llu,\"count\":%llu,\"bytes\":%llu,\"terminal\":%u,\"sent\":%s,\"source_packets\":%u,\"source_generations\":2,\"source_completions\":2,\"flnk\":2,\"empty_comm_events\":%u,\"never_sent_events\":%u,\"readback\":\"%s\",\"timeline\":%s}\n",
+    std::printf("{\"event\":\"queued_simm\",\"record\":\"%s\",\"mode\":\"%s\",\"paused_at\":%llu,\"switched_at\":%llu,\"retired_at\":%llu,\"queued\":%llu,\"retirement_pending\":%llu,\"count\":%llu,\"bytes\":%llu,\"terminal\":%u,\"sent\":%s,\"source_packets\":%u,\"source_generations\":2,\"source_completions\":2,\"flnk\":2,\"empty_comm_events\":%u,\"never_sent_events\":%u,\"no_reply_events\":%u,\"readback\":\"%s\",\"timeline\":%s}\n",
                 name.c_str(),mode,(unsigned long long)pausedAt,(unsigned long long)switchedAt,(unsigned long long)retiredAt,
                 (unsigned long long)held.queued,(unsigned long long)held.retirementPending,
                 (unsigned long long)held.count,(unsigned long long)held.bytes,terminal,sent?"true":"false",sourcePackets,
-                monitor.emptyComm.load(),monitor.neverSent.load(),readbackText(context->definition.kind,readback).c_str(),timeline(events).c_str());
+                monitor.emptyComm.load(),monitor.neverSent.load(),monitor.noReply.load(),readbackText(context->definition.kind,readback).c_str(),timeline(events).c_str());
 }
 void retirementTrial()
 {

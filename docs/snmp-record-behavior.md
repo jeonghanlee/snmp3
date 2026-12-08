@@ -88,11 +88,13 @@ A request ends at the earlier of its native outcome and its deadline. The profil
 
 A request that reaches its deadline before transmission is reported as COMM/INVALID with the AMSG text `deadline before send`. A request that was sent and failed carries one of the AMSG texts below; every other outcome of a sent request keeps an empty AMSG.
 
+An endpoint is silent from a request that ends with a native timeout until a result that its unit answered: a completed request, an error status, a security failure, a changed engine ID or a rejected response. Other results leave the state as it is. While the endpoint is silent, a request of it that ends with a native timeout or reaches its deadline, before or after transmission, carries `no reply`, so the records of a unit that stopped answering name its silence and not the queue their requests waited in. The state belongs to the endpoint: a request of another endpoint at the same address that waited behind the silent one keeps `deadline before send`. The requests that reach their deadline before the first native timeout of the endpoint ends keep the message of their outcome.
+
 | AMSG | Alarm | Cause |
 | --- | --- | --- |
 | `tooBig` | READ or WRITE, INVALID | The unit answered the request with the error status tooBig |
 | `unreadable rejection` | READ or WRITE, INVALID | The request timed out and the library counted a reply that it could not parse while the request was pending |
-| `no reply` | COMM, INVALID | The request timed out and no unparsable reply was counted |
+| `no reply` | COMM, INVALID | The request timed out and no unparsable reply was counted, or the endpoint is silent and the request reached its deadline |
 | `<status> index <n>` | READ or WRITE, INVALID | The unit answered the request with another error status: its name as RFC 3416 lists it and the error index, the position in the request of the value it names, for example `wrongType index 1` |
 
 The count of unparsable replies is the `snmpInASNParseErrs` statistic of the Net-SNMP library, read by the worker when it sends the request and when the request times out. It rises for an unparsable reply on an SNMPv3 session. On an SNMPv2c session it was observed not to rise, so such a reply is reported as `no reply`; SNMPv1 was not run.
@@ -226,7 +228,7 @@ A binding can carry a `group` label (see [Startup configuration](snmp-rewrite-co
 
 Three consequences are part of the contract:
 
-- **One deadline per request.** A request of a group has the earliest deadline of its members. A member with a later `deadline_ms` can therefore be reported as COMM/INVALID before its own budget has passed, because another member of its request expired first. A member whose own deadline has passed before dispatch expires alone with `deadline before send`. It does not shorten the request of the others.
+- **One deadline per request.** A request of a group has the earliest deadline of its members. A member with a later `deadline_ms` can therefore be reported as COMM/INVALID before its own budget has passed, because another member of its request expired first. A member whose own deadline has passed before dispatch expires alone with `deadline before send`, or `no reply` while its endpoint is silent. It does not shorten the request of the others.
 - **Shared failures.** A timeout, a worker loss, or a native failure of the group request gives every member the same outcome. K records of a group fail together where K single requests would fail one at a time. The loss count of a monitoring set read in groups is counted per request, not per record.
 - **A short wait for the rest of the group.** The dispatcher allows up to 2 ms from the first member's admission, or 0.5 ms after the last member arrived, for more members to join. This collection wait ends when the group is complete and is part of the request budget. Worker readiness and earlier requests can cause additional queueing.
 
@@ -234,7 +236,7 @@ Three consequences are part of the contract:
 
 After containment, recovery requires the worker to exit and be reaped, the restart backoff to pass, and a replacement worker to send Ready. The first backoff is 250 ms. Consecutive failures increase it to 500, 1000, 2000, and then 4000 ms. A matching Retired frame resets the failure count. The [worker timer reference](snmp-worker-reference.md#timers-and-fairness) gives the configured limits.
 
-A successor keeps the deadline of its own admission throughout recovery. If its budget expires before dispatch, it completes unsent with COMM/INVALID and `deadline before send`. Its budget must outlast any remaining retire grace, reap, backoff, relaunch, and Ready exchange for dispatch to remain possible.
+A successor keeps the deadline of its own admission throughout recovery. If its budget expires before dispatch, it completes unsent with COMM/INVALID and `deadline before send`, or `no reply` while its endpoint is silent. Its budget must outlast any remaining retire grace, reap, backoff, relaunch, and Ready exchange for dispatch to remain possible.
 
 The request budget does not bound time spent waiting for Base processing or callback delivery. A put-callback can complete with an alarm without a SET being transmitted. Neither a put nor a put-callback guarantees device delivery within two request budgets. SET completion and GET readback remain separate observations.
 

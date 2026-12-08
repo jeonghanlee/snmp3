@@ -15,6 +15,11 @@ ROOT="$(cd "${HERE}/../.." && pwd)"
 readonly ROOT
 readonly TOOL="${HERE}/recovery.pl"
 readonly DATABASE="${HERE}/db/recovery.db"
+readonly QUEUE_DATABASE="${HERE}/db/recovery-queue.db"
+readonly QUEUE_SILENT_DEADLINE_MS=5000
+readonly QUEUE_ANSWERING_DEADLINE_MS=50
+readonly QUEUE_DELAY_MS=120
+readonly DELAY_PROXY="${HERE}/helpers/udp_delay.pl"
 readonly AGENT_USER="fixtureUser"
 readonly AGENT_VIEW=".1.3.6.1.4.1.53864"
 readonly FIRST_ENGINE="8000000001020304"
@@ -112,16 +117,38 @@ function stop_agent {
     return 0
 }
 
-# Starts one IOC of a scenario. Arguments: directory, configuration, then one binding prefix per endpoint (A, B).
+# Starts a proxy of the loopback address of a family in front of an agent port that delays every response by
+# QUEUE_DELAY_MS, and waits for its ready line. Arguments: output file stem, agent port, family. Sets PROXY_PORT.
+function start_delay_proxy {
+    local stem="$1" agent_port="$2" family="$3" pid
+    perl "${DELAY_PROXY}" --family "${family}" --agent-port "${agent_port}" --delay-ms "${QUEUE_DELAY_MS}" \
+        > "${stem}.stdout" 2> "${stem}.stderr" &
+    pid=$!
+    CHILDREN+=("${pid}")
+    wait_for_text "${stem}.stdout" '"event":"delay_ready"' "${pid}" || return 1
+    PROXY_PORT="$(sed -n 's/.*"event":"delay_ready","port":\([0-9]*\).*/\1/p' "${stem}.stdout" | head -n 1)"
+    [[ -n "${PROXY_PORT}" ]]
+}
+
+# Starts one IOC of a scenario. Arguments: directory, configuration, then one binding prefix per endpoint (A, B),
+# or for the queue database a prefix and a deadline in milliseconds joined by a colon (A:5000), or a record prefix,
+# a binding prefix and a deadline (C:A:1).
 function start_ioc {
-    local directory="$1" config="$2" name handle
+    local directory="$1" config="$2" name handle binding
     shift 2
     {
         printf "%s\n" "on error break" "dbLoadDatabase(\"${ROOT}/dbd/snmp3Ioc.dbd\")" \
             "snmp3Ioc_registerRecordDeviceDriver(pdbbase)" "snmp3WorkerPath(\"${PRODUCTS}/snmp3Worker\")" \
             "snmp3Load(\"${config}\",\"${PRODUCTS}/snmp3NativeProbe\")"
         for name in "$@"; do
-            printf "%s\n" "dbLoadRecords(\"${DATABASE}\",\"P=${name}_,B=${name}\")"
+            if [[ "${name}" == *:*:* ]]; then
+                binding="${name#*:}"
+                printf "%s\n" "dbLoadRecords(\"${QUEUE_DATABASE}\",\"P=${name%%:*}_,B=${binding%%:*},D=${name##*:}\")"
+            elif [[ "${name}" == *:* ]]; then
+                printf "%s\n" "dbLoadRecords(\"${QUEUE_DATABASE}\",\"P=${name%%:*}_,B=${name%%:*},D=${name#*:}\")"
+            else
+                printf "%s\n" "dbLoadRecords(\"${DATABASE}\",\"P=${name}_,B=${name}\")"
+            fi
         done
         printf "%s\n" "iocInit"
     } > "${directory}/startup.cmd" || return 1
@@ -312,6 +339,47 @@ function scenario_two {
     : > "${base}/complete"
 }
 
+# Queue scenario: the requests of the 24 inputs of endpoint A queue on its address while its agent is stopped, and
+# the 24 inputs of endpoint B, on a second agent that keeps answering, reach their short deadline before the send.
+# The 24 inputs with the prefix C use the bindings of endpoint A with the short deadline, so that after the return
+# a request of A that reaches its deadline before the send shows whether the endpoint is silent no more.
+# Each agent answers through a proxy that delays every response by QUEUE_DELAY_MS, below the timeout of the profile,
+# so that a request waits for its answer while the short deadline of the requests queued behind it passes: these
+# end before their send without any of them being active, and the worker of the address is not contained.
+function scenario_queue {
+    local base="${OUTPUT}/queue" port_a port_b ioc iocs directory agent
+    local -a directories=()
+    new_secrets "${base}/secrets" || return 2
+    port_a="$(perl "${TOOL}" port)" || return 2
+    port_b="$(perl "${TOOL}" port)" || return 2
+    start_agent "${base}/agent-1" "${port_a}" 4 "${base}/secrets/agent.conf" "" || return 2
+    agent="${AGENT_PID}"
+    start_agent "${base}/agent-B" "${port_b}" 6 "${base}/secrets/agent.conf" "${SECOND_ENGINE}" || return 2
+    start_delay_proxy "${base}/proxy-A" "${port_a}" 4 || return 2
+    port_a="${PROXY_PORT}"
+    start_delay_proxy "${base}/proxy-B" "${port_b}" 6 || return 2
+    port_b="${PROXY_PORT}"
+    iocs="$(perl "${TOOL}" iocs queue)" || return 2
+    for ioc in ${iocs}; do
+        directory="${base}/${ioc}"
+        mkdir "${directory}" || return 2
+        perl "${TOOL}" config "${ioc}" 0 "${directory}/configuration.json" "${base}/secrets" "${port_a}" "${port_b}" ||
+            return 2
+        start_ioc "${directory}" "${directory}/configuration.json" "A:${QUEUE_SILENT_DEADLINE_MS}" \
+            "B:${QUEUE_ANSWERING_DEADLINE_MS}" "C:A:${QUEUE_ANSWERING_DEADLINE_MS}" || return 2
+        directories+=("${directory}")
+    done
+    sample_all before "A_:queue B_:queue C_:queue" "${directories[@]}" || return 2
+    kill -STOP "${agent}" || return 2
+    mark_all lost "${directories[@]}" || return 2
+    sample_for 12 away "A_:queue B_:queue C_:queue" "${directories[@]}" || return 2
+    kill -CONT "${agent}" || return 2
+    mark_all returned "${directories[@]}" || return 2
+    sample_for "${BACK_SECONDS}" back "A_:queue B_:queue C_:queue" "${directories[@]}" || return 2
+    finish_iocs "${directories[@]}"
+    : > "${base}/complete"
+}
+
 # Access scenarios of localized keys against one agent that stays: "keyed-one" keys of one passphrase for both
 # secrets, "keyed-wrong" keys of other passphrases, and "keyed-engine" keys made for another engine ID.
 function scenario_access {
@@ -347,6 +415,7 @@ function run_scenario {
         changed|unverified|keyed) scenario_state "${scenario}" || status=$? ;;
         keyed-one|keyed-wrong|keyed-engine) scenario_access "${scenario}" || status=$? ;;
         two) scenario_two || status=$? ;;
+        queue) scenario_queue || status=$? ;;
         *) status=2 ;;
     esac
     stop_children

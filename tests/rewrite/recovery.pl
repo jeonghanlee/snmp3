@@ -46,6 +46,18 @@
 #   records, log-one-line  last sample, IOC standard error (keyed-engine)  inputs; "snmp3 engine:"  the message of
 #                                                                  the state; one line, key engine ID before the agent's
 #
+# Queue (24 inputs of endpoint A that queue on its address, deadline 5000 ms, agent stopped; 24 inputs of endpoint
+# B on an agent that keeps answering, deadline 50 ms, in the same IOC; each agent answers through a proxy that
+# delays a response by 120 ms, so the short deadlines pass in the queue). A silent endpoint is one whose last
+# request ended with a native timeout and that has not answered since:
+#   queue-before-normal    last sample before the loss             SEVR, AMSG of the A inputs    NO_ALARM, ""
+#   queue-away-silent      every sample while the agent is away    SEVR, AMSG of the A inputs    INVALID, "no reply"
+#   queue-back-final       last sample after the return            SEVR, AMSG of the A inputs    NO_ALARM, ""
+#   answering-never-sent   every sample of the run                 AMSG of the B inputs          "deadline before send"
+#                                                                  seen, "no reply" never
+#   queue-back-answering   every sample after the first sample     AMSG of the C inputs (bindings  "deadline before send"
+#                          in which the A inputs are normal again  of A, deadline 50 ms)         seen, "no reply" never
+#
 # Language level: Perl 5.26 (postfix dereference is the newest construct used).
 use strict;
 use warnings;
@@ -67,6 +79,7 @@ my $SET_COMMIT_MODE = 3;
 my $VALUE_BEFORE = 5;
 my $VALUE_RETURNED = 77;
 my @INPUTS = qw(R1 R2 Sys);
+my @QUEUE_INPUTS = map { sprintf('Q%02d', $_) } 1 .. 24;
 my %MESSAGE = (changed => 'engine ID changed: restart IOC', unverified => 'engine ID unverified: restart IOC');
 
 # Scenario table: the IOCs of the scenario, the kind of judgment, and the values the returned agent was given.
@@ -78,7 +91,8 @@ my %SCENARIOS = (
     changed    => { iocs => [qw(v3d)],         kind => 'state', state => 'changed' },
     unverified => { iocs => [qw(v3d)],         kind => 'state', state => 'unverified' },
     two        => { iocs => [qw(v3d)],         kind => 'two' },
-    keyed      => { iocs => [qw(v3k)],         kind => 'state', state => 'unverified', keyed => 1 },
+    queue      => { iocs => [qw(v2c v3d)],     kind => 'queue' },
+    keyed     => { iocs => [qw(v3k)],         kind => 'state', state => 'unverified', keyed => 1 },
     'keyed-one'    => { iocs => [qw(v3k)],     kind => 'access', expect => 'normal' },
     'keyed-wrong'  => { iocs => [qw(v3k)],     kind => 'access', expect => 'rejected' },
     'keyed-engine' => { iocs => [qw(v3k)],     kind => 'access', expect => 'unverified' },
@@ -212,8 +226,9 @@ sub fields {
 }
 
 # Takes one sample: an optional SET per endpoint, one pass of the inputs of every endpoint, the fields of every
-# record once none is active or the bound has passed, and the lines of the runtime report.
-# usage: sample DIR FIFO STDOUT PHASE PREFIX[=VALUE]...
+# record once none is active or the bound has passed, and the lines of the runtime report. A prefix followed by
+# ":queue" names an endpoint of the queue database, whose records are the queue inputs and no output.
+# usage: sample DIR FIFO STDOUT PHASE PREFIX[:queue][=VALUE]...
 sub command_sample {
     my ($dir, $fifo_path, $stdout, $phase, @targets) = @_;
     mkdir "$dir/steps" if !-d "$dir/steps";
@@ -224,10 +239,11 @@ sub command_sample {
     my (@prefixes, @records);
     for my $target (@targets) {
         my ($prefix, $value) = split /=/, $target, 2;
+        my $queue = $prefix =~ s/:queue\z//;
         push @prefixes, $prefix;
         shell($run, "dbpf \"${prefix}Out\" $value") if defined $value;
         shell($run, "dbpf \"${prefix}Round.PROC\" 1");
-        push @records, map { "$prefix$_" } @INPUTS, 'Out';
+        push @records, map { "$prefix$_" } $queue ? @QUEUE_INPUTS : (@INPUTS, 'Out');
     }
     my $end = time + $ROUND_SECONDS;
     my $active;
@@ -302,10 +318,12 @@ sub handled {
 }
 
 # One line of the state of the inputs of an endpoint in a sample: "normal" when every input is without alarm and
-# without a message, otherwise the distinct severity and message pairs.
+# without a message, otherwise the distinct severity and message pairs. The inputs are those of the recovery
+# database unless a list is given.
 sub inputs_state {
-    my ($sample, $prefix) = @_;
-    my %seen = map { my $r = $sample->{records}{"$prefix$_"}; ("$r->{sevr} [$r->{amsg}]" => 1) } @INPUTS;
+    my ($sample, $prefix, @inputs) = @_;
+    @inputs = @INPUTS if !@inputs;
+    my %seen = map { my $r = $sample->{records}{"$prefix$_"}; ("$r->{sevr} [$r->{amsg}]" => 1) } @inputs;
     my $text = join(', ', sort keys %seen);
     return $text eq 'NO_ALARM []' ? 'normal' : $text;
 }
@@ -402,6 +420,38 @@ sub judge_two {
     return;
 }
 
+# Queued requests of a silent endpoint name the silence, while those of an answering endpoint in the same IOC keep
+# the message of a deadline before the send.
+sub judge_queue {
+    my ($tag, $dir) = @_;
+    my @all = samples($dir);
+    my @before = grep { $_->{phase} eq 'before' } @all;
+    my @away = grep { $_->{phase} eq 'away' } @all;
+    my @back = grep { $_->{phase} eq 'back' } @all;
+    check("$tag:queue-before-normal", @before ? inputs_state($before[-1], 'A_', @QUEUE_INPUTS) : 'no sample', 'normal');
+    my %away = map { inputs_state($_, 'A_', @QUEUE_INPUTS) => 1 } @away;
+    check("$tag:queue-away-silent", @away ? join(' | ', sort keys %away) : 'no sample', 'INVALID [no reply]');
+    check("$tag:queue-back-final", @back ? inputs_state($back[-1], 'A_', @QUEUE_INPUTS) : 'no sample', 'normal');
+    check("$tag:answering-never-sent", @all ? never_sent(\@all, 'B_') : 'no sample',
+          'deadline before send seen, no reply not seen');
+    my ($first) = grep { inputs_state($back[$_], 'A_', @QUEUE_INPUTS) eq 'normal' } 0 .. $#back;
+    my @later = defined $first ? @back[$first + 1 .. $#back] : ();
+    check("$tag:queue-back-answering", @later ? never_sent(\@later, 'C_') : 'no sample after the A inputs are normal',
+          'deadline before send seen, no reply not seen');
+    return;
+}
+
+# Whether the queue inputs of a prefix showed "deadline before send" and "no reply" in any of the samples.
+sub never_sent {
+    my ($samples, $prefix) = @_;
+    my %messages;
+    for my $sample (@$samples) {
+        $messages{ $sample->{records}{"$prefix$_"}{amsg} // 'no record' } = 1 for @QUEUE_INPUTS;
+    }
+    return ($messages{'deadline before send'} ? 'deadline before send seen' : 'deadline before send not seen')
+        . ($messages{'no reply'} ? ', no reply seen' : ', no reply not seen');
+}
+
 # Localized keys against an agent that stays: the keys of the key program are accepted, keys of other passphrases
 # are rejected, and keys made for another engine ID give the state "unverified" without any request handled.
 sub judge_access {
@@ -469,6 +519,7 @@ sub command_judge {
             judge_recover($tag, $spec, $dir, %marks) if $spec->{kind} eq 'recover';
             judge_state($tag, $spec, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'state';
             judge_two($tag, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'two';
+            judge_queue($tag, $dir) if $spec->{kind} eq 'queue';
             judge_access($tag, $spec, $dir, $scenario_dir) if $spec->{kind} eq 'access';
         }
         judge_agent($scenario, $spec, $scenario_dir)

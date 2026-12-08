@@ -1,0 +1,134 @@
+# Records of one endpoint of the queue scenario of the recovery cell: 24 inputs of one binding, processed in one pass
+# by two fanouts, so that their requests queue behind one another on the address. B is the prefix of the binding
+# names of the endpoint and D the deadline of each request in milliseconds.
+record(fanout, "$(P)Round") {
+    field(SELM, "All")
+    field(LNK0, "$(P)Round0")
+    field(LNK1, "$(P)Round1")
+}
+record(fanout, "$(P)Round0") {
+    field(SELM, "All")
+    field(LNK0, "$(P)Q01")
+    field(LNK1, "$(P)Q02")
+    field(LNK2, "$(P)Q03")
+    field(LNK3, "$(P)Q04")
+    field(LNK4, "$(P)Q05")
+    field(LNK5, "$(P)Q06")
+    field(LNK6, "$(P)Q07")
+    field(LNK7, "$(P)Q08")
+    field(LNK8, "$(P)Q09")
+    field(LNK9, "$(P)Q10")
+    field(LNKA, "$(P)Q11")
+    field(LNKB, "$(P)Q12")
+}
+record(fanout, "$(P)Round1") {
+    field(SELM, "All")
+    field(LNK0, "$(P)Q13")
+    field(LNK1, "$(P)Q14")
+    field(LNK2, "$(P)Q15")
+    field(LNK3, "$(P)Q16")
+    field(LNK4, "$(P)Q17")
+    field(LNK5, "$(P)Q18")
+    field(LNK6, "$(P)Q19")
+    field(LNK7, "$(P)Q20")
+    field(LNK8, "$(P)Q21")
+    field(LNK9, "$(P)Q22")
+    field(LNKA, "$(P)Q23")
+    field(LNKB, "$(P)Q24")
+}
+record(longin, "$(P)Q01") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q02") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q03") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q04") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q05") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q06") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q07") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q08") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q09") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q10") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q11") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q12") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q13") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q14") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q15") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q16") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q17") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q18") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q19") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q20") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q21") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q22") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q23") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}
+record(longin, "$(P)Q24") {
+    field(DTYP, "snmp3")
+    field(INP, "@binding=$(B)In1 deadline_ms=$(D)")
+}

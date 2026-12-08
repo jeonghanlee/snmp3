@@ -54,7 +54,7 @@ An entered callback takes the record lock and validates the exact identity. It s
 
 A record that has cleared PACT can admit its next request while the native retirement of the previous request is pending. The next request queues behind that retirement in the per-address FIFO and keeps the deadline of its own admission. A Base reprocess therefore carries the latest value without a DSET wait or retry.
 
-When a request reaches its deadline before it is transmitted, the prepare step of the entered callback stages the alarm message (AMSG) `deadline before send`. The callback applies it through the alarm message call of Base before the record process.
+When a request reaches its deadline before it is transmitted, the prepare step of the entered callback stages the alarm message (AMSG) `deadline before send`, or `no reply` while the endpoint of the request has not answered since a request of it timed out. The callback applies it through the alarm message call of Base before the record process.
 
 The native worker holds no record pointers. Transport owners and schedulers write no record fields. Profiles and contexts keep distinct sessions within one canonical address worker. The IOC rejects stale activation, epoch, and request identity.
 

@@ -90,6 +90,14 @@ void Peers::sizeRead(const std::string& endpoint, uint32_t size)
     entry.messageSize = long(size);
     stateChanged();
 }
+bool Peers::silent(const std::string& endpoint, bool timedOut, bool answered)
+{
+    std::lock_guard<std::mutex> guard(mutex);
+    auto& entry = entries[endpoint];
+    if (answered) entry.silent = false;
+    else if (timedOut) entry.silent = true;
+    return entry.silent;
+}
 const char* Peers::name(PeerState state)
 {
     return state == PeerState::Normal ? "normal" : state == PeerState::Changed ? "changed" : "unverified";

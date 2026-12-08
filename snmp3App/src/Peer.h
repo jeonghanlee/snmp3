@@ -39,11 +39,14 @@ public:
     View view(const std::string& endpoint) const;
     // A result of the endpoint carried the maximum message size of the unit as its session read it (0: not read).
     void sizeRead(const std::string& endpoint, uint32_t size);
+    // Whether the unit of an endpoint is silent: from a result whose native outcome is a timeout until a result that
+    // the unit answered. Applies one result, which may be neither, and returns the state after it.
+    bool silent(const std::string& endpoint, bool timedOut, bool answered);
     static const char* name(PeerState state);
     // Alarm message of the records of an endpoint in that state; null for Normal.
     static const char* message(PeerState state);
 private:
-    struct Entry { std::string address, since; PeerState state = PeerState::Normal; std::vector<uint8_t> previous, current; long messageSize = -1; };
+    struct Entry { std::string address, since; PeerState state = PeerState::Normal; std::vector<uint8_t> previous, current; long messageSize = -1; bool silent = false; };
     void enter(const std::string& endpoint, Entry& entry, PeerState state, bool authenticated);
     mutable std::mutex mutex;
     std::map<std::string, Entry> entries;

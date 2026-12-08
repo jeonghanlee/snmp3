@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: No unit is in progress in `docs/milestone-0.1.0.md`. M27, the record message of a unit that does not answer, is the one Ready row; its plan is in draft and is reviewed and accepted before its implementation. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. M27 follows M16 (D77). The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M27, the record message of a unit that does not answer, has its plan accepted with D79 and its implementation authorized on 2026-12-08; items 1 to 5 are done and T1, T2 and T3 pass (2026-12-08); its change is not committed yet, and its closure follows the commit and push, with a `CHANGELOG.md` entry and the tag `0.0.14`, the version the owner named on 2026-12-08. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. M27 follows M16 (D77). The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -46,10 +46,10 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Tools | M17 | Matrix cells moved from Python to bash and Perl | Milestone | Complete | No | D19, D38, D50, D51, D52, D53, D54, D55, D56, D57 | Each moved cell kills the same mutations as the Python cell it replaces, and the matrix gives the same cell names and statuses; [detail](#m17---matrix-cells-moved-from-python-to-bash-and-perl) |
 | Records | M14 | Deferred record verification cells | Carry-forward | Complete | No | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
 | Platform | M26 | Build against Net-SNMP 5.8 of Rocky Linux 8.10 | Milestone | Complete | No | D76 | The module builds and installs from one source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4, and a MIB file given by place is read on both; [detail](#m26---build-against-net-snmp-58-of-rocky-linux-810) |
-| Records | M27 | Record message of a unit that does not answer | Milestone | Not started | Yes | M16, D77 | While an address has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an address that answers; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
+| Records | M27 | Record message of a unit that does not answer | Milestone | In progress | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
 | Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 20 Complete, 0 In progress, 2 Not started, 0 Blocked; G1 Complete. Ready rows: M27. Backlog contains 1 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 20 Complete, 1 In progress, 1 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -133,6 +133,8 @@ Current work tally: 20 Complete, 0 In progress, 2 Not started, 0 Blocked; G1 Com
 | D76 | M26 is created and takes part in `0.1.0`, as Not started: the module does not build on Rocky Linux 8.10 with Net-SNMP 5.8 (observed 2026-12-05 on `47fdb00`), and Release Verification 5 and 7 of M11 and the cell `tsan` of D45 run on that host, so M11 depends on M26. | 2026-12-05 |
 | D77 | M27 is created and takes part in `0.1.0`, as Not started, after M16: in the link and power runs of M16 / T4 and T5 on the two units, while a unit did not answer, its records carried mostly `deadline before send` and some an empty message, with `no reply` only on the first requests, because the requests of its 164 records queue behind the request that waits for its timeout and reach their deadline unsent or late (`snmp3App/src/DeviceSupport.cpp:124`, `docs/snmp-record-behavior.md`, "A request that reaches its deadline"). For any SNMP unit the record message names the cause: `no reply` while the address does not answer, `deadline before send` only while it answers. The owner chose a change of the message alone, not of the request flow, as a unit of its own, with M11 depending on it. | 2026-12-07 |
 | D78 | M16 closes with no tag and no `CHANGELOG.md` entry of its own, in place of the next free number that D31 gave it: its product change, commit `07859a8`, is in tag `0.0.4`, and the `0.0.4` entry of `CHANGELOG.md` describes it (the restart of an SNMPv3 session after 2 requests without a reply, the `changed` and `unverified` states, the timeout of the question for the engine ID). The work after that tag is the runs on the units, which change no product code. | 2026-12-08 |
+| D79 | The silent state of M27 is held per endpoint, as the engine ID state is (`Peers`), and not per IP address, the key of the queue: when two units share one IP address, as the two relays on one loopback address did in M20 items 3 and 4, a request of the answering unit that waited behind the silent one keeps `deadline before send`. An endpoint becomes silent on a result whose native outcome is a timeout, and stops being silent on any result that the unit answered: complete, an error status, a security failure, a changed engine ID or a rejected response (`ResponseRejected`). Every other result changes nothing: an `unreadable rejection`, a Deadline, a failure to open or send, a cancel, the native outcomes `SecurityConflict`, `CapabilityMismatch` and `InvalidRequest`, and the outcomes `ChannelFailure`, `WorkerFailure` and `Stopping`. | 2026-12-08 |
+| D80 | The stop of a worker by a request that reaches its deadline dispatched and unsent, with the limit of four starts of a worker in 60 s per address, is placed in the Backlog as M28, Open, and not in `0.1.0`: it was found on 2026-12-08 in the checks of M27 with records of a deadline of 1 ms, the unchanged product behaves the same, and deadlines of seconds, as the units use, do not meet it. Whether the product changes or the limit is only documented is decided when the row is taken up. | 2026-12-08 |
 
 ### ID Migration
 
@@ -2476,7 +2478,7 @@ Superseded Plan Artifacts: none
 Origin: 0.1.0 / M27
 Identity History: none
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -2484,16 +2486,16 @@ A request ends at the earlier of its native outcome and its deadline, and the re
 
 ##### Scope
 
-- One state per address: silent from a request of that address that ends with a native timeout until any answer of that address.
-- While the address is silent, a request of it that ends without an answer carries `no reply` with COMM/INVALID, whether it ended as a native timeout, as a Deadline before its send, or as a Deadline after its send.
-- While the address answers, a request that reaches its deadline before its send keeps `deadline before send`, and the other messages are unchanged.
+- One state per endpoint (D79): silent from a request of that endpoint that ends with a native timeout until any answer of that endpoint.
+- While the endpoint is silent, a request of it that ends without an answer carries `no reply` with COMM/INVALID, whether it ended as a native timeout, as a Deadline before its send, or as a Deadline after its send.
+- While the endpoint answers, a request that reaches its deadline before its send keeps `deadline before send`, and the other messages are unchanged.
 - `docs/snmp-record-behavior.md` states the rule.
 
-Out of scope: a change of the request flow (fewer requests or an earlier end of the requests of a silent address), the deadline budget, the report lines, the messages of an engine ID state (M16), and any message other than `no reply` and `deadline before send`.
+Out of scope: a change of the request flow (fewer requests or an earlier end of the requests of a silent endpoint), the deadline budget, the report lines, the messages of an engine ID state (M16), and any message other than `no reply` and `deadline before send`.
 
 ##### Completion Criteria
 
-- In the fixture, with at least 20 records on one address and the agent away for longer than the deadline budget, every record of that address carries `no reply` in every sample after the first timeout until the agent returns, and is normal again after its return.
+- In the fixture, with at least 20 records on one endpoint and the agent away for longer than the deadline budget, every record of that endpoint carries `no reply` in every sample after the first timeout until the agent returns, and is normal again after its return.
 - With the agent answering, a request that reaches its deadline before its send still carries `deadline before send`.
 - The checks were seen failing on the unchanged code or on a mutation, for the intended assertion, and the cells of the ordinary matrix stage keep their name and status.
 
@@ -2501,31 +2503,47 @@ Out of scope: a change of the request flow (fewer requests or an earlier end of 
 
 - D77 created this unit and placed it in `0.1.0`; M11 depends on it.
 - M16 defines `no reply` for a unit that does not answer; this unit extends it to the requests that queue behind the timeout, so it follows M16.
+- D79 (2026-12-08): the state is held per endpoint, and the results that make an endpoint silent and that end it are fixed there.
+- The message of every record is decided in one place, `prepare` in `snmp3App/src/DeviceSupport.cpp`, for a scanned record and for a record of a subscription (`Request.cpp`); the result carries the outcome and the native outcome, and the terminal view of the record (`TerminalView::sent`) whether the request was sent, so the worker is not changed.
+- The first requests behind the timeout can reach their deadline before the result of the timeout reaches the IOC, so they still carry `deadline before send`; the first criterion therefore starts after the first timeout. T1 did not show such a request: every sample taken while the agent was stopped carried `no reply` on all 24 inputs; the statement rests on the code.
+- Hypothesis to check in item 1: present checks expect `deadline before send` or an empty AMSG for a request that ended without an answer: in the case `deadline-queue` of the records cell, `below-threshold-never-sent-message`, `followup-after-never-sent-has-no-stale-message` and `sent-deadline-without-never-sent-message` (`tests/rewrite/records.pl`), and in `tests/rewrite/RecordTest.cpp` the checks at lines 2049, 2059, 2172 and 2191. Where such a request follows a native timeout of its endpoint, it carries `no reply` by this unit; the change of those expected values is then an owner decision before item 2. In `deadline-queue` the first SET is likely to end as a Deadline and not a native timeout, because its profile `Slow` has `timeoutMs` 10000 and its trial budgets are derived from measured relaunch intervals (`deadline_budgets`).
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-08, with D79, items 1 to 5 and the checks T1 to T3 with the size stated under the Test Plan, after three third-person and two second-person passes on the plan; the revision of item 5 and of the size (the check of the end of the silent state, the delay proxy in Perl) by the owner's direction of 2026-12-08
+Implementation Authorization: 2026-12-08, for items 1 to 5, and for the revision of item 5 on 2026-12-08
 Superseded Plan Artifacts: none
 
-The items are written before the plan review.
+1. Without a change: run the cases `deadline-queue`, `queued-simm` and `retirement-flow` of `tests/rewrite/test_records.bash` on the unchanged product (the checks named under Dependencies And Decisions are in these cases), and for each request they judge compare its budget (`budget_ms` of its event, or the deadline of its record link) with `timeoutMs x (retries + 1)` of the profile of its endpoint: a native timeout of that endpoint can end before the request only when this time is below the budget. The output of these cases does not carry the native outcome of the earlier request; where the comparison does not decide, stop and report to the owner. Closed by that record below the Verification Results and, when the expected value must change, by the owner's decision.
+2. `snmp3App/src/Peer.h` and `Peer.cpp`: a silent state per endpoint in `Peers`, set and cleared by the results of D79, read by the device support. Closed by T1 and T2.
+3. `snmp3App/src/DeviceSupport.cpp` (`prepare`): the state is updated from each result before the message is chosen; a native timeout, a Deadline before the send and a Deadline after the send of a silent endpoint carry `no reply` with COMM/INVALID; every other result keeps its present message. Closed by T1 and T2.
+4. `docs/snmp-record-behavior.md`, the section "A request that reaches its deadline" and the table of AMSG texts: the rule of the silent endpoint. Closed by the review of the change.
+5. The checks T1 and T2 in the recovery cell (`tests/rewrite/test_recovery.bash`, `recovery.pl`), as the scenario `queue` with the database `tests/rewrite/db/recovery-queue.db`: endpoint A with 24 input records of a deadline of 5000 ms on the fixture agent, the agent stopped (SIGSTOP) for 12 s and continued, sampled as the existing scenarios are; endpoint B, on a second agent that keeps answering, with 24 input records of a deadline of 50 ms; and, by the owner's direction of 2026-12-08, 24 more input records of a deadline of 50 ms on the bindings of endpoint A (prefix C), which show after the return whether the endpoint is silent no more (the check `queue-back-answering`). Each agent answers through `tests/rewrite/helpers/udp_delay.pl`, a proxy that holds every response for 120 ms, below the timeout of 300 ms of the profile, so that the requests of a short deadline reach it in the queue behind a request that waits for its answer; a deadline of 1 ms without the proxy is not used, because it ends requests that are dispatched and not yet sent, which stops the worker of the address (the paragraph below the Verification Results). T1 is seen failing on the unchanged product for the intended assertion; T2 passes on the unchanged product, as the present message is `deadline before send`, and is seen failing on a mutation that gives `no reply` to a request of an answering endpoint. Closed by T1, T2 and T3.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Fixture, silent address | The real IOC and worker against the fixture agent with at least 20 records on one address; the agent paused for longer than the deadline budget, then continued | Linux host, ordinary product | Every record of the address carries `no reply` with COMM/INVALID in every sample after the first timeout, and is normal after the return |
-| T2 | Fixture, answering address | A request that reaches its deadline before its send while its address answers | Linux host, ordinary product | `deadline before send` with COMM/INVALID |
+| T1 | Fixture, silent endpoint | The real IOC and worker against the fixture agent with at least 20 records on one endpoint; the agent paused for longer than the deadline budget, then continued | Linux host, ordinary product | Every record of the endpoint carries `no reply` with COMM/INVALID in every sample after the first timeout, and is normal after the return |
+| T2 | Fixture, answering endpoint | A request that reaches its deadline before its send while its endpoint answers | Linux host, ordinary product | `deadline before send` with COMM/INVALID |
 | T3 | Regression | `tests/rewrite/run_matrix.py --stages environment,ordinary` on the unchanged and the changed tree | Linux host | The cells keep their name and status, and the added checks pass |
+
+Size of the checks, stated before the build and widened only by the owner: item 1 one run of each of the three cases; T1 and T2 one run each on the changed product and one on the unchanged product, where T1 must fail and T2 must pass; one mutation each on the entry into the silent state, the end of it and the choice of the message, one run each, the one on the choice of the message giving `no reply` to a request of an answering endpoint, so that T2 fails on it; T3 one run of the two stages on each tree. Widened by the owner on 2026-12-08: one run of `queued-simm` again with the count of `no reply` events (item 1); the check `queue-back-answering` for the mutation on the end of the silent state; one run of the scenario on a copy of the product that prints the cause of each stop of a worker; and the series of five runs again for each form of the scenario (a deadline of 1 ms, the delay proxy in Python, the delay proxy in Perl).
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
-| T2 | Not run | Linux host, ordinary product | Pending | none |
-| T3 | Not run | Linux host | Pending | none |
+| T1 | 2026-12-08T18:44Z to 18:49Z | Debian 13 host, ordinary product, fixture agents behind `udp_delay.pl`, IOCs `v2c` and `v3d` | Pass | Scenario `queue` of the recovery cell (`--only queue`), the same in both IOCs. Changed product: the 24 inputs of endpoint A are normal before the loss (`queue-before-normal`), carry `no reply` with INVALID in every sample while the agent is stopped (`queue-away-silent`), and are normal in the last sample after the return (`queue-back-final`). Unchanged product (`3b0d4e5`, built in a worktree): `queue-away-silent` fails with the three messages mixed, the empty message, `deadline before send` and `no reply`, and the other checks pass. `work/m27-evidence/series3` (`changed`, `base`; `sources.sha256` for the files of the run) |
+| T2 | 2026-12-08T18:44Z to 18:49Z | Debian 13 host, ordinary product, fixture agents behind `udp_delay.pl`, IOCs `v2c` and `v3d` | Pass | The same runs. The 24 inputs of endpoint B, whose agent answers, show `deadline before send` and never `no reply` over the run (`answering-never-sent`), on the changed and on the unchanged product; after the return, in the samples after the first one in which the inputs of A are normal, the 24 inputs of a deadline of 50 ms on the bindings of A show `deadline before send` and never `no reply` (`queue-back-answering`), on both products. `work/m27-evidence/series3` |
+| T3 | 2026-12-08T19:03Z to 19:35Z | Debian 13 host | Pass | `tests/rewrite/run_matrix.py --stages environment,ordinary`, once in a worktree of the unchanged tree (`3b0d4e5`, 19:03Z to 19:19Z) and once in the changed tree (19:19Z to 19:35Z): 53 cells each, 52 PASS and `tsan` NOT RUN (it needs the instrumented stage), the names and statuses of the two `cells.tsv` equal. The cell `recovery` passes on both; on the changed tree its log holds 107 passed checks and none failed, the ten checks of the scenario `queue` among them, and on the unchanged tree 97. `work/m27-evidence/t3` (`base`, `changed`) |
+
+Item 1, run on 2026-12-08 from 17:28Z to 17:34Z by `tests/rewrite/test_records.bash --case` on the unchanged product: the cases `deadline-queue`, `queued-simm` and `retirement-flow` pass. By the comparison of item 1, `deadline-queue` and `retirement-flow` are not changed by this unit: the queued SET of `deadline-queue` has budgets of 713 ms and 2862 ms on the profile `Slow` (10000 ms, no retry), and the input records of `retirement-flow` have a budget of 5000 ms (`deadline_ms=5000`) on the endpoint `Local`, whose profile has 10000 ms in this case. In `queued-simm` the records `Records_Active*` have a budget of 5000 ms on the endpoint `Delayed` (1500 ms, no retry), so the comparison does not decide; by the owner's choice of 2026-12-08, the alarm monitor of `RecordTest.cpp` counts the alarm events with `no reply` and the event `queued_simm` prints them (`no_reply_events`). With the test program rebuilt (`make -C tests/rewrite`; the first run after the change used the program built before it and is not used), the case passes again at 17:33Z, and in each of the ten trials `no_reply_events` is 0: in the deadline mode the earlier SET ends without a message (`empty_comm_events` 1) and the queued SET as a Deadline before its send (`never_sent_events` 1), because the trial stops the worker, so no native timeout reaches the IOC. No expected value changes; item 1 is closed. Evidence `work/m27-evidence/item1` (`queued-simm-3` for the count).
+
+Items 2 to 5, on 2026-12-08. The product change is in `snmp3App/src/Peer.h`, `Peer.cpp` (`Peers::silent`) and `DeviceSupport.cpp` (`prepare`), and `docs/snmp-record-behavior.md` states the rule (item 4). Mutations, one worktree each with the changed product files and one replacement that occurred exactly once (the SHA-256 of the file before and after in `work/m27-evidence/mut`), run in the series of T1 and T2 after the unchanged and the changed product: M1, a timeout does not make the endpoint silent, fails `queue-away-silent` and nothing else; M2, an answer does not end the silent state, fails `queue-back-answering` and nothing else; M3, `no reply` without the test for the silent state, fails `answering-never-sent` and `queue-back-answering` and nothing else; each as written before the series, in both IOCs. After the series no proxy, agent or IOC was left.
+
+Forms of the scenario before the one of T1 and T2, not used for the verdict. Without the check `queue-back-answering` (18:03Z to 18:10Z, `work/m27-evidence/t1t2` and `mut`) M2 passed every check, so the end of the silent state was not checked; the owner widened the size by that check. With the inputs of prefix C and of endpoint B at a deadline of 1 ms and no proxy (18:14Z to 18:19Z, `work/m27-evidence/series`) `queue-back-final` failed on the changed and on the unchanged product alike: after the return the inputs of A carried `deadline before send`, while the report showed the worker of their address at `launches=4 reaps=4 pid=0`. Cause, read on a copy of the changed product that prints the cause of each stop of a worker (18:24Z, `work/m27-evidence/probe`, the copy not kept): every stop was a Deadline of a request that was dispatched and of which no byte had left (`Scheduler::expire`, `Supervisor.cpp`, the batch not sent), 0 to 87 microseconds or about 10 ms after its deadline, four per address, on the address of A in both IOCs and on the address of B in `v3d`; and a worker is started at most four times in 60 s per address (`Supervisor.cpp`, `attempts`), so the address had no worker until the 60 s had passed (`launches=5 reaps=4` in the last sample). The unchanged product takes the same path, so this is not caused by this unit; it is a behavior of the product outside this unit, placed in Backlog M28 by D80. With the delay proxy and a deadline of 50 ms such a stop still occurred once in 3 of the 10 IOCs of the series of T1 and T2, on the address of B, and changed no check. The series with the proxy `udp_fault.py` of the records cell (18:35Z to 18:40Z, `work/m27-evidence/series2`) gave the results of T1 and T2; the owner had the proxy written in Perl, so that the recovery cell needs no Python.
 
 ##### Closure Evidence
 
@@ -2666,6 +2684,7 @@ Last Compared: 2026-11-20T17:24Z; issue updatedAt 2026-11-20T16:18:49Z; title `R
 | Performance | M13 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D5 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m13---predictable-acquisition-performance-and-second-client-impact) |
 | Security | M23 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | M9, D58 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m23---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M6 | Reply time stamp on records | Milestone | Deferred | No | D28 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m6---reply-time-stamp-on-records) |
+| Worker | M28 | Worker stop by a deadline before the send | Milestone | Open | No | D80 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m28---worker-stop-by-a-deadline-before-the-send) |
 
 ### Backlog Details
 
@@ -2911,6 +2930,58 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | Not run | Laboratory IOC | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M28 - Worker stop by a deadline before the send
+
+Origin: 0.1.0 / M28
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+A request that was dispatched to the worker of its address and of which no byte has left when its deadline passes stops that worker at once (`Scheduler::expire` in `snmp3App/src/Scheduler.cpp`, and the batch not yet sent in `Supervisor.cpp`); a request that was sent gets a grace of 1 s. A worker is started at most four times in 60 s per address (`attempts` in `Supervisor.cpp`). Four such requests within 60 s therefore leave the address without a worker until the 60 s have passed, and every record of that address then ends with `deadline before send`. Observed on 2026-12-08 in the checks of M27 with 24 input records of a deadline of 1 ms on a fixture agent (M27, the paragraph on the forms of its scenario; `work/m27-evidence/series` and `probe`), on the unchanged product as on the changed one; with a deadline of 50 ms behind a proxy that delays the responses, one such stop occurred in 3 of 10 IOCs (`work/m27-evidence/series3`). The record behavior document does not state the limit of four starts.
+
+##### Scope
+
+- Decide whether a request that is dispatched and unsent at its deadline is withdrawn without a stop of the worker, whether such stops count toward the limit of starts, or whether the present behavior stays and is documented.
+- The change or the text that the decision asks for, with a check that reaches the case on the real path.
+
+Out of scope: the grace of a sent request, the deadline budget, and the messages of M27.
+
+##### Completion Criteria
+
+- With records whose deadline passes between dispatch and send, the other records of the address keep being read, shown by a check that fails on the present product; or a dated decision keeps the behavior and `docs/snmp-record-behavior.md` states it.
+
+##### Dependencies And Decisions
+
+- D80 places this work here as Open; its scope is decided when the row is taken up.
+- That a batch of which no byte has left can be withdrawn without a stop of the worker is a hypothesis from reading the code, not checked.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner from the three outcomes under Scope; the items follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker against the fixture agent with records whose deadline passes between dispatch and send, and records of a longer deadline on the same address | Linux host, ordinary product | By the decision of item 1: the records of the longer deadline keep being read, or the documented behavior is shown |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
 
 ##### Closure Evidence
 

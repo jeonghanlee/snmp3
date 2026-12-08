@@ -12,7 +12,7 @@ This page lists each defined term once, in alphabetical order, with the definiti
 | --- | --- |
 | Address worker | The separate native process that serves one numeric device address. It holds the Net-SNMP sessions for that address. |
 | Admission | The atomic act of placing a request into the scheduler queue of one address. It publishes all members of a request or none. |
-| AMSG | The alarm message field of an EPICS record. The module sets `deadline before send` for a request that expired before transmission. |
+| AMSG | The alarm message field of an EPICS record. The module sets `deadline before send` for a request that expired before transmission, or `no reply` while the endpoint of the request has not answered since a request of it timed out. |
 | ASan | The address sanitizer, a compiler instrument that detects memory errors. |
 | Batch | Compatible FIFO queue members selected by the scheduler and sent by the supervisor as one native request. |
 | Binding | An immutable definition in the startup configuration that links a record to a device object set. A record names it with `@binding=<id>`. |

@@ -28,7 +28,7 @@
 using namespace snmp3;
 namespace {
 // Native result codes are fixed by the worker IPC contract.
-const uint16_t NativeComplete=1,NativeTimeout=2,NativeOpenFailure=3,NativeSendFailure=4,NativeCancelled=10;
+const uint16_t NativeComplete=1,NativeTimeout=2,NativeOpenFailure=3,NativeSendFailure=4,NativeResponseRejected=9,NativeCancelled=10;
 bool input(RecordKind kind) { return kind<=RecordKind::Waveform; }
 void require(bool valid)
 { if(!valid)throw std::runtime_error("record configuration rejected"); }
@@ -102,6 +102,14 @@ void prepare(RecordContext& context,const ipc::Result& result)
         }
         peers.engineChanged(endpoint.id,ipc::addressKey(endpoint.address),previous,current,definition.binding->verifiable());
     }
+    // The unit is silent from a native timeout until a result it answered; a request of a silent unit that ends
+    // without an answer names the silence and not the queue it waited in.
+    const bool finished=result.outcome==ipc::Outcome::Complete || result.outcome==ipc::Outcome::NativeFailure;
+    const auto native=result.nativeOutcome;
+    const bool answered=finished && (native==NativeComplete || native==ipc::NativeSecurityFailure ||
+        native==ipc::NativeProtocolFailure || native==NativeResponseRejected || native==ipc::NativeEngineChanged);
+    const bool timedOut=result.outcome==ipc::Outcome::NativeFailure && native==NativeTimeout;
+    const bool silent=peers.silent(endpoint.id,timedOut,answered);
     auto state=peers.state(endpoint.id);
     if(state==PeerState::Pending && binding.systemInfo) {
         const bool answered=result.outcome==ipc::Outcome::Complete ||
@@ -133,6 +141,7 @@ void prepare(RecordContext& context,const ipc::Result& result)
             else if(result.nativeOutcome==ipc::NativeUnreadable)context.message="unreadable rejection";
             else if(result.nativeOutcome==ipc::NativeTimeout)context.message="no reply";
         }
+        if(silent && (timedOut || result.outcome==ipc::Outcome::Deadline))context.message="no reply";
         return;
     }
     if(result.nativeOutcome!=NativeComplete) { context.alarm=input(definition.kind)?READ_ALARM:WRITE_ALARM; return; }
