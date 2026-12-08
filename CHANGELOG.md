@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.0.14 — Message Of A Unit That Does Not Answer
+
+### Product
+
+- While a unit does not answer, every record of its endpoint shows `COMM` / `INVALID` with the `AMSG` text `no reply`. Before, only the request that waited for its timeout carried `no reply`; the requests of the other records queued behind it on the address and ended at their deadline, with `deadline before send` or with no message, so most records of a silent unit named the queue.
+- An endpoint is silent from a request that ends with a native timeout until a result that its unit answered: a completed request, an error status, a security failure, a changed engine ID or a rejected response. While it is silent, a request of it that times out or reaches its deadline, sent or not, carries `no reply`. The first result that the unit answers ends the state, and the records are without alarm again with no restart of the IOC.
+- The state belongs to the endpoint and not to the IP address: a request of an endpoint that answers keeps `deadline before send` when it reaches its deadline unsent, also behind a silent endpoint at the same address.
+- `docs/snmp-record-behavior.md`, section "Deadline path of a request", states the rule.
+
+### Compatibility
+
+- A configuration, a database, a record link and the lines of the report work as in `0.0.13`. Only the `AMSG` of a request of a silent endpoint that reaches its deadline changes, from `deadline before send` or empty to `no reply`; its alarm stays `COMM` / `INVALID`. A client that tells a silent unit by `deadline before send` must read `no reply`.
+
+### Known limits
+
+- The requests that reach their deadline before the first timeout of the endpoint has ended keep `deadline before send`; this follows from the code and was not seen in the checks.
+- The checks ran on a fixture agent with 24 records per endpoint. The case of two endpoints at one IP address, one silent and one answering, was not run.
+- A request that reaches its deadline after it was dispatched and before a byte of it has left stops the worker of its address, and a worker is started at most four times in 60 s per address, so four such requests leave the address without a worker for up to 60 s. This was seen with record deadlines of 1 ms, and once in each of 3 of 10 IOC runs with record deadlines of 50 ms on an agent whose responses were delayed by 120 ms; it is not changed by this version.
+
 ## 0.0.13 — Build With Net-SNMP 5.8
 
 ### Product
