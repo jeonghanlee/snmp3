@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M27, the record message of a unit that does not answer, has its plan accepted with D79 and its implementation authorized on 2026-12-08; items 1 to 5 are done and T1, T2 and T3 pass (2026-12-08); its change is not committed yet, and its closure follows the commit and push, with a `CHANGELOG.md` entry and the tag `0.0.14`, the version the owner named on 2026-12-08. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. M27 follows M16 (D77). The stronger algorithm sets of the localized keys wait in Backlog M23. M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: No unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`, is the one Ready row: every row it depends on is Complete since 2026-12-08; read its detail and review its plan before the release work. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -46,10 +46,10 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Tools | M17 | Matrix cells moved from Python to bash and Perl | Milestone | Complete | No | D19, D38, D50, D51, D52, D53, D54, D55, D56, D57 | Each moved cell kills the same mutations as the Python cell it replaces, and the matrix gives the same cell names and statuses; [detail](#m17---matrix-cells-moved-from-python-to-bash-and-perl) |
 | Records | M14 | Deferred record verification cells | Carry-forward | Complete | No | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
 | Platform | M26 | Build against Net-SNMP 5.8 of Rocky Linux 8.10 | Milestone | Complete | No | D76 | The module builds and installs from one source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4, and a MIB file given by place is read on both; [detail](#m26---build-against-net-snmp-58-of-rocky-linux-810) |
-| Records | M27 | Record message of a unit that does not answer | Milestone | In progress | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
-| Release | M11 | Release 0.1.0 | Milestone | Not started | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Records | M27 | Record message of a unit that does not answer | Milestone | Complete | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; tag `0.0.14`; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
+| Release | M11 | Release 0.1.0 | Milestone | Not started | Yes | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 20 Complete, 1 In progress, 1 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 21 Complete, 0 In progress, 1 Not started, 0 Blocked; G1 Complete. Ready rows: M11. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -2478,7 +2478,7 @@ Superseded Plan Artifacts: none
 Origin: 0.1.0 / M27
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -2547,7 +2547,11 @@ Forms of the scenario before the one of T1 and T2, not used for the verdict. Wit
 
 ##### Closure Evidence
 
-- none
+- Completion Criteria checked on 2026-12-08 against the Verification Results: every record of a silent endpoint with `no reply` in every sample and normal after the return by T1, on 24 records; `deadline before send` of an answering endpoint by T2; each check seen failing, T1 on the unchanged product and on M1, T2 on M3, and the end of the silent state on M2; the cells of the ordinary matrix stage with the same names and statuses by T3.
+- Review: three third-person and two second-person passes on the plan before its acceptance (Implementation Plan); on the change, third-person and second-person passes until each returned no finding above the floor, and second-person passes on the `CHANGELOG.md` entry.
+- Landing: the changes are the commits `3ddb176` (the product change, the scenario `queue` of the recovery cell with its database and its delay proxy, the documents and the register) and `77444e01f9f76f84d473bda2925e3f7dc1985a8b` (the `CHANGELOG.md` entry `0.0.14`), both pushed to `origin/master`. After `git fetch` at 2026-12-08T20:18Z both are ancestors of `origin/master`, which held `77444e0`, and `git diff origin/master` printed nothing.
+- Tag: the annotated tag `0.0.14` (object `6a4dde93163cee190885d358166d186de84d1a66`) names `77444e0`, created and pushed under the owner's tag authority of 2026-12-08. Recheck with `git ls-remote --tags origin refs/tags/0.0.14 'refs/tags/0.0.14^{}'`, which printed that object and the peeled commit at 2026-12-08T20:18Z.
+- Issue: none is linked.
 
 #### M11 - Release 0.1.0
 
