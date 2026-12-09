@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: No unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`, is the one Ready row: every row it depends on is Complete since 2026-12-08; read its detail and review its plan before the release work. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete since 2026-12-08. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; item 1, the installation procedure page, is next; whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -47,9 +47,9 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Records | M14 | Deferred record verification cells | Carry-forward | Complete | No | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
 | Platform | M26 | Build against Net-SNMP 5.8 of Rocky Linux 8.10 | Milestone | Complete | No | D76 | The module builds and installs from one source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4, and a MIB file given by place is read on both; [detail](#m26---build-against-net-snmp-58-of-rocky-linux-810) |
 | Records | M27 | Record message of a unit that does not answer | Milestone | Complete | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; tag `0.0.14`; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
-| Release | M11 | Release 0.1.0 | Milestone | Not started | Yes | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27 | Integrated re-runs and the two-unit acceptance pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, D81, D82 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 21 Complete, 0 In progress, 1 Not started, 0 Blocked; G1 Complete. Ready rows: M11. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 21 Complete, 1 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -135,6 +135,8 @@ Current work tally: 21 Complete, 0 In progress, 1 Not started, 0 Blocked; G1 Com
 | D78 | M16 closes with no tag and no `CHANGELOG.md` entry of its own, in place of the next free number that D31 gave it: its product change, commit `07859a8`, is in tag `0.0.4`, and the `0.0.4` entry of `CHANGELOG.md` describes it (the restart of an SNMPv3 session after 2 requests without a reply, the `changed` and `unverified` states, the timeout of the question for the engine ID). The work after that tag is the runs on the units, which change no product code. | 2026-12-08 |
 | D79 | The silent state of M27 is held per endpoint, as the engine ID state is (`Peers`), and not per IP address, the key of the queue: when two units share one IP address, as the two relays on one loopback address did in M20 items 3 and 4, a request of the answering unit that waited behind the silent one keeps `deadline before send`. An endpoint becomes silent on a result whose native outcome is a timeout, and stops being silent on any result that the unit answered: complete, an error status, a security failure, a changed engine ID or a rejected response (`ResponseRejected`). Every other result changes nothing: an `unreadable rejection`, a Deadline, a failure to open or send, a cancel, the native outcomes `SecurityConflict`, `CapabilityMismatch` and `InvalidRequest`, and the outcomes `ChannelFailure`, `WorkerFailure` and `Stopping`. | 2026-12-08 |
 | D80 | The stop of a worker by a request that reaches its deadline dispatched and unsent, with the limit of four starts of a worker in 60 s per address, is placed in the Backlog as M28, Open, and not in `0.1.0`: it was found on 2026-12-08 in the checks of M27 with records of a deadline of 1 ms, the unchanged product behaves the same, and deadlines of seconds, as the units use, do not meet it. Whether the product changes or the limit is only documented is decided when the row is taken up. | 2026-12-08 |
+| D81 | M11, four points of its plan after the first pass of the plan review: (1) the integrated re-run is the matrix on the candidate, on Debian 13 and on Rocky Linux 8.10 with the stages that the policy of each host asks for, in place of test programs run by name, and each source check is mapped to the cell that holds it; (2) Release Verification 6 is one read-only start of the candidate on both units and one link cut of one unit, which shows the message of M27 and the recovery of M16 on a unit, in place of the three phases of the retired M3; (3) Release Verification 11 repeats the three SETs of outlet 8 with the comparison, because the change of M27 lies on the path of the output records too; (4) an installation procedure page is written in this unit and Release Verification 7 follows it on a clean host. Whether a next release line is opened is left to the owner and decided before the release is executed. | 2026-12-08 |
+| D82 | M11: Release Verification 12 runs every stage of the matrix, with `controls` and `load` beside `environment`, `ordinary` and `instrumented`, on each host. The closures of the units ran the first three stages at most; the release adds the control groups of the record tests and the sustained load of one hour. | 2026-12-08 |
 
 ### ID Migration
 
@@ -2558,104 +2560,126 @@ Forms of the scenario before the one of T1 and T2, not used for the verdict. Wit
 Origin: 0.1.0 / M10
 Identity History: M10 -> M11 (baseline row inserted before it, 2026-11-10)
 GitHub Issue: #10 - https://github.com/jeonghanlee/snmp3/issues/10
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-Release `0.1.0` when the product runs as the earlier SNMP module does (D37): every guarantee of the five causes reads Implemented, the comparison of M20 meets its criteria and the combined product is verified on both laboratory units. The release carries the changelog of M1 to M10 and M16 to M20, the annotated tag and the GitHub release. The operations deployment is a separate decision after the release.
+Release `0.1.0` when the product runs as the earlier SNMP module does (D37): every guarantee of the five causes reads Implemented, the comparison of M20 meets its criteria on the candidate and the combined product is verified on both laboratory units. The release carries the changelog entries `0.0.2` to `0.0.14` and its own entry `0.1.0`, the annotated tag and the GitHub release. The operations deployment is a separate decision after the release.
 
 ##### Scope
 
-- Integrated re-runs of the checks that later units may have invalidated, on the final combined candidate.
-- Two-unit acceptance on the laboratory IOC with the final candidate: M3's three phases, M4's sizing, M7's `I/O Intr` cadence, M8's `bulks` count, M9's credentials and M21's message size together.
-- The comparison with the earlier module of M20 repeated on the candidate when the product changed after M20.
-- The release notes state what the cell `tsan` covers and its known limits, in place of the limit that the threaded runtime was not run under a thread sanitizer (D37, D45).
-- Installation on a clean Rocky Linux 8.10 host by the documented procedure.
-- On the Rocky Linux 8.10 host of Release Verification 5, the ASan and UBSan stage and the cell `tsan` of the matrix, where its policy asks for them (D45); the result is recorded with Release Verification 5, which runs before the version change on Debian 13 and Rocky Linux 8.10.
-- Version values, tag, GitHub release, and the next register entry point.
+- An installation procedure page in `docs/`, which the release names as the way to install the module and which Release Verification 7 follows (D81).
+- The matrix on the candidate, all five stages, with the cells that the policy of the host asks for, on Debian 13 and on Rocky Linux 8.10: it runs again every check of an earlier unit that a later change of the product may have invalidated (D81, D82).
+- Two-unit acceptance on the laboratory IOC with the candidate: both units read through shell-command configuration, MIB names, localized keys, GETBULK and subscriptions, with the state records, and the link of one unit cut once and restored (D81).
+- The comparison with the earlier module of M20 repeated on the candidate, with the three SETs of outlet 8, because the product changed after M20 (`faf09da`, `5c5a85e`, `3ddb176`) (D81).
+- The release notes state what the cell `tsan` covers and its known limits, in place of the limit that the threaded runtime was not run under a thread sanitizer (D37, D45), and the limit of Backlog M28.
+- Installation on a clean Rocky Linux 8.10 host by the installation procedure page.
+- The `CHANGELOG.md` entry `0.1.0`, the tag, the GitHub release, issue #10, the GitHub milestone `0.1.0`, and the next register entry point.
 
-Out of scope: operations deployment, performance acceptance beyond the comparison of M20 (M13).
+Out of scope: operations deployment, performance acceptance beyond the comparison of M20 (M13), the work of Backlog M28, and a change of `SHRLIB_VERSION` (D29: it stays 1 until `1.0.0`).
 
 ##### Completion Criteria
 
 - Every Release Verification row below is Pass with evidence.
-- Tag `0.1.0` and the GitHub release exist on the commit whose `CHANGELOG.md` entry is `0.1.0`.
+- Tag `0.1.0` and the GitHub release exist on the release candidate, a commit whose first `CHANGELOG.md` entry is `0.1.0`.
+- Issue #10 and the GitHub milestone `0.1.0` are observed closed, and the owner's decision on a next release line is recorded.
 
 ##### Dependencies And Decisions
 
-- M1 to M5, M7 to M10 and M16 to M22 Complete.
+- Every row of Deps is Complete since 2026-12-08 (M27 was the last).
+- D81 (2026-12-08) fixes four points of this plan after the first pass of its review: the matrix as the integrated re-run, the content of Release Verification 6 with one link cut, the SETs of outlet 8 in Release Verification 11, and the installation procedure page. D82 (2026-12-08) adds the stages `controls` and `load` to the matrix run of Release Verification 12.
+- M3 was retired by D13, so its three phases are not run; the link cut of Release Verification 6 takes the form of M16 / T4.
+- Open owner decision: whether a next release line is opened with this release. It is decided before Release Execution 1 and recorded here; no row of this plan depends on its outcome but Release Execution 9.
+- Limits on the runs with the units: reads only except the three SETs of outlet 8, each after the owner's confirmation with the original state restored (D8, D9); each run of the earlier module needs the owner's permission for its credential file (D11); the link is cut and restored by the owner; no address, user name, secret or engine ID value is recorded; the power of PDU1 is not cut.
+- The Rocky Linux 8.10 guest of M26 is shut down with its disk kept (M26 item 8); it is started again through its provider session for Release Verification 5 and 12, and Release Verification 7 needs a clean guest, which is asked of the same provider.
+- Plan acceptance authorizes no row of Release Execution; each needs its own `git-workflow` authority.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-08, with D81 and D82, items 1 to 9, the Release Verification rows 1 to 13 and the size stated under the Release Verification Plan, after three third-person and two second-person passes on the plan
+Implementation Authorization: 2026-12-08, for items 1 to 9; each row of Release Execution, each commit and push, each run of the earlier module (D11), each SET of outlet 8 and the link cut still need their own authority or the owner's act
 Superseded Plan Artifacts: none
 
-1. Freeze the candidate commit; run the integrated re-runs (Release Verification 1 to 5) and the version pre-check (Release Verification 8).
-2. Run the two-unit acceptance on the candidate (Release Verification 6) and, when the product changed after M20, the comparison of M20 again (Release Verification 11).
-3. Write the `0.1.0` changelog entry and verify it (Release Verification 9); execute Release Execution 1 to 5 under separate `git-workflow` authority.
-4. Verify the released objects and the clean-host installation (Release Verification 10, Release Verification 7); then set the next entry point (Release Execution 6).
+1. Write `docs/installation-procedure.md` as a procedure page (prerequisites, numbered steps, Verification) for a build and installation from a clone of the repository at a tag, and add it to `docs/SUMMARY.md`. The page names the tag by a placeholder, because the tag `0.1.0` does not exist yet; every command of the page is run as shown on the Debian 13 host with the tag `0.0.14` in its place. Closed by a second-person pass on the page and by its commit on `origin/master`.
+2. Prepare Release Verification 6 without a unit. (a) Its startup file: written by `startup_from_bindings.pl` as in M20 item 8, with the lines added that load `snmp3Endpoint.db` for each endpoint and `snmp3Runtime.db`, so that the state records of M18 are in the IOC, in a private directory under `work/m11-units/`; loaded without `iocInit`, it rejects no record. (b) `docs/snmp-performance/tools/link_check.pl`, a judge in Perl of a run that `measure_run.pl` holds: from a `camonitor` log of the alarm fields and one of the `AMSG` of every input record, and from the times of a cut and of a restore given as options, it reports per unit the records and their messages in each interval. It is proven on the fixture agents in the setup of M20 / T6 (`measure_run.pl` with the relays before two fixture agents and the IOC of M20 / T5 (a)), one agent stopped and continued, with one mutation of the judge. Closed by the load of (a), the proof run of (b) and the commit of `link_check.pl` on `origin/master`; the throwaway sampler of M16 / T4 under `work/` is not used.
+3. Name the candidate: the commit of `origin/master` after items 1 and 2, so that no file but `CHANGELOG.md` and this register changes after it. For each source check of the Integrated Verification table, read from the cell scripts which cell of the matrix holds it and write the cell into the table. Closed by the table with no row without a cell, or with the row reported to the owner.
+4. Pre-change checks on the candidate without a unit: the matrix on Debian 13 (Release Verification 1 to 4 and 12); on the Rocky Linux 8.10 guest first `run_matrix.py --rehearsal`, because the matrix has not run on that system before, then the library identity and the matrix (Release Verification 5 and 12); and the version pre-check (Release Verification 8). Stop at the first failure.
+5. Pre-change checks on the two units: Release Verification 6, then Release Verification 11. Stop at the first failure.
+6. Record the results of items 4 and 5 and commit them as the pre-change evidence, under separate commit authority.
+7. Write the `0.1.0` entry of `CHANGELOG.md` from the entries `0.0.2` to `0.0.14`, with the known limits of the release; second-person pass; commit it alone (Release Execution 1) and check it (Release Verification 9), which also requires that the release candidate differs from the candidate of item 3 in `CHANGELOG.md` and this register only. Record the result and commit it as the readiness evidence; that commit is the release candidate that the tag names.
+8. Release Execution 2 to 9, each under its own authority, with the command, the authority, the time and the result kept in `work/m11-evidence/release-log.txt`.
+9. Post-release checks: Release Verification 10, 7 and 13. Then the closure of this unit with the next entry point (Release Execution 10).
 
 ##### Integrated Verification
 
 | Source Check | Re-run Trigger | Shared Surface | Release Verification Label | Expected Result | Result Evidence |
 | --- | --- | --- | --- | --- | --- |
-| M1 / T1 | any later change to `Config.cpp` or `Supervisor.cpp` | process spawn | Release Verification 1 | Lists identical | pending |
-| M4 / T1, M4 / T2 | M5, M7, M8 | request outcome and batch rules | Release Verification 2 | Split and message as specified | pending |
-| M5 / T1 | M7, M8 | outcome path | Release Verification 4 | SET completion and alarms as specified | pending |
+| M1 / T1 | any later change to `Config.cpp` or `Supervisor.cpp` (seven commits since tag `0.0.2`) | process spawn | Release Verification 1 | Lists identical | pending |
+| M4 / T1, M4 / T2 | M5, M7, M8, M21, M24, M27 | request outcome and batch rules | Release Verification 2 | Split and message as specified | pending |
+| M5 / T1 | M7, M8, M24, M27 | outcome path | Release Verification 4 | SET completion and alarms as specified | pending |
 | M10 / T2 | any library change after M10 | installed library identity | Release Verification 5 | Intended libraries load | pending |
-| M20 / T1, M20 / T2, M20 / T3 | any change of the product after M20 | request path, outcome path and response time | Release Verification 11 | The criteria of M20 are met | pending |
+| M16 / T1, M16 / T2, M16 / T3 | M9, M21, M27 (`Peer.cpp`, `DeviceSupport.cpp`) | state of an endpoint and record message | Release Verification 12 | The cell `recovery` passes | pending |
+| M7 / T1 to T8, M8, M9, M18, M19, M21, M22, M24, M26, M27 (the fixture checks of each) | every change of the product after the unit closed (21 product files changed since tag `0.0.9`) | the module as one product | Release Verification 12 | Every cell of the matrix is PASS, or NOT APPLICABLE by the policy of the host | pending |
+| M20 / T1, M20 / T2, M20 / T3 | any change of the product after M20 (`faf09da`, `5c5a85e`, `3ddb176`) | request path, outcome path and response time | Release Verification 11 | The criteria of M20 are met | pending |
 
 ##### Production Environment Tests
 
 | Release Verification Label | Timing | System | Version | Architecture | Deployment Path | Method | Expected Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Release Verification 6 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | M3 three phases plus M4, M7, M8, M9 and M21 criteria on the candidate | All criteria met | pending |
-| Release Verification 11 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | the comparison of M20 repeated on the candidate | The criteria of M20 are met | pending |
-| Release Verification 7 | post-release | Clean Rocky Linux 8.10 host | 0.1.0 | x86_64 | documented installation procedure | Install from the release and run the fixture startup | IOC starts and acquires from the fixture agent | pending |
+| Release Verification 6 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | The candidate started with the startup file of item 2 (shell commands, MIB names, localized keys, subscriptions, state records) and held by `measure_run.pl`, reads only: every input record of both units filled with no alarm, the report with `bulks` above 0 where the profile allows it, the message size of each unit in its state record, the records of the subscriptions processing on their replies; then the link of one unit, named by the owner, cut by the owner for longer than the deadline budget and restored, with the alarm fields and the `AMSG` of every input record monitored over Channel Access and judged by `link_check.pl` (item 2) | All inputs filled; while the link is cut every record of that unit shows `no reply` in every sample after the first timeout and the other unit stays without alarm; after the restore the records are without alarm with the IOC left running | pending |
+| Release Verification 11 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | The comparison of M20 item 9 repeated on the candidate with `measure_run.pl` (three matched pairs of 300 s), and the three SETs of outlet 8 of M20 item 5 with the timer of M25 | The criteria of M20 are met | pending |
+| Release Verification 7 | post-release | Clean Rocky Linux 8.10 host | 0.1.0 | x86_64 | the installation procedure page of item 1, from the tag `0.1.0` | Follow the page step by step and run its Verification section | The module is installed and the IOC of the page acquires from the fixture agent | pending |
 
 ##### Version Changes
 
 | Field | File | Before | Planned After | Pre-check | Pre-check Label | Post-check | Post-check Label |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| latest changelog entry | `CHANGELOG.md` | the number of the last closed unit | `0.1.0` | read the first entry heading | Release Verification 8 | read the first entry heading | Release Verification 9 |
+| latest changelog entry | `CHANGELOG.md` | `0.0.14` | `0.1.0` | read the first entry heading | Release Verification 8 | read the first entry heading | Release Verification 9 |
 
 ##### Release Execution
 
 | Step | Action | Authorization | Expected Result | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Commit the `0.1.0` changelog entry | Commit/add scope or user-run | Commit on master | pending |
-| 2 | Push master | Push scope or user-run | `origin/master` at the commit | pending |
-| 3 | Annotated tag `0.1.0` on that commit | Tag create scope or user-run | Tag object | pending |
+| 1 | Commit the `0.1.0` changelog entry alone, then the readiness evidence | Commit/add scope or user-run, once for each | Two commits on master, the second the release candidate | pending |
+| 2 | Push master | Push scope or user-run | `origin/master` at the release candidate | pending |
+| 3 | Annotated tag `0.1.0` on the release candidate | Tag create scope or user-run | Tag object | pending |
 | 4 | Push the tag | Tag push scope or user-run | Tag on origin | pending |
 | 5 | `gh release create 0.1.0 --notes-file` with the changelog entry | user-run | Release page | pending |
-| 6 | Set the next entry point of this register | documentation commit | Register points past `0.1.0` | pending |
+| 6 | Write the body of issue #10 from this detail (`reconcile.md`, Projection) | Issue scope or user-run | The body of issue #10 holds the plan of D81 and its results | pending |
+| 7 | Close issue #10 | Issue scope or user-run | Issue #10 closed | pending |
+| 8 | Close the GitHub milestone `0.1.0` | user-run | Milestone closed | pending |
+| 9 | The next release line, by the owner's decision: its canonical document, or the recorded decision to open none | documentation commit | One of the two recorded | pending |
+| 10 | Record the post-release results and set the next entry point of this register | documentation commit | Register points past `0.1.0` | pending |
 
 ##### Release Verification Plan
 
 | Label | Layer | Timing | Method | Environment | Expected Result | Evidence Target |
 | --- | --- | --- | --- | --- | --- | --- |
-| Release Verification 1 | Configuration | pre-change | `ConfigTest` | Linux host | Lists identical | test receipt |
-| Release Verification 2 | Native and scheduler | pre-change | `NativeTest`, `SchedulerTest` | Linux host | Split and message as specified | test receipts |
-| Release Verification 3 | Record | pre-change | `RecordTest` input and output cases | Linux host | Records behave as specified | test receipt |
-| Release Verification 4 | Record | pre-change | `RecordTest` SET cases | Linux host | Completion and alarms as specified | test receipt |
-| Release Verification 5 | Installed libraries | pre-change | consumer identity inspection | Debian 13 and Rocky Linux 8.10 | Intended libraries load | inspection record |
-| Release Verification 6 | Device acceptance | pre-change | laboratory two-unit run | Laboratory IOC | All criteria met | run record under `work/` summarized here |
-| Release Verification 7 | Installation | post-release | documented installation on a clean host | Rocky Linux 8.10 | IOC acquires from the fixture agent | installation record |
-| Release Verification 8 | Version | pre-change | read `CHANGELOG.md` first heading | repository | the number of the last closed unit | command output |
-| Release Verification 9 | Version | post-change | read `CHANGELOG.md` first heading | repository | `0.1.0` | command output |
-| Release Verification 10 | Release objects | post-release | `git rev-parse 0.1.0^{commit}` and `gh release view 0.1.0` | repository and GitHub | Tag and release on the changelog commit | command output |
-| Release Verification 11 | Device acceptance | pre-change | the comparison of M20 repeated on the candidate | Laboratory IOC | The criteria of M20 are met | run record under `work/` summarized here |
+| Release Verification 1 | Configuration | pre-change | The cell of the matrix that holds M1 / T1 (item 3), in the run of Release Verification 12 | Debian 13 host | Lists identical | `cells.tsv` and the log of the cell |
+| Release Verification 2 | Native and scheduler | pre-change | The cells that hold M4 / T1 and M4 / T2 (item 3), in that run | Debian 13 host | Split and message as specified | `cells.tsv` and the logs of the cells |
+| Release Verification 3 | Record | pre-change | The record cells (`rec-*`, `record-shutdown`, `record-startup`, `record-ca`), in that run | Debian 13 host | Records behave as specified | `cells.tsv` |
+| Release Verification 4 | Record | pre-change | The cell that holds M5 / T1 (item 3), in that run | Debian 13 host | Completion and alarms as specified | `cells.tsv` and the log of the cell |
+| Release Verification 5 | Installed libraries | pre-change | The cell `library-names` and `ldd` of `snmp3Ioc` and `snmp3Worker` on each host | Debian 13 and Rocky Linux 8.10 | Intended libraries load | inspection record |
+| Release Verification 6 | Device acceptance | pre-change | laboratory two-unit run with one link cut | Laboratory IOC | All criteria met | run record under `work/` summarized here |
+| Release Verification 7 | Installation | post-release | the installation procedure page on a clean host | Rocky Linux 8.10 | The IOC of the page acquires from the fixture agent | installation record |
+| Release Verification 8 | Version | pre-change | read `CHANGELOG.md` first heading | repository | `0.0.14` | command output |
+| Release Verification 9 | Version | post-change | read `CHANGELOG.md` first heading; `git diff --stat` from the candidate of item 3 to the release candidate | repository | `0.1.0`; only `CHANGELOG.md` and this register differ | command output |
+| Release Verification 10 | Release objects | post-release | `git ls-remote --tags origin refs/tags/0.1.0 'refs/tags/0.1.0^{}'` and `gh release view 0.1.0` | repository and GitHub | Tag and release on the release candidate | command output |
+| Release Verification 11 | Device acceptance | pre-change | the comparison of M20 repeated on the candidate, with the three SETs of outlet 8 | Laboratory IOC | The criteria of M20 are met | run record under `work/` summarized here |
+| Release Verification 12 | Whole product | pre-change | `tests/rewrite/run_matrix.py --stages environment,ordinary,instrumented,controls,load` on the candidate, every stage of the matrix, once on each host, with the default times of the stage `load` (300 s of warm-up and 3600 s of load) (D82) | Debian 13 and Rocky Linux 8.10 | Every cell PASS, or NOT APPLICABLE by the policy of the host; no cell FAIL, INCOMPLETE or NOT RUN | `cells.tsv` and `environment.json` of each run |
+| Release Verification 13 | Tracker | post-release | `gh issue view 10` and the state of the GitHub milestone `0.1.0` | GitHub | Both closed | command output |
+
+Size of the checks, stated before the runs and widened only by the owner: Release Verification 12 one matrix run of the five stages on each host, which holds one hour of sustained load, after one rehearsal run on the Rocky Linux 8.10 guest; item 2 one load of the startup file and one proof run of `link_check.pl` with one mutation; Release Verification 6 one start of the candidate on the units and one link cut of one unit; Release Verification 11 three matched pairs of 300 s, six runs, and three SETs; Release Verification 7 one installation on one clean host. A run that fails from the environment is reported and run again once, alone.
 
 ##### Release Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| Release Verification 1 | Not run | Linux host | Pending | none |
-| Release Verification 2 | Not run | Linux host | Pending | none |
-| Release Verification 3 | Not run | Linux host | Pending | none |
-| Release Verification 4 | Not run | Linux host | Pending | none |
+| Release Verification 1 | Not run | Debian 13 host | Pending | none |
+| Release Verification 2 | Not run | Debian 13 host | Pending | none |
+| Release Verification 3 | Not run | Debian 13 host | Pending | none |
+| Release Verification 4 | Not run | Debian 13 host | Pending | none |
 | Release Verification 5 | Not run | Debian 13 and Rocky Linux 8.10 | Pending | none |
 | Release Verification 6 | Not run | Laboratory IOC | Pending | none |
 | Release Verification 7 | Not run | Rocky Linux 8.10 | Pending | none |
@@ -2663,6 +2687,8 @@ Superseded Plan Artifacts: none
 | Release Verification 9 | Not run | repository | Pending | none |
 | Release Verification 10 | Not run | repository and GitHub | Pending | none |
 | Release Verification 11 | Not run | Laboratory IOC | Pending | none |
+| Release Verification 12 | Not run | Debian 13 and Rocky Linux 8.10 | Pending | none |
+| Release Verification 13 | Not run | GitHub | Pending | none |
 
 ##### Closure Evidence
 
