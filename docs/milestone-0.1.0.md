@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete since 2026-12-08. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 to 3 are done (2026-12-09 UTC), the candidate is `9b81b02`; item 4 ran on the candidate `9b81b02` and found five test defects on Rocky Linux 8.10 (D85), so M29, which fixes them, is in progress (plan accepted and authorized 2026-12-09, items 1 and 2 done; the commit and push of the changed tests is next, then T1 and T2 on that commit); after it, item 3 names a new candidate and item 4 runs again; whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete since 2026-12-08. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 to 3 are done (2026-12-09 UTC), the candidate is `9b81b02`; item 4 ran on the candidate `9b81b02` and found five test defects on Rocky Linux 8.10 (D85), so M29, which fixes them, is in progress (plan accepted and authorized 2026-12-09; items 1 and 2 done and committed in `df7661a`; T1 passed for the four cells; by D86 item 2b, the matching of `tsan.pl`, is next in M29, and M30, the definition of `LastRestartUs` in the worker, has its plan accepted and authorized on 2026-12-09 with item 1 next); after it, item 3 names a new candidate and item 4 runs again; whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -48,9 +48,10 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Platform | M26 | Build against Net-SNMP 5.8 of Rocky Linux 8.10 | Milestone | Complete | No | D76 | The module builds and installs from one source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4, and a MIB file given by place is read on both; [detail](#m26---build-against-net-snmp-58-of-rocky-linux-810) |
 | Records | M27 | Record message of a unit that does not answer | Milestone | Complete | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; tag `0.0.14`; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
 | Tests | M29 | Matrix cells on Rocky Linux 8.10 | Milestone | In progress | No | D84, D85 | The five test defects that the matrix of the candidate showed on Rocky Linux 8.10 are fixed in `tests/rewrite/`, each seen to matter there, and the matrix passes on both hosts but `mib-tools` on Rocky; no product change; [detail](#m29---matrix-cells-on-rocky-linux-810) |
-| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, D81, D82, D83, D84, D85 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Platform | M30 | Restart interval constant of the worker under C++14 | Milestone | In progress | No | D86 | `LastRestartUs` of the worker is valid in C++14, so the worker links on Rocky Linux 8.10 at every optimization the build uses; tag `0.0.15`; [detail](#m30---restart-interval-constant-of-the-worker-under-c14) |
+| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, M30, D81, D82, D83, D84, D85, D86 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 21 Complete, 2 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 21 Complete, 3 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -141,6 +142,7 @@ Current work tally: 21 Complete, 2 In progress, 0 Not started, 0 Blocked; G1 Com
 | D83 | M11 item 3: two source checks of the Integrated Verification table have no cell of the matrix. `snmp3EnvTest` of M1 / T1 and M1 / T2 is built by `tests/rewrite/Makefile` and run by no cell, so Release Verification 1 runs it by itself on the candidate, as M1 did, and no cell is added before the release. M10 / T2 was a manual check with a scratch build of another ABI number; the number stays 1 (D29), so the difference it checked cannot arise, and the row names M10 / T1, which the cell `library-names` holds, in its place. | 2026-12-09 |
 | D84 | M11: the matrix runs on the Rocky Linux 8.10 guest with Python 3.9 of the package `python39`, installed on the guest by the owner's choice of 2026-12-09. The guest had Python 3.6.8 only, and the matrix needs 3.7 or later: `run_matrix.py` passes `capture_output` to `subprocess.run`, which 3.6 rejects with a `TypeError`, and `test_records.py` uses an assignment expression, a `SyntaxError` in 3.6. The system `python3` stays 3.6.8; the run puts a link `python3` to `python3.9` first in its `PATH`. The build and the use of the module need no Python. | 2026-12-09 |
 | D85 | The matrix of the candidate `9b81b02` showed five defects of the test code on Rocky Linux 8.10 and none of the product (M11 item 4, the causes in M29). They are fixed before the release as a unit of their own, M29, with its own plan and checks, and not inside M11: M11 depends on M29, and its item 3 names a new candidate after M29 lands. The results of M11 item 4 on `9b81b02` stay as the record of that candidate. | 2026-12-09 |
+| D86 | T1 of M29 on 2026-12-09 showed two defects that the earlier sanitizer failures had hidden. The cell `tsan` lists 14 reports of EPICS Base as not classified, because a pattern of `tsan.supp` must match the `SUMMARY` line and the thread sanitizer of gcc 8 names its interceptor there (`libtsan.so.0 ... in pthread_mutex_lock`) where that of Debian 13 names the frame of Base; the reports are the lock order of Base at the shutdown of an IOC that line 5 of `tsan.supp` already classifies. This is a defect of the test and widens M29. The worker does not define `LastRestartUs` outside its class, which C++14 requires for its use in `std::min`; this is a defect of the product, fixed before the release in a unit of its own, M30, with its own changelog entry and tag `0.0.15`. M11 depends on both. | 2026-12-09 |
 
 ### ID Migration
 
@@ -2580,9 +2582,10 @@ The matrix of the release candidate `9b81b02` ran on 2026-12-09 on Debian 13 wit
 ##### Scope
 
 - The five test defects above, each fixed in the test code so that the cell runs on Rocky Linux 8.10 (bash 4.4, Perl 5.26, Python 3.9 by D84, Net-SNMP 5.8) and on Debian 13.
+- By D86, the classification of the cell `tsan`: a pattern of `tsan.supp` matches the `SUMMARY` line only, and the thread sanitizer of gcc 8 names its interceptor there, so the 14 reports of the lock order of EPICS Base at the shutdown of an IOC, which line 5 of `tsan.supp` classifies on Debian 13, stay unclassified on Rocky Linux 8.10.
 - The matrix on both hosts on the changed tree.
 
-Out of scope: any change of the product; support of the matrix on Python 3.6 (D84); the MIB files of `mib-tools`, a cell that the policy of the host makes NOT APPLICABLE; Backlog M28.
+Out of scope: any change of the product, the definition of `LastRestartUs` included (M30); support of the matrix on Python 3.6 (D84); the MIB files of `mib-tools`, a cell that the policy of the host makes NOT APPLICABLE; Backlog M28.
 
 ##### Completion Criteria
 
@@ -2599,13 +2602,14 @@ Out of scope: any change of the product; support of the matrix on Python 3.6 (D8
 ##### Implementation Plan
 
 Plan Status: accepted
-Plan Acceptance: 2026-12-09, with D84 and D85, items 1 to 3 and the checks T1 to T3 with the size stated under the Test Plan, after three third-person and two second-person passes on the plan
-Implementation Authorization: 2026-12-09, for items 1 to 3; the commit and push of the changed tests and every package installed on the guest still need their own authority
+Plan Acceptance: 2026-12-09, with D84 and D85, items 1 to 3 and the checks T1 to T3 with the size stated under the Test Plan, after three third-person and two second-person passes on the plan; the revision of T2 (a scan of 10 s) and, by D86, item 2b, accepted by the owner's choice of 2026-12-09
+Implementation Authorization: 2026-12-09, for items 1 to 3; the commit and push of the changed tests and every package installed on the guest still need their own authority; item 2b and the revised T2 authorized by the same choice
 Superseded Plan Artifacts: none
 
 1. Before a change, on the guest, in the copy of `9b81b02` that M11 item 4 built there, with Python 3.9 first in `PATH` (D84): `run_matrix.py --stages environment,ordinary --only <cell>` for each of the four cells `module-state`, `record-startup`, `record-ca` and `native-adapter`, and `run_matrix.py --stages environment,instrumented,controls` for the sanitizer cells; record each failure and its cause. Also read how `test_native.py` (`build_sanitizers()`) and `run_independence.py` (the cell `lifecycle`) use `NativeProbe.cpp`, which did not fail on the guest. Closed by that record.
 2. Fix the five defects in `tests/rewrite/` only: the wait of `test_module_state.bash` for the expected state; `allow_nonref` where `record_startup.pl` encodes a value that can be a scalar; a time source of bash 4.4 in `test_record_ca.bash`; a wrapper of `test_native.py` that runs under the interpreter of the test and passes no argument that 3.6 rejects; the definition of `SNMP3_ADD_MIBFILE_STREAM` in `build_r5_sanitizers.py`, `build_tsan.bash` (the job `build_product snmp3NativeProbe`) and `build_sanitizers()` of `test_native.py` (its job `snmp3NativeProbe`, used by the cell `san-native-adapter`, found in item 1) when `net-snmp-config --version` is below 5.9, as the Makefile of the product decides it. Closed by T1 and T2.
 The changed test files are committed and pushed under separate commit and push authority before any run of the changed tree; that commit is the changed tree of T1, T2 and T3. It reaches the guest as `git archive` of the commit with its full hash in a `.commit` file at the root, which `run_matrix.py` records as the commit, and is built there with `make` and `make -C tests/rewrite`.
+2b. By D86: `tsan.pl` classifies a report by the frames of its lock stacks as well as by its `SUMMARY` line, so that a pattern of `tsan.supp` that names a library matches a report whose frames below the interceptor of the thread sanitizer lie in that library and none in the module; a report with a frame of the module still fails the cell. Closed by T1 on the guest and by a run of `tsan.pl` on the retained logs of T1 (`work/m11-evidence/m29/t1`), with one mutation of the new matching.
 3. The matrix with all five stages on the changed tree, on Debian 13 and on the guest. Closed by T3.
 
 ##### Test Plan
@@ -2613,7 +2617,7 @@ The changed test files are committed and pushed under separate commit and push a
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Cells | The commands of item 1 on the copy of the commit of the changed tests on the guest, after their failures on the copy of `9b81b02` | Rocky Linux 8.10 guest | Each fails before and passes after |
-| T2 | Mutation | In two copies of the changed tree, the endpoint records of B loaded with `SCAN=2 second` (a macro of `snmp3Endpoint.db`) so that the scanned `PeerState` lags a change by up to 2 s, inside the bound of 5 s of the waits of the cell (`SCAN_SECONDS`); in one copy the wait changed back to "not normal". The cell `module-state` run three times on each copy | Debian 13 host | The check `peer-after-B` fails in at least one run of the copy with the old wait and passes in all three runs of the copy with the changed wait; a copy with the old wait that passes all three runs leaves the mutation unproven, which is reported |
+| T2 | Mutation | In two copies of the changed tree, the endpoint records of B loaded with `SCAN=10 second` (a macro of `snmp3Endpoint.db`) so that the scanned `PeerState` lags a change by up to 10 s, and the bound of the waits of the cell (`SCAN_SECONDS`) raised from 5 s to 15 s; in one copy the wait changed back to "not normal". The cell `module-state` run three times on each copy, judged on `peer-after-B` alone: the slow scan delays every state record of B, so `batch-shared-B` fails in both copies by the setting and is not judged | Debian 13 host | The check `peer-after-B` fails in at least one run of the copy with the old wait and passes in all three runs of the copy with the changed wait; a copy with the old wait that passes all three runs leaves the mutation unproven, which is reported |
 | T3 | Regression | `run_matrix.py --stages environment,ordinary,instrumented,controls,load` on the commit of the changed tests, once on each host (a worktree on Debian 13, the archive copy on the guest) | Debian 13 and Rocky Linux 8.10 | Debian every cell PASS; Rocky every cell PASS but `mib-tools` NOT APPLICABLE |
 
 Size of the checks, stated before the build and widened only by the owner: item 1 four cell runs and one instrumented stage on the guest; T1 the same on the changed tree; T2 three runs on each of two copies; T3 one matrix run of the five stages on each host.
@@ -2626,9 +2630,74 @@ Size of the checks, stated before the build and widened only by the owner: item 
 | T2 | Not run | Debian 13 host | Pending | none |
 | T3 | Not run | Debian 13 and Rocky Linux 8.10 | Pending | none |
 
+T1 on 2026-12-09 from 16:10Z on the guest, in the copy of `df7661a` (its `.commit`), built with no error and no warning: `module-state`, `record-startup`, `record-ca` and `native-adapter` PASS, each of which failed in item 1; the sanitizer build passed `NativeProbe.cpp` and stopped at the link of `snmp3Worker` on `LastRestartUs` (M30), and `tsan` ran every program and failed on 14 reports of EPICS Base that `tsan.supp` does not match on gcc 8 (D86). T1 stays open for the sanitizer stage, which runs again after M30 and item 2b. The matrix of T3 on Debian 13, started at 16:12Z on `df7661a`, is superseded by those changes. Evidence `work/m11-evidence/m29/t1`.
+
+T2, first form, on 2026-12-09 from 16:10Z to 16:11Z on the Debian 13 host, two worktrees of `df7661a` with the endpoint records of B at `SCAN=2 second`: `peer-after-B` passed in all three runs of both copies, so the old wait did not lose the race and the mutation was not shown; `batch-shared-B` failed in all six runs (`0 0` for `1 3`), because the macro slows every state record of B and the cell reads them right after a wait on A. By the owner's choice of 2026-12-09 T2 took the form above. Evidence `work/m11-evidence/m29/t2`.
+
 Item 1, on 2026-12-09 from 10:23Z to 10:25Z on the guest, in the copy of `9b81b02` (its `.commit`), with Python 3.9 first in `PATH`: `module-state` FAIL on `peer-after-B` (`unverified MAJOR` for `changed MAJOR`), the race seen a second time; `record-startup` FAIL, `hash- or arrayref expected (not a simple scalar, use allow_nonref ...)` in both failure cases; `record-ca` INCOMPLETE, `EPOCHREALTIME: unbound variable` at line 78; `native-adapter` FAIL, the 6 checks `rejected-before-session-discovery`; the stages `environment,instrumented,controls`: `san-build` and `tsan` INCOMPLETE and `controls` NOT RUN, the two sanitizer builds stopping at `NativeProbe.cpp:128` on `add_mibfile`. Each failure has the cause of the Summary. Read without a run: `run_independence.py` (cell `lifecycle`) compiles nothing and reads the object names and `ldd` of the ordinary build; `build_sanitizers()` of `test_native.py` compiles `NativeProbe.cpp` without the definition, for the cell `san-native-adapter`, which the first sanitizer failure kept from running, so item 2 names it too. Evidence `work/m11-evidence/m29/m29-item1`.
 
 Item 2, on 2026-12-09 (UTC), in `tests/rewrite/` only, no file under `snmp3App` changed: `module_state.pl` has the command `reach`, which waits until a field reads a value or the bound of 5 s passes, and `test_module_state.bash` waits with it for `changed` of B and `unverified` of C; `record_startup.pl` compares values through one encoder with `allow_nonref` in place of the five lines that encoded with a default encoder; `test_record_ca.bash` reads milliseconds with `date +%s%3N` in place of `EPOCHREALTIME`; the wrapper that `test_native.py` writes starts with the interpreter of the test (`sys.executable`) and calls `Popen` with `universal_newlines=True`; `build_r5_sanitizers.py`, `build_tsan.bash` and `build_sanitizers()` of `test_native.py` add `-DSNMP3_ADD_MIBFILE_STREAM` when `net-snmp-config --version` is below 5.9 by the rule of `snmp3App/native/Makefile` (5.8 and 4.2 add it, 5.9.4, 5.9.4.pre2, 5.10 and 6.0 do not, the same in both languages). On the Debian 13 host, a check that the change breaks nothing there and not a result of T1 to T3: the cells `module-state`, `record-startup`, `record-ca` and `native-adapter` run alone with `--stages environment,ordinary --only` PASS, and `build_r5_sanitizers.py` ends with exit 0 (`work/m11-evidence/m29/item2-debian`); after the review changed the version reads of the two Python files to `text=True`, `native-adapter` and `build_r5_sanitizers.py` ran again at 10:48Z on the final bytes with the same results (`final`, with `sources.sha256`). A third-person pass and two second-person passes on the change, the last with no finding above the floor.
+
+##### Closure Evidence
+
+- none
+
+#### M30 - Restart interval constant of the worker under C++14
+
+Origin: 0.1.0 / M30
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+`snmp3App/native/WorkerMain.cpp` declares `static constexpr uint64_t FirstRestartUs=20000, LastRestartUs=15000000;` inside the class of the address worker and defines neither outside it, and line 180 passes `LastRestartUs` to `std::min<uint64_t>`, which takes its arguments by reference. In C++14 a static constexpr data member used that way needs a definition outside the class; in C++17 it is inline and needs none. The compiler of Rocky Linux 8.10, gcc 8.5, takes C++14 by default (`__cplusplus` 201402) and that of Debian 13 C++17 (201703), and the build names no `-std`. On Rocky Linux 8.10 the ordinary build, at `-O3` (`OPT_CXXFLAGS_YES` of EPICS Base with `HOST_OPT=YES`), links because the value is folded in, and the sanitizer build at `-O1` stops with `undefined reference to (anonymous namespace)::AddressWorker::LastRestartUs` (M29 / T1, 2026-12-09). That a build without optimization, as `HOST_OPT=NO` makes it (`OPT_CXXFLAGS_NO = -g`), fails the same way is not yet observed; item 1 checks it. The other two constants of the class, `RestartFailures` (a comparison) and `FirstRestartUs` (an initializer), are used by value; no other class of the module declares a static constexpr member.
+
+##### Scope
+
+- `snmp3App/native/WorkerMain.cpp`: `LastRestartUs` valid in C++14 as in C++17, by a definition outside the class or by passing a copy of its value.
+- A check on the Rocky Linux 8.10 guest that fails before the change and passes after.
+
+Out of scope: a `-std` option of the build; any other change of the worker.
+
+##### Completion Criteria
+
+- On the Rocky Linux 8.10 guest, the sanitizer build of `build_r5_sanitizers.py` fails at `snmp3Worker` before the change and passes it after, and the build with `HOST_OPT=NO` links after the change.
+- On Debian 13 the ordinary matrix stage keeps the names and statuses of its cells.
+- A `CHANGELOG.md` entry and the annotated tag `0.0.15`.
+
+##### Dependencies And Decisions
+
+- D86 (2026-12-09) creates this unit before the release; M11 depends on it.
+- M29 brings the guest and the sanitizer builds to the point where this defect shows.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-09, with D86, items 1 to 3 and the checks T1 and T2 with the size stated under the Test Plan, after two third-person and two second-person passes on the plan
+Implementation Authorization: 2026-12-09, for items 1 to 3; each commit, push and the tag still need their own authority
+Superseded Plan Artifacts: none
+
+1. Before a change, on the guest: `make HOST_OPT=NO` in a new copy of `df7661a`, made as M29 makes its copies (`git archive` of the commit with its full hash in a `.commit` file, as the guest has no git), which builds the module without optimization, and record whether `snmp3Worker` links. Closed by that record; when it links, the owner decides whether the sanitizer build alone stands for the check of T1.
+2. Change `WorkerMain.cpp` as the Scope says, with a comment that states why. Closed by T1 and T2.
+The change is committed and pushed under separate commit and push authority before T1 and T2; that commit is the changed commit of T1 and T2, and it reaches the guest as the copy of item 1 does.
+3. After T1 and T2: the `CHANGELOG.md` entry `0.0.15`, committed and pushed under separate authority, then the annotated tag `0.0.15` on that commit under separate tag authority.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Build | `make HOST_OPT=NO` on a copy of the changed commit, and `build_r5_sanitizers.py` | Rocky Linux 8.10 guest | `snmp3Worker` links without optimization; the sanitizer build passes `snmp3Worker` |
+| T2 | Regression | `run_matrix.py --stages environment,ordinary` on the changed commit | Debian 13 host | The cells keep their names and statuses |
+
+Size of the checks, stated before the build and widened only by the owner: item 1 one build; T1 one build and one sanitizer build; T2 one run of two stages.
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Rocky Linux 8.10 guest | Pending | none |
+| T2 | Not run | Debian 13 host | Pending | none |
 
 ##### Closure Evidence
 
