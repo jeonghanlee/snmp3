@@ -177,7 +177,9 @@ void AddressWorker::batch()
             found->second->close(); sessions.erase(found); found=sessions.end();
             native->forgetEngineTime(engine);
             peer.nextAt=ipc::add(nowUs(),peer.intervalUs);
-            peer.intervalUs=std::min<uint64_t>(peer.intervalUs*2,LastRestartUs);
+            // std::min takes its arguments by reference, and a static constexpr member bound to a reference
+            // needs a definition outside the class in C++14 (the default of gcc 8); a copy of the value needs none.
+            peer.intervalUs=std::min<uint64_t>(peer.intervalUs*2,uint64_t(LastRestartUs));
             // A profile that names its engine ID never discovers another one by opening a session, so the unit
             // is asked here.
             if(!binding->profile().securityEngineId.empty() && !replaced.count(activeEndpoint)) {
