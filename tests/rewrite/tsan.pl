@@ -91,10 +91,15 @@ sub classify {
     my @frames = access_frames($report);
     my ($summary) = grep { /^SUMMARY: / } $report->{lines}->@*;
     $summary = '' unless defined $summary;
+    # The first frame of the access and lock stacks that is not the interceptor of the thread sanitizer. The
+    # sanitizer of gcc 8 names its interceptor (libtsan) in the SUMMARY line of a lock-order report where later
+    # ones name this frame, so a pattern of tsan.supp is matched against both.
+    my ($first) = grep { !/\blibtsan\.so/ } @frames;
+    $first = '' unless defined $first;
     return ('module', 'a frame in the code of the module or of its tests')
         if grep { $_ =~ $MODULE_FRAME } @frames, $summary;
     for my $entry (@known) {
-        next unless $report->{kind} eq $entry->{kind} && $summary =~ $entry->{pattern};
+        next unless $report->{kind} eq $entry->{kind} && ($summary =~ $entry->{pattern} || $first =~ $entry->{pattern});
         return ('listed', $entry->{reason});
     }
     return ('unlisted', 'no frame in the module, and tsan.supp does not name it');
