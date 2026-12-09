@@ -34,6 +34,7 @@ directory holds: the SET of one outlet through an IOC record.
 | `interval_stats.pl` | `camonitor -tsc` lines of one record and an optional window | Intervals between new values on server and client time |
 | `measure_run.pl` | Targets file, IOC command, input record names and freshness records | Run directory with relay logs, `camonitor.log`, `inputs.json` and `run.json` |
 | `count_errors.pl` | `dbl` listing, `camonitor -tsc` log, `run.json` and IOC log | Alarm events per unit and error lines of the log |
+| `link_check.pl` | `dbl` listing, `camonitor -tsc` log of the `AMSG` of every input record, times of the cut and of the restore | Four checks of one cut and restore of the link of a unit, and the messages per unit and interval |
 | `outlet_set_time.pl` | Command record of one outlet, flag file, targets file or fixture session, observer | One JSON result per run: the time from each put to the changed state, the alarm of the record, and the restore |
 | `outlet_watch.c` | Unit address, SNMPv3 user and secret files, optional object identifier | One line per change of the object read: wall time in ms and value |
 
@@ -97,6 +98,8 @@ The IOC must name each unit by the listen address of its relay. With
 `--legacy-credentials` it writes the credential file of the earlier module into
 a new directory below `--credential-base` and removes it at `iocInit`.
 `count_errors.pl` reads the `run.json` of `measure_run.pl`.
+`link_check.pl` judges a run that `measure_run.pl` holds while the link of one
+unit is cut and restored; the `AMSG` log is taken by a second `camonitor`.
 `startup_from_bindings.pl` writes no passphrase and no unit address: the
 addresses of the sessions come from environment variables when the IOC starts,
 and only an address given with `--queue-limit` is written as given.
