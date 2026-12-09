@@ -73,10 +73,10 @@ function new_secret {
         die "cannot write a secret file"
 }
 
-# Sets NOW_MS to the wall clock in milliseconds.
+# Sets NOW_MS to the wall clock in milliseconds, read from GNU date because EPOCHREALTIME needs bash 5.0 and
+# Rocky Linux 8.10 has bash 4.4.
 function now_ms {
-    local microseconds="${EPOCHREALTIME/./}"
-    NOW_MS=$((microseconds / 1000))
+    NOW_MS="$(date +%s%3N)"
 }
 
 # Waits until a command succeeds, for at most the given seconds; the command runs once more when the time is over.

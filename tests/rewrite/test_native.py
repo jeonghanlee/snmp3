@@ -45,6 +45,10 @@ def build_sanitizers(output):
     common += ["-I" + str(path) for path in (ROOT / "snmp3App/src", ROOT / "snmp3App/native",
                base / "include", base / "include/os/Linux", base / "include/compiler/gcc")]
     native_flags = shlex.split(subprocess.check_output(["net-snmp-config", "--cflags"], text=True))
+    # NativeProbe.cpp calls add_mibfile with a stream argument below Net-SNMP 5.9, as snmp3App/native/Makefile decides.
+    version = subprocess.check_output(["net-snmp-config", "--version"], text=True).strip().split(".")
+    if int(version[0]) < 5 or (int(version[0]) == 5 and int(version[1]) < 9):
+        native_flags.append("-DSNMP3_ADD_MIBFILE_STREAM")
     native_libs = shlex.split(subprocess.check_output(["net-snmp-config", "--libs"], text=True))
     link = ["-L" + str(products), "-L" + str(ROOT / "lib" / ARCH), "-L" + str(base / "lib" / ARCH),
             "-Wl,-rpath,$ORIGIN:" + str(ROOT / "lib" / ARCH) + ":" + str(base / "lib" / ARCH)]
@@ -816,8 +820,8 @@ def adapter(runner):
             statement = {"version": "catalogue['version'] += '-external-difference'",
                          "type": "catalogue['authentication'][0]['type'] += 100",
                          "oid": "catalogue['authentication'][0]['oid'] += '.99'"}[difference]
-            wrapper.write_text("#!/usr/bin/python3\nimport json, subprocess, sys\n"
-                f"child = subprocess.Popen([{helper!r}, '--capabilities'], stdout=subprocess.PIPE, text=True)\n"
+            wrapper.write_text(f"#!{sys.executable}\nimport json, subprocess, sys\n"
+                f"child = subprocess.Popen([{helper!r}, '--capabilities'], stdout=subprocess.PIPE, universal_newlines=True)\n"
                 "output, _ = child.communicate(timeout=5)\n"
                 "print(json.dumps({'event':'external_helper_child_reaped','pid':child.pid,'returncode':child.returncode}), file=sys.stderr)\n"
                 "if child.returncode: sys.exit(child.returncode)\n"

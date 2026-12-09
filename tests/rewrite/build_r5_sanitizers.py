@@ -19,6 +19,10 @@ def build(output):
     common += ["-I" + str(p) for p in (ROOT / "snmp3App/src", ROOT / "snmp3App/native",
                base / "include", base / "include/os/Linux", base / "include/compiler/gcc")]
     native_flags = shlex.split(subprocess.check_output(["net-snmp-config", "--cflags"], text=True))
+    # NativeProbe.cpp calls add_mibfile with a stream argument below Net-SNMP 5.9, as snmp3App/native/Makefile decides.
+    version = subprocess.check_output(["net-snmp-config", "--version"], text=True).strip().split(".")
+    if int(version[0]) < 5 or (int(version[0]) == 5 and int(version[1]) < 9):
+        native_flags.append("-DSNMP3_ADD_MIBFILE_STREAM")
     native_libs = shlex.split(subprocess.check_output(["net-snmp-config", "--libs"], text=True))
     link = ["-L" + str(products), "-L" + str(base / "lib" / ARCH),
             "-Wl,-rpath,$ORIGIN:" + str(base / "lib" / ARCH)]

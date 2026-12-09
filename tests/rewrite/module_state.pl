@@ -219,6 +219,23 @@ sub command_await {
     return 0;
 }
 
+# Waits until a field reads the given value, or until the bound has passed. A field that already holds another
+# value of the same change (an earlier state of a settling endpoint) keeps the wait going. The bound is not an
+# error: the observation that follows records the field as it is, and its check judges it.
+# usage: reach DIR FIFO FIELD VALUE SECONDS
+sub command_reach {
+    my ($dir, $fifo_path, $field, $wanted, $seconds) = @_;
+    my $run = open_run($dir, $fifo_path);
+    my $end = time + $seconds;
+    while (1) {
+        my ($value) = fields($run, $field);
+        last if $value eq $wanted || time >= $end;
+        sleep $POLL_SECONDS;
+    }
+    close($run->{fifo});
+    return 0;
+}
+
 # Keeps the named fields and the lines of the runtime report as the observation LABEL.
 # usage: observe DIR FIFO STDOUT LABEL FIELD...
 sub command_observe {
@@ -350,13 +367,14 @@ sub command_judge {
 
 sub main {
     my ($command, @args) = @_;
-    my $usage = "usage: module_state.pl port|config|send|round|await|observe|judge ARGUMENTS\n";
+    my $usage = "usage: module_state.pl port|config|send|round|await|reach|observe|judge ARGUMENTS\n";
     defined $command or die $usage;
     return command_port() if $command eq 'port' && !@args;
     return command_config(@args) if $command eq 'config' && @args == 5;
     return command_send(@args) if $command eq 'send' && @args >= 3;
     return command_round(@args) if $command eq 'round' && @args >= 4;
     return command_await(@args) if $command eq 'await' && @args == 5;
+    return command_reach(@args) if $command eq 'reach' && @args == 5;
     return command_observe(@args) if $command eq 'observe' && @args >= 5;
     return command_judge(@args) if $command eq 'judge' && @args == 1;
     die $usage;

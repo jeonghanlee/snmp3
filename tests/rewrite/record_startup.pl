@@ -25,6 +25,9 @@ use Fcntl;
 use POSIX qw(ENXIO);
 use Scalar::Util qw(looks_like_number);
 
+# Compares two decoded values by their canonical text; allow_nonref takes a plain scalar, which JSON::PP before
+# 4.0 (Perl 5.26) rejects by default.
+my $COMPARE = JSON::PP->new->canonical->allow_nonref;
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(normal production-break production-continue failure-break failure-continue thread-normal thread-break
                thread-continue production-thread-break production-thread-continue);
@@ -345,7 +348,7 @@ sub companion_checks {
         my ($final, $restart) = @phases{qw(AfterShutdown restart)};
         my $stable = 1;
         for my $key (@PHASE_FIELDS[3 .. $#PHASE_FIELDS], qw(state records contexts reservations)) {
-            $stable = 0 unless JSON::PP->new->canonical->encode($restart->{$key}) eq JSON::PP->new->canonical->encode($final->{$key});
+            $stable = 0 unless $COMPARE->encode($restart->{$key}) eq $COMPARE->encode($final->{$key});
         }
         push @$checks, ['startup-restart-refused', $restart->{restart} == 0 && $stable];
     } else {
@@ -386,8 +389,8 @@ sub trace_checks {
     push @$checks, ['startup-trace-complete', !defined $evidence->{error} && !@{ $evidence->{cleanup_errors} || [] } &&
         is_true($evidence->{child_reaped}) && is_false($evidence->{forced_cleanup}) && ($evidence->{marker_count} // -1) == 1 &&
         ($evidence->{abi} // '') eq 'x86_64'];
-    push @$checks, ['startup-parent-limit-preserved', JSON::PP->new->canonical->encode($evidence->{parent_limit_before}) eq
-        JSON::PP->new->canonical->encode($evidence->{parent_limit_after}) && ref $limits eq 'ARRAY' && @$limits == 2];
+    push @$checks, ['startup-parent-limit-preserved', $COMPARE->encode($evidence->{parent_limit_before}) eq
+        $COMPARE->encode($evidence->{parent_limit_after}) && ref $limits eq 'ARRAY' && @$limits == 2];
     unless ($failure) {
         push @$checks, ['startup-traced-normal-unrestricted', !@limited];
         return;
@@ -397,8 +400,8 @@ sub trace_checks {
         my $original = $e->{original_limit};
         $valid = 0 unless ints($e, qw(flags return_value syscall at_ns exited_ns restored_ns)) && is_true($e->{thread}) &&
             ($e->{flags} & $CLONE_THREAD) && is_true($e->{after_starting}) && ref $original eq 'ARRAY' && @$original == 2 &&
-            JSON::PP->new->canonical->encode($e->{restored_limit}) eq JSON::PP->new->canonical->encode($original) &&
-            JSON::PP->new->canonical->encode($e->{restricted_limit}) eq JSON::PP->new->canonical->encode([0, $original->[1]]) &&
+            $COMPARE->encode($e->{restored_limit}) eq $COMPARE->encode($original) &&
+            $COMPARE->encode($e->{restricted_limit}) eq $COMPARE->encode([0, $original->[1]]) &&
             $e->{at_ns} < $e->{exited_ns} && $e->{exited_ns} <= $e->{restored_ns};
     }
     push @$checks, ['startup-thread-limit-restored', $valid];

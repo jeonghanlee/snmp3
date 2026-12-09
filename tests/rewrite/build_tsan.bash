@@ -87,6 +87,10 @@ function main {
               "-I${src}" "-I${native}" "-I${base}/include" "-I${base}/include/os/Linux"
               "-I${base}/include/compiler/gcc")
     read -r -a NATIVE_FLAGS <<< "$(net-snmp-config --cflags)"
+    # NativeProbe.cpp calls add_mibfile with a stream argument below Net-SNMP 5.9, as snmp3App/native/Makefile decides.
+    if net-snmp-config --version | awk -F. '{ exit !($1 < 5 || ($1 == 5 && $2 + 0 < 9)) }'; then
+        NATIVE_FLAGS+=(-DSNMP3_ADD_MIBFILE_STREAM)
+    fi
     read -r -a NATIVE_LIBS <<< "$(net-snmp-config --libs)"
     LINK=("-L${PRODUCTS}" "-L${base}/lib/${ARCH}" "-Wl,-rpath,\$ORIGIN:${base}/lib/${ARCH}")
     local record_libs="-lsnmp3 -lsnmp3Wire -ldbRecStd -ldbCore -lca -lCom"

@@ -165,6 +165,12 @@ function await_change {
     tool await "${MAIN}" "${MAIN}/ioc.stdin" "$1" "$2" "${SCAN_SECONDS}"
 }
 
+# Waits until a scanned field reads the value its state settles at. A wait for a change away from the first
+# value ends on an earlier state of the same change (Pending reads as unverified before changed).
+function await_value {
+    tool reach "${MAIN}" "${MAIN}/ioc.stdin" "$1" "$2" "${SCAN_SECONDS}"
+}
+
 function scenario {
     local port_a port_b port_c agent_b agent_c count end
     local -a startup
@@ -233,8 +239,8 @@ function scenario {
         sleep 1
     done
     observe_intr intr-returned || return 2
-    await_change SB_PeerState normal || return 2
-    await_change SC_PeerState normal || return 2
+    await_value SB_PeerState changed || return 2
+    await_value SC_PeerState unverified || return 2
     observe returned || return 2
 
     tool send "${MAIN}" "${MAIN}/ioc.stdin" snmp3Stop || return 2
