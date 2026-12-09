@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete since 2026-12-08. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 to 3 are done (2026-12-09 UTC), the candidate is `9b81b02`; item 4, the checks without a unit (the matrix on Debian 13 and on the Rocky Linux 8.10 guest, and Release Verification 1, 5 and 8), is next; whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete since 2026-12-08. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 to 3 are done (2026-12-09 UTC), the candidate is `9b81b02`; item 4 ran on the candidate `9b81b02` and found five test defects on Rocky Linux 8.10 (D85), so M29, which fixes them, is in progress (plan accepted and authorized 2026-12-09, item 1 next); after it, item 3 names a new candidate and item 4 runs again; whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 is shut down with its disk kept for the Rocky Linux 8.10 runs of M11 (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -47,9 +47,10 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Records | M14 | Deferred record verification cells | Carry-forward | Complete | No | D6, D71, D72, D73, D74, D75 | Each listed cell has a real-path receipt or a dated retirement; [detail](#m14---deferred-record-verification-cells) |
 | Platform | M26 | Build against Net-SNMP 5.8 of Rocky Linux 8.10 | Milestone | Complete | No | D76 | The module builds and installs from one source on Rocky Linux 8.10 with Net-SNMP 5.8 and on Debian 13 with Net-SNMP 5.9.4, and a MIB file given by place is read on both; [detail](#m26---build-against-net-snmp-58-of-rocky-linux-810) |
 | Records | M27 | Record message of a unit that does not answer | Milestone | Complete | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; tag `0.0.14`; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
-| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, D81, D82, D83 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Tests | M29 | Matrix cells on Rocky Linux 8.10 | Milestone | In progress | No | D84, D85 | The five test defects that the matrix of the candidate showed on Rocky Linux 8.10 are fixed in `tests/rewrite/`, each seen to matter there, and the matrix passes on both hosts but `mib-tools` on Rocky; no product change; [detail](#m29---matrix-cells-on-rocky-linux-810) |
+| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, D81, D82, D83, D84, D85 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 21 Complete, 1 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 21 Complete, 2 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -138,6 +139,8 @@ Current work tally: 21 Complete, 1 In progress, 0 Not started, 0 Blocked; G1 Com
 | D81 | M11, four points of its plan after the first pass of the plan review: (1) the integrated re-run is the matrix on the candidate, on Debian 13 and on Rocky Linux 8.10 with the stages that the policy of each host asks for, in place of test programs run by name, and each source check is mapped to the cell that holds it; (2) Release Verification 6 is one read-only start of the candidate on both units and one link cut of one unit, which shows the message of M27 and the recovery of M16 on a unit, in place of the three phases of the retired M3; (3) Release Verification 11 repeats the three SETs of outlet 8 with the comparison, because the change of M27 lies on the path of the output records too; (4) an installation procedure page is written in this unit and Release Verification 7 follows it on a clean host. Whether a next release line is opened is left to the owner and decided before the release is executed. | 2026-12-08 |
 | D82 | M11: Release Verification 12 runs every stage of the matrix, with `controls` and `load` beside `environment`, `ordinary` and `instrumented`, on each host. The closures of the units ran the first three stages at most; the release adds the control groups of the record tests and the sustained load of one hour. | 2026-12-08 |
 | D83 | M11 item 3: two source checks of the Integrated Verification table have no cell of the matrix. `snmp3EnvTest` of M1 / T1 and M1 / T2 is built by `tests/rewrite/Makefile` and run by no cell, so Release Verification 1 runs it by itself on the candidate, as M1 did, and no cell is added before the release. M10 / T2 was a manual check with a scratch build of another ABI number; the number stays 1 (D29), so the difference it checked cannot arise, and the row names M10 / T1, which the cell `library-names` holds, in its place. | 2026-12-09 |
+| D84 | M11: the matrix runs on the Rocky Linux 8.10 guest with Python 3.9 of the package `python39`, installed on the guest by the owner's choice of 2026-12-09. The guest had Python 3.6.8 only, and the matrix needs 3.7 or later: `run_matrix.py` passes `capture_output` to `subprocess.run`, which 3.6 rejects with a `TypeError`, and `test_records.py` uses an assignment expression, a `SyntaxError` in 3.6. The system `python3` stays 3.6.8; the run puts a link `python3` to `python3.9` first in its `PATH`. The build and the use of the module need no Python. | 2026-12-09 |
+| D85 | The matrix of the candidate `9b81b02` showed five defects of the test code on Rocky Linux 8.10 and none of the product (M11 item 4, the causes in M29). They are fixed before the release as a unit of their own, M29, with its own plan and checks, and not inside M11: M11 depends on M29, and its item 3 names a new candidate after M29 lands. The results of M11 item 4 on `9b81b02` stay as the record of that candidate. | 2026-12-09 |
 
 ### ID Migration
 
@@ -2556,6 +2559,77 @@ Forms of the scenario before the one of T1 and T2, not used for the verdict. Wit
 - Tag: the annotated tag `0.0.14` (object `6a4dde93163cee190885d358166d186de84d1a66`) names `77444e0`, created and pushed under the owner's tag authority of 2026-12-08. Recheck with `git ls-remote --tags origin refs/tags/0.0.14 'refs/tags/0.0.14^{}'`, which printed that object and the peeled commit at 2026-12-08T20:18Z.
 - Issue: none is linked.
 
+#### M29 - Matrix cells on Rocky Linux 8.10
+
+Origin: 0.1.0 / M29
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+The matrix of the release candidate `9b81b02` ran on 2026-12-09 on Debian 13 with all 98 cells PASS and on the Rocky Linux 8.10 guest of M26 with 48 of 56 cells PASS (M11, item 4). Every cell that did not pass failed in the test code or for want of a package, not in the product, each cause read from its log (`work/m11-evidence/item4/matrix-rocky`):
+
+- `module-state` FAIL, `peer-after-B` read `unverified` where `changed` was expected: the endpoint B entered `changed` (its log line `authenticated=1`, the report line and the `I/O Intr` record show it), but the cell waits until the scanned record `PeerState` is no longer `normal`, which the earlier state `unverified` of Pending already satisfies, and reads it in the same second as the change.
+- `record-startup` FAIL in two cases: `record_startup.pl` encodes a single string with `JSON::PP`, which version 2.97 of Perl 5.26 refuses without `allow_nonref`; version 4.16 of Debian 13 accepts it.
+- `record-ca` INCOMPLETE: `test_record_ca.bash` reads `EPOCHREALTIME`, which bash 5.0 introduced; Rocky Linux 8.10 has bash 4.4.
+- `native-adapter` FAIL in six checks: the helper wrapper that `test_native.py` writes starts with `#!/usr/bin/python3`, the Python 3.6 of the system, and calls `subprocess.Popen` with `text=True`, which 3.6 rejects.
+- `san-build` and `tsan` INCOMPLETE and `controls` NOT RUN: first the sanitizer runtime packages were missing; with `libasan`, `libubsan` and `libtsan` installed by the owner's choice of 2026-12-09, the sanitizer builds of `build_r5_sanitizers.py` and of `build_tsan.bash`, which `test_tsan.bash` runs, stop at `NativeProbe.cpp`, because they compile it without the definition `SNMP3_ADD_MIBFILE_STREAM` that `snmp3App/native/Makefile` gives for Net-SNMP before 5.9 (M26).
+- `mib-tools` NOT APPLICABLE: the MIB files it looks for are not on the guest.
+
+##### Scope
+
+- The five test defects above, each fixed in the test code so that the cell runs on Rocky Linux 8.10 (bash 4.4, Perl 5.26, Python 3.9 by D84, Net-SNMP 5.8) and on Debian 13.
+- The matrix on both hosts on the changed tree.
+
+Out of scope: any change of the product; support of the matrix on Python 3.6 (D84); the MIB files of `mib-tools`, a cell that the policy of the host makes NOT APPLICABLE; Backlog M28.
+
+##### Completion Criteria
+
+- Each of the five fixes is seen to matter on the Rocky Linux 8.10 guest: the cell fails on the unchanged test code and passes on the changed one; for the wait of `module-state`, whose failure depends on timing, the change of the wait condition is shown by a mutation instead.
+- On the changed tree, the matrix with all five stages: every cell PASS on Debian 13, and every cell PASS on Rocky Linux 8.10 but `mib-tools`, NOT APPLICABLE.
+- No file under `snmp3App` changes.
+
+##### Dependencies And Decisions
+
+- D85 (2026-12-09) creates this unit before the release; M11 depends on it and names a new candidate after it.
+- D84: the matrix runs with Python 3.9 on the guest.
+- The guest of M26 runs for this session (started 2026-12-09T04:46Z by its provider; record valid until 2026-12-10T09:00Z).
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-09, with D84 and D85, items 1 to 3 and the checks T1 to T3 with the size stated under the Test Plan, after three third-person and two second-person passes on the plan
+Implementation Authorization: 2026-12-09, for items 1 to 3; the commit and push of the changed tests and every package installed on the guest still need their own authority
+Superseded Plan Artifacts: none
+
+1. Before a change, on the guest, in the copy of `9b81b02` that M11 item 4 built there, with Python 3.9 first in `PATH` (D84): `run_matrix.py --stages environment,ordinary --only <cell>` for each of the four cells `module-state`, `record-startup`, `record-ca` and `native-adapter`, and `run_matrix.py --stages environment,instrumented,controls` for the sanitizer cells; record each failure and its cause. Also read how `test_native.py` (line 53) and `run_independence.py` (line 176) compile `NativeProbe.cpp`, which did not fail on the guest. Closed by that record.
+2. Fix the five defects in `tests/rewrite/` only: the wait of `test_module_state.bash` for the expected state; `allow_nonref` where `record_startup.pl` encodes a value that can be a scalar; a time source of bash 4.4 in `test_record_ca.bash`; a wrapper of `test_native.py` that runs under the interpreter of the test and passes no argument that 3.6 rejects; the definition of `SNMP3_ADD_MIBFILE_STREAM` in `build_r5_sanitizers.py` and `build_tsan.bash` (line 101 compiles `NativeProbe.cpp`) when `net-snmp-config --version` is below 5.9, as the Makefile of the product decides it. Closed by T1 and T2.
+The changed test files are committed and pushed under separate commit and push authority before any run of the changed tree; that commit is the changed tree of T1, T2 and T3. It reaches the guest as `git archive` of the commit with its full hash in a `.commit` file at the root, which `run_matrix.py` records as the commit, and is built there with `make` and `make -C tests/rewrite`.
+3. The matrix with all five stages on the changed tree, on Debian 13 and on the guest. Closed by T3.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Cells | The commands of item 1 on the copy of the commit of the changed tests on the guest, after their failures on the copy of `9b81b02` | Rocky Linux 8.10 guest | Each fails before and passes after |
+| T2 | Mutation | In two copies of the changed tree, the endpoint records of B loaded with `SCAN=2 second` (a macro of `snmp3Endpoint.db`) so that the scanned `PeerState` lags a change by up to 2 s, inside the bound of 5 s of the waits of the cell (`SCAN_SECONDS`); in one copy the wait changed back to "not normal". The cell `module-state` run three times on each copy | Debian 13 host | The check `peer-after-B` fails in at least one run of the copy with the old wait and passes in all three runs of the copy with the changed wait; a copy with the old wait that passes all three runs leaves the mutation unproven, which is reported |
+| T3 | Regression | `run_matrix.py --stages environment,ordinary,instrumented,controls,load` on the commit of the changed tests, once on each host (a worktree on Debian 13, the archive copy on the guest) | Debian 13 and Rocky Linux 8.10 | Debian every cell PASS; Rocky every cell PASS but `mib-tools` NOT APPLICABLE |
+
+Size of the checks, stated before the build and widened only by the owner: item 1 four cell runs and one instrumented stage on the guest; T1 the same on the changed tree; T2 three runs on each of two copies; T3 one matrix run of the five stages on each host.
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Rocky Linux 8.10 guest | Pending | none |
+| T2 | Not run | Debian 13 host | Pending | none |
+| T3 | Not run | Debian 13 and Rocky Linux 8.10 | Pending | none |
+
+##### Closure Evidence
+
+- none
+
 #### M11 - Release 0.1.0
 
 Origin: 0.1.0 / M10
@@ -2588,7 +2662,7 @@ Out of scope: operations deployment, performance acceptance beyond the compariso
 ##### Dependencies And Decisions
 
 - Every row of Deps is Complete since 2026-12-08 (M27 was the last).
-- D81 (2026-12-08) fixes four points of this plan after the first pass of its review: the matrix as the integrated re-run, the content of Release Verification 6 with one link cut, the SETs of outlet 8 in Release Verification 11, and the installation procedure page. D82 (2026-12-08) adds the stages `controls` and `load` to the matrix run of Release Verification 12. D83 (2026-12-09) runs `snmp3EnvTest` by itself for Release Verification 1 and names M10 / T1 for Release Verification 5.
+- D81 (2026-12-08) fixes four points of this plan after the first pass of its review: the matrix as the integrated re-run, the content of Release Verification 6 with one link cut, the SETs of outlet 8 in Release Verification 11, and the installation procedure page. D82 (2026-12-08) adds the stages `controls` and `load` to the matrix run of Release Verification 12. D83 (2026-12-09) runs `snmp3EnvTest` by itself for Release Verification 1 and names M10 / T1 for Release Verification 5. D84 (2026-12-09) runs the matrix on the Rocky Linux 8.10 guest with Python 3.9. D85 (2026-12-09) makes this unit depend on M29, the test defects that the matrix showed on Rocky Linux 8.10, and names a new candidate after it.
 - M3 was retired by D13, so its three phases are not run; the link cut of Release Verification 6 takes the form of M16 / T4.
 - Open owner decision: whether a next release line is opened with this release. It is decided before Release Execution 1 and recorded here; no row of this plan depends on its outcome but Release Execution 9.
 - Limits on the runs with the units: reads only except the three SETs of outlet 8, each after the owner's confirmation with the original state restored (D8, D9); each run of the earlier module needs the owner's permission for its credential file (D11); the link is cut and restored by the owner; no address, user name, secret or engine ID value is recorded; the power of PDU1 is not cut.
@@ -2696,6 +2770,8 @@ Item 1, on 2026-12-09 (UTC): `docs/installation-procedure.md` and its entry in `
 Item 2, on 2026-12-09 (UTC), no unit contacted. (a) `work/m11-units/make_startup.bash` writes `work/m11-units/private/startup/startup.cmd` as M20 item 8 does, with three lines before `iocInit` that load `snmp3Endpoint.db` for the sessions `PDU1` and `PDU2` and `snmp3Runtime.db` (record prefix `M11:`); loaded without `iocInit` at 02:12Z it lists 341 records, none rejected: the 330 records of M20 item 8 and 11 state records (8 `longin`, 3 `mbbi`), and its 328 input records equal those of the legacy IOC by name. Evidence `work/m11-evidence/item2/startup`. (b) `link_check.pl` (SHA-256 begins `bab2608b`): `perl -wc`, `podchecker`, `--help` (exit 0) and no argument (exit 2). Proof at 02:16Z to 02:17Z by `work/m11-units/proof/run_proof.bash`: `measure_run.pl` held the IOC for a check of 75 s behind its relays before two fixture agents, 24 input records per unit, a second `camonitor -tsc` took the `AMSG` log (150 lines), and the first agent was stopped for 25 s. The judge passed its four checks with exit 0: 24 records of the stopped unit with `no reply` in the cut interval, the 24 of the other unit normal, all 48 normal before and after. On the same log, each as written before the run: with the other unit named as cut, `cut-unit-no-reply` and `other-units-normal` fail (exit 1); with the one mutation, the expected message changed to `deadline before send` in a copy (SHA-256 begins `12fd508f`), `cut-unit-no-reply` alone fails (exit 1); with the lines of one record removed from the log, the input is rejected (exit 3). The checks `before-normal` and `back-normal` were not seen failing. After the review of the change, a log that cannot be read ends with exit 2 in place of 3 (SHA-256 begins `ef3e3a02`); the judge and these three cases ran again on the same log at 02:37Z with the report of the proof and the same failures, the mutation in a copy of the changed file (`after-review`). Evidence `work/m11-evidence/item2/proof`. `link_check.pl` lands with the commit that carries this record.
 
 Item 3, on 2026-12-09 (UTC). The candidate is `9b81b0271cc8b8e23d52523ab3babe2732a41674`, the commit of `origin/master` after items 1 and 2 (pushed at 02:52Z). The cells of the Integrated Verification table were read from the cell scripts: M4 / T1 in `request-sizing` (`test_request_sizing.bash`), M4 / T2 in `r5-components` (`test_r5_components.bash` runs `snmp3SchedulerTest`, which `tsan` and `controls` run too), M5 / T1 in `set-contract`, M10 / T1 in `library-names`, M16 / T1 to T3 in `recovery`. M1 / T1 and M10 / T2 have no cell; by the owner's choice of 2026-12-09 (D83) Release Verification 1 runs `snmp3EnvTest` by itself and the row of M10 names M10 / T1. The command of Release Verification 1 was rehearsed on the candidate at 03:11Z (the time of its output file): 13 checks, none failed (`work/m11-evidence/item3/envtest-rehearsal.out`); it is not the result of Release Verification 1, which item 4 runs.
+
+Item 4, started on 2026-12-09 (UTC), in progress. On the Debian 13 host the candidate is checked out in the worktree `work/m11-candidate` at `9b81b02`, with a clean status, and built with `make` and `make -C tests/rewrite` (23 programs, no error). Release Verification 1 ran there at 04:44Z with `{"status":"PASS","checks":13,"failures":0}` (`rv1.out`), and Release Verification 8 read the first heading `## 0.0.14 — Message Of A Unit That Does Not Answer` (`rv8.out`). The `ldd` lines of `snmp3Ioc` and `snmp3Worker` name `libsnmp3.so.1`, `libsnmp3Wire.so.1` and `libsnmp3Native.so.1` of the worktree (`rv5-debian-ldd.txt`); Release Verification 5 is recorded with the cell `library-names` of both hosts. The matrix of Release Verification 12 started at 04:44Z (`matrix-debian`). The retained Rocky Linux 8.10 guest of M26 was started again by its provider session at 04:46Z for this session (capacity fit). Python 3.9.25 of `python39` was installed on it (D84). The candidate was copied by `git archive` of `9b81b02` (SHA-256 of the archive begins `fff29287`) with a `.commit` file and built against the Base of the guest with `make -j2` and `make -C tests/rewrite -j2`: 23 programs, no error and no warning. The `ldd` lines name the same three libraries of the copy and `libnetsnmp.so.35` of Net-SNMP 5.8 (`rv5-rocky-ldd.txt`). `run_matrix.py --rehearsal` from 06:52Z: the four cells of the rehearsal PASS and `tsan` NOT RUN, as a rehearsal runs no instrumented stage (`rehearsal-rocky.txt`). The matrix of Release Verification 12 on the guest started at 06:54Z, detached from the session. The matrix on Debian 13 ran from 04:44Z to 08:06Z: all 98 cells PASS, with the commit `9b81b02` read from git (`matrix-debian`). The matrix on the guest ran from 06:54Z to 08:15Z: 48 of 56 cells PASS, and `record-startup`, `native-adapter` and `module-state` FAIL, `record-ca`, `san-build` and `tsan` INCOMPLETE, `controls` NOT RUN and `mib-tools` NOT APPLICABLE (`matrix-rocky`); `library-names` PASS on both hosts, and the `ldd` lines above agree. The causes, read from the logs, lie in the test code or in packages of the guest and none in the product; the stages `environment`, `instrumented` and `controls` ran again on the guest at 08:32Z after the sanitizer runtime packages were installed and stopped at the sanitizer build of `snmp3NativeProbe`, which the test scripts compile without the definition for Net-SNMP 5.8. By D85 these defects are fixed in M29 before the release; the results of this item on `9b81b02` are the record of that candidate, and items 3 and 4 run again on the candidate named after M29. Evidence `work/m11-evidence/item4`.
 
 ##### Closure Evidence
 
