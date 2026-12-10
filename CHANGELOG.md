@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.0.15 — Worker Link Under C++14
+
+### Product
+
+- `snmp3Worker` links at every optimization level with a compiler whose default language is C++14, such as gcc 8 of Rocky Linux 8.10. The worker passed a static constexpr member, the longest interval between new starts of the session of an SNMPv3 endpoint whose requests end without a reply, to `std::min`, which takes its arguments by reference; C++14 then needs a definition of the member outside its class, which the worker did not have, so a build without optimization (`HOST_OPT=NO`) or with the sanitizers stopped at the link of `snmp3Worker`. The worker passes a copy of the value, which needs no definition under C++14 or C++17.
+
+### Documentation
+
+- `docs/installation-procedure.md` installs the module from a release tag and checks the build with the fixture agent and one input record.
+
+### Tests
+
+- The tests run on Rocky Linux 8.10 with bash 4.4, Perl 5.26, Net-SNMP 5.8 and Python 3.9 of the package `python39`; the Python 3.6 of the system is not supported. The cells `module-state`, `record-startup`, `record-ca` and `native-adapter`, which failed there, pass, and the sanitizer builds define `SNMP3_ADD_MIBFILE_STREAM` below Net-SNMP 5.9 as the product build does.
+- The cell `tsan` classifies a report by the first frame of its access and lock stacks outside the interceptor of the thread sanitizer as well as by its summary line, so the reports of EPICS Base that `tests/rewrite/tsan.supp` lists are classified with the summary line of gcc 8 too; a report with a frame of the module still fails the cell.
+
+### Compatibility
+
+- A configuration, a database, a record link and the lines of the report work as in `0.0.14`. The least interval between new starts of the session of an SNMPv3 endpoint whose requests end without a reply keeps its values: 0.02 s, doubled with every new start up to 15 s, and set back by a reply that completes or carries an error status.
+
+### Known limits
+
+- Observed on 2026-12-09 on a Rocky Linux 8.10 test host (gcc 8.5.0): the build with `HOST_OPT=NO` and the sanitizer build of `snmp3Worker` fail before the change and link after it. With gcc 14.2 of Debian 13, whose default is C++17, the defect does not occur, and the change was checked there only for unchanged results of the cells.
+- On Rocky Linux 8.10 the tests ran at this version for the four cells above and for the stages `instrumented` and `controls`; the other cells of the stage `ordinary` and the stage `load` were not run there at this version.
+
 ## 0.0.14 — Message Of A Unit That Does Not Answer
 
 ### Product
