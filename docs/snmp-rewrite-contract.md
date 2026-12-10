@@ -84,7 +84,7 @@ The binding `IntegerRead` must exist in the loaded configuration, and its value 
 - The key `binding` is required and `deadline_ms` is optional; no other key is accepted.
 - The explicit deadline budget ranges from 1 to 600000 ms. Without it the budget is twice the longest time one request can take, plus one second: `2 x timeoutMs x (retries + 1) + 1000` ms, at most 600000 ms, with `timeoutMs` and `retries` of the profile that the endpoint of the binding uses.
 - Device initialization resolves one immutable JSON binding and registers a separate handle for each record. It performs no network I/O.
-- A link whose first word carries no `=` names a session and its object instead of a binding of the file: `@<session or subscription> <object> [type=<type>] [deadline_ms=<ms>] [group=<label>] [systemInfo]`, where the object is a numeric identifier with `type=` or a name `MODULE::name.index` whose type its MIB declares; see [Configuration by shell commands](snmp-rewrite-config.md#configuration-by-shell-commands).
+- A link whose first word carries no `=` names a session and object directly: `@<session or subscription> <object> [type=<type>] [deadline_ms=<ms>] [group=<label>] [systemInfo]`. The object is either a numeric OID with `type=` or `MODULE::name.index` resolved from its MIB; see [Configuration by shell commands](snmp-rewrite-config.md#configuration-by-shell-commands).
 - The module refuses a live INP or OUT replacement. Admission and completion check the original DTYP, link, DSET, and effective storage identity.
 - A direct Base DTYP write can succeed, but a mismatch produces LINK/INVALID and admits no snmp3 request.
 
@@ -186,7 +186,7 @@ The verification runners cover these areas:
 - **Foundation.** The shipped foundation runner checks the real build inputs, the generated registration, the actual loader identity, standard-record processing, the startup failures, and the cleanup of owned processes on Linux x86_64. It retains logs and source and product hashes.
 - **Lifecycle.** The lifecycle runner adds the real idle-thread, process-initialization (PINI), concurrent stop, isolated reuse, and operating system limit failure cases.
 - **Configuration.** The configuration runner adds the shipped Config, Value, and Binding paths, the actual native catalogue and fault children, publication races, the startup freeze, and diagnostic secret checks.
-- **Native.** Separate native API and adapter runners exercise actual sessions, ownership, typed GET and SET, discovery and user-based security model (USM) handling, large file-descriptor deadlines, and external faults. The [native transport reference](snmp-native-transport.md) defines that component boundary.
+- **Native.** Separate native API and adapter runners exercise actual sessions, ownership, typed GET and SET, discovery and user-based security model (USM) handling, large file-descriptor deadlines, and external faults. The [native transport reference](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-native-transport.md) defines that component boundary.
 - **Owner, IPC, worker, and IOC.** Separate component, IOC, and qualification runners cover owner, IPC, worker, and native traffic, external faults, and the actual IOC lifecycle.
 - **Records.** The separate record runner executes the actual DSET, the Base callbacks, worker and native traffic, and isolated cleanup, including queue-pressure and blocked-shutdown cases. The qualification record identifies its executed cases and exclusions.
 

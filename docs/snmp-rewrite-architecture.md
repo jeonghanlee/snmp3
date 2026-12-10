@@ -6,9 +6,9 @@ The snmp3 module splits one input/output controller (IOC) of the Experimental Ph
 
 This page covers the build layout, the ownership of data and threads, and the data flow of requests, configuration, lifecycle, and native calls.
 
-**Out of scope:** the startup configuration fields (see [Startup configuration](snmp-rewrite-config.md)); the worker commands, limits, and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)); the measured request times (see [Request performance](snmp-performance/evaluation.md)).
+**Out of scope:** the startup configuration fields (see [Startup configuration](snmp-rewrite-config.md)); the worker commands, limits, and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)); the measured request times (see [Request performance](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/evaluation.md)).
 
-Other abbreviations on this page: YAJL is the Yet Another JSON Library, UDF is the undefined flag of a record, VAL is the value field of a record, JSON is the JavaScript Object Notation, OID is an object identifier, PDU is a protocol data unit of SNMP, and UDP is the user datagram protocol.
+Other abbreviations on this page: YAJL is the Yet Another JSON Library, UDF is the undefined flag of a record, and VAL is the value field. JSON is JavaScript Object Notation, OID is an object identifier, PDU is an SNMP protocol data unit, and UDP is the user datagram protocol.
 
 ## Build and runtime structure
 
@@ -57,7 +57,7 @@ An entered callback takes the record lock and validates the exact identity. It s
 
 A record that has cleared PACT can admit its next request while the native retirement of the previous request is pending. The next request queues behind that retirement in the per-address FIFO and keeps the deadline of its own admission. A Base reprocess therefore carries the latest value without a DSET wait or retry.
 
-When a request reaches its deadline before it is transmitted, the prepare step of the entered callback stages the alarm message (AMSG) `deadline before send`, or `no reply` while the endpoint of the request has not answered since a request of it timed out. The callback applies it through the alarm message call of Base before the record process.
+When a request expires before transmission, the entered callback stages the alarm message (AMSG) `deadline before send`. While its endpoint has not answered since a timeout, the callback stages `no reply` instead. The callback applies that message through the Base alarm message call before record processing.
 
 The native worker holds no record pointers. Transport owners and schedulers write no record fields. Profiles and contexts keep distinct sessions within one canonical address worker. The IOC rejects stale activation, epoch, and request identity.
 
@@ -105,7 +105,7 @@ The separate adapter driver loads the actual Config snapshot and binds owned def
 
 Native PDU builders consume the owned request payload. The large-file-descriptor event service merges the socket interests and the deadlines for every session. Native callbacks copy typed response storage, keep positional OIDs and the status and index, then queue one owned terminal completion. Delivery follows the native-stack unwind. A close keeps pending contexts through the native callbacks and closes each handle once.
 
-Actual native agents and external UDP faults verify this library in separate processes. The IOC services the address queues and IPC while the native calls stay in separate workers. The record products exercise the DSET boundary through actual Base processing and native agents. Hardware traffic remains a separate acceptance requirement. The [native transport page](snmp-native-transport.md) defines the lifetime and security rules.
+Actual native agents and external UDP faults verify this library in separate processes. The IOC services the address queues and IPC while the native calls stay in separate workers. The record products exercise the DSET boundary through actual Base processing and native agents. Hardware traffic remains a separate acceptance requirement. The [native transport page](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-native-transport.md) defines the lifetime and security rules.
 
 ## Address supervision ownership
 
@@ -121,4 +121,4 @@ The verification runs at several levels, and each level uses the shipped product
 - **Lifecycle.** The runner uses the actual IOC with the generated registration and the PINI database, the shipped Runtime library in a separate test product, and two actual Base isolated databases. The non-root failure child applies `RLIMIT_NPROC=0` before the actual module thread creation, restores its limit, and exercises the shipped Main implementation after a successful Continue-policy script. That direct Main case is supplemental module testing, not a full IOC build-failure integration test. No internal Base or thread function is substituted.
 - **Configuration.** A separate ConfigTest links to the shipped library, the real IOC startup files, and the actual native helper. Disposable secret fixtures enter the real file-validation path. External fault helpers replace only the spawned process boundary, and gated race helpers exec the actual native product. The product, source, and fixture hashes, the loaded libraries, the deadlines, and the waited cleanup identify the verification boundary of each run.
 
-The [native transport page](snmp-native-transport.md) and the [supervision page](snmp-worker-supervision.md) describe the native and worker levels. The [verification procedures](snmp-worker-verification.md) run them.
+The [native transport page](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-native-transport.md) and the [supervision page](snmp-worker-supervision.md) describe the native and worker levels. The [verification procedures](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-worker-verification.md) run them.

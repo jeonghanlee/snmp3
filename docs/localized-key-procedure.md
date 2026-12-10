@@ -45,13 +45,15 @@ The legacy module reads one SNMPv3 parameter per line of `ver3.txt`: a name, a s
 4. To write the authentication passphrase into a file of mode `0600`, run:
 
     ```bash
-    (umask 077 && perl -ne 'print "$1\n" if /^\s*(?:def)?authPassPhrase\s+(.*?)\s*$/i' <ver3_file> > <secret_dir>/auth.txt)
+    out=<secret_dir>/auth.txt
+    (umask 077 && perl -ne 'print "$1\n" if /^\s*(?:def)?authPassPhrase\s+(.*?)\s*$/i' <ver3_file> > "$out")
     ```
 
 5. To write the privacy passphrase into a file of mode `0600`, run:
 
     ```bash
-    (umask 077 && perl -ne 'print "$1\n" if /^\s*(?:def)?privPassPhrase\s+(.*?)\s*$/i' <ver3_file> > <secret_dir>/priv.txt)
+    out=<secret_dir>/priv.txt
+    (umask 077 && perl -ne 'print "$1\n" if /^\s*(?:def)?privPassPhrase\s+(.*?)\s*$/i' <ver3_file> > "$out")
     ```
 
 6. To check that each file holds one line and has mode `0600`, run:

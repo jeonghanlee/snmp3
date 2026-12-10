@@ -6,7 +6,7 @@ The input/output controller (IOC) accepts owned component requests, schedules ea
 
 This page explains how the module admits requests, batches them, hands them to the worker, and contains failures. It covers the ownership rules for requests, terminals, and worker processes.
 
-**Out of scope:** commands, limits, timer values, and report fields (see [Worker commands, limits and timers](snmp-worker-reference.md)); the steps that run the verification (see [Verify the worker transport](snmp-worker-verification.md)); the record support contract (see [Module contract and record support](snmp-rewrite-contract.md)).
+**Out of scope:** commands, limits, timer values, and report fields (see [Worker commands, limits and timers](snmp-worker-reference.md)); the steps that run the verification (see [Verify the worker transport](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-worker-verification.md)); the record support contract (see [Module contract and record support](snmp-rewrite-contract.md)).
 
 For the qualified product snapshots, operating systems, equipment scope, resource observations, and excluded checks, see [Verification status of the module](introduction.md#verification-status-of-the-module) and [Limits of product acceptance](introduction.md#limits-of-product-acceptance). The module has no IOC command that sends a GET or SET.
 
@@ -121,8 +121,8 @@ The AtShutdown hook permits detach only after entered processing reaches zero. I
 
 The [current qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#current-required-verification-results-2026-10-08) lists the accepted lifecycle paths and the remaining reuse limitations.
 
-## Related pages
+## Related documentation pages
 
 - [Worker commands, limits and timers](snmp-worker-reference.md) lists the exact values.
-- [Verify the worker transport](snmp-worker-verification.md) runs the checks.
-- [Worker supervision decision](decisions/snmp-worker-supervision.md) records the ownership decision.
+- [Verify the worker transport](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-worker-verification.md) runs the checks.
+- [Worker supervision decision](https://github.com/jeonghanlee/snmp3/blob/master/docs/decisions/snmp-worker-supervision.md) records the ownership decision.

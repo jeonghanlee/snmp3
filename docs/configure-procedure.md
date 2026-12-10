@@ -126,7 +126,8 @@ The two programs read MIB files and a database and contact no unit. The steps re
 1. To write the draft of the records of one column, for the indexes 1 to 8, run:
 
     ```bash
-    <checkout>/bin/linux-x86_64/snmp3MibDraft.pl --mib <mib_dir> --index 1..8 PowerNet-MIB::rPDU2OutletSwitchedStatusState > <config_dir>/records.db
+    tool=<checkout>/bin/linux-x86_64/snmp3MibDraft.pl
+    "$tool" --mib <mib_dir> --index 1..8 PowerNet-MIB::rPDU2OutletSwitchedStatusState > <config_dir>/records.db
     ```
 
 2. To check the database, run:
@@ -137,7 +138,7 @@ The two programs read MIB files and a database and contact no unit. The steps re
 
 3. To see the result in a script, read the exit status: 0 for a database without findings, 1 for findings, 2 for a fault of the call.
 
-The draft begins with a comment of three lines, then holds for each instance a comment that names the object, its access, its type and, where the MIB gives it, its units, a comment with the states of an enumerated integer, and the records:
+The draft begins with a three-line header comment. Each instance then carries comments with its object name, access, type, optional units, and enumeration labels, followed by its records:
 
 ```text
 # PowerNet-MIB::rPDU2OutletSwitchedStatusState.1: read-only, integer

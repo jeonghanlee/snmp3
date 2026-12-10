@@ -6,7 +6,7 @@ The Base-only input/output controller (IOC) takes startup and operator commands 
 
 This page covers the IOC commands, the runtime report fields, the charge formulas, the storage ceilings, the timers, and the diagnostics that the verification cases produce.
 
-**Out of scope:** the reasons behind these rules (see [Address worker supervision](snmp-worker-supervision.md)); the steps that run the verification (see [Verify the worker transport](snmp-worker-verification.md)); the startup configuration fields (see [Startup configuration](snmp-rewrite-config.md)).
+**Out of scope:** the reasons behind these rules (see [Address worker supervision](snmp-worker-supervision.md)); the steps that run the verification (see [Verify the worker transport](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-worker-verification.md)); the startup configuration fields (see [Startup configuration](snmp-rewrite-config.md)).
 
 Abbreviations on this page: PID is a process identifier, RSS is the resident set size, the physical memory of a process, and JSON is the JavaScript Object Notation.
 
@@ -250,7 +250,7 @@ A duty that is not part of the matching `nextTimer` is acted on only at the next
 
 An event that must wake the loop signals `Wake`. An admission, a stop, and a queue-limit change do. The scheduler also calls the notifier when a terminal is released after the stop has lowered the accepting flag of the scheduler. The same stop first sets `admission=0` in the report and lowers the flag a moment later. The release lets the stop settle, and the loop evaluates that once per pass.
 
-A change to the duties of the loop therefore changes three things: its `nextTimer`, the timer table above, and the `wake-loop` case of `tests/rewrite/records.pl` and, for the controls that run it, of `tests/rewrite/test_records.py` (bounds of 130 loop passes and 30 worker iterations per 10 s). A matching control belongs in the Wake And Timer Controls section of `tests/rewrite/README.md`.
+A change to loop duties updates three places: `nextTimer`, the timer table above, and the `wake-loop` case of `tests/rewrite/records.pl` (plus `tests/rewrite/test_records.py` for controls, with bounds of 130 loop passes and 30 worker iterations per 10 s). A matching control belongs in the Wake And Timer Controls section of `tests/rewrite/README.md`.
 
 ## Diagnostics of the verification cases
 
@@ -282,7 +282,7 @@ For such a run, the runner writes the events, skips the product checks, and repo
 - The reprocess is pending (neither PACT nor RPRO).
 - The record held PACT without a new generation.
 
-A run without the event and without the failure line ended without its failure report, usually inside the stop under test. The file `records.stderr` and the exit status show where it ended; the status is in `records.rc` (`test_records.bash`) or `records.receipt.json` (`test_records.py`). The product checks of that run are judged and fail. A trial that exceeds the 180 s child bound is killed, shows 1 as the second value in `records.rc` (`test_records.bash`) or `forced_cleanup` in `records.receipt.json` (`test_records.py`), and is judged the same way. The `--d7-controls` cases count neither kind of run as a detected defect.
+A run without the event and without the failure line ended without its failure report, such as inside the stop under test. The file `records.stderr` and the exit status show where it ended; the status is in `records.rc` (`test_records.bash`) or `records.receipt.json` (`test_records.py`). The product checks of that run are judged and fail. A trial that exceeds the 180 s child bound is killed, shows 1 as the second value in `records.rc` (`test_records.bash`) or `forced_cleanup` in `records.receipt.json` (`test_records.py`), and is judged the same way. The `--d7-controls` cases count neither kind of run as a detected defect.
 
 ### Receipts of the verification runs
 

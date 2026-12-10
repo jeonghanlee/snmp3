@@ -6,7 +6,7 @@ The snmp3 module exists because the legacy Simple Network Management Protocol (S
 
 This page covers the legacy module `devSnmp` as the APC rack power distribution unit (PDU) IOC runs it, the five operating problems observed with it, and where each observation is recorded. It also covers the five structural causes that the complete source review of 2026-11-09 established behind those problems, and what snmp3 guarantees against each cause.
 
-**Out of scope:** the design of snmp3 itself (see [Architecture](snmp-rewrite-architecture.md)), the measured request performance of snmp3 (see [Request performance](snmp-performance/evaluation.md)), the configuration or database of the PDU IOC, and the line-by-line findings of the source review (see [Review record](legacy-review.md)).
+**Out of scope:** the design of snmp3 itself (see [Architecture](snmp-rewrite-architecture.md)), the measured request performance of snmp3 (see [Request performance](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/evaluation.md)), the configuration or database of the PDU IOC, and the line-by-line findings of the source review (see [Review record](https://github.com/jeonghanlee/snmp3/blob/master/docs/legacy-review.md)).
 
 Other abbreviations on this page: OID is an object identifier of SNMP, NMC is the network management card of an APC PDU, and SCAN is the scan field of an EPICS record.
 
@@ -28,7 +28,7 @@ The driver serializes all hosts of one IOC behind one session mutex. The read ta
 
 These are the facts of the legacy source at its baseline, recorded in the legacy register, [Existing Data Path](https://github.com/jeonghanlee/snmp/blob/895b990/docs/milestone-db9ebf5.md#existing-data-path).
 
-## Observed problems
+## Observed problems in operation
 
 The five problems below are what operators and the IOC author observed between 2026-09-15 and 2026-10-09. Each row names the observation and where it is recorded. The apcpdu repository is the IOC application; its documents are cited at commit `b2c4aba`.
 
@@ -40,11 +40,11 @@ The five problems below are what operators and the IOC author observed between 2
 | 4. Requests accumulate behind the mutex | Operators observed a backlog of requests under load. The repositories record only the send-stall bound, not a queue depth or a request that outlives its poll period. | Operator observation, 2026-09; bound in apcpdu commit `9e34314` |
 | 5. The time of a value is unknown | A processed record reports a cached value, so processing does not prove a fresh acquisition. Independently polled records are not a simultaneous sample, and no common timestamp exists. At startup, an output readback callback can run before the first valid response and report `LO read error`; 19 such lines appeared one second after initialization on the deployed IOC. | apcpdu `docs/APCPDU_SIGNAL_ANALYSIS.md`, Alarm Contract; `docs/milestone-e4de5e2.md`, D1 and Accepted Limitations; legacy register, Existing Data Path |
 
-The timeout setting of the deployed IOC moved from the `devSnmp` default of 10 s with 5 retries, which stalls the IOC for 60 s on one unanswered host, to 0.5 s, 1 s, and 2 s with one retry between 2026-09-16 and 2026-09-22. Each value trades problem 2 against stale values: a short timeout drops live replies, and a long timeout lengthens the stop of every device.
+The deployed IOC moved from the `devSnmp` default of 10 s with 5 retries, which stalls the IOC for 60 s on one unanswered host. Between 2026-09-16 and 2026-09-22, the timeout moved through 0.5 s, 1 s, and 2 s with one retry. Each value trades problem 2 against stale values: a short timeout drops live replies, and a long timeout lengthens the stop of every device.
 
 ## Five structural causes
 
-The complete read of the legacy source at `snmp` commit `db9ebf5` and of the Net-SNMP library source found 23 items: the five observed problems above and eighteen further defects, numbered 6 to 23 in the [Review record](legacy-review.md). They reduce to five causes. The item numbers below refer to that record, which cites the source lines for each.
+The complete read of the legacy source at `snmp` commit `db9ebf5` and of the Net-SNMP library source found 23 items: the five observed problems above and eighteen further defects, numbered 6 to 23 in the [Review record](https://github.com/jeonghanlee/snmp3/blob/master/docs/legacy-review.md). They reduce to five causes. The item numbers below refer to that record, which cites the source lines for each.
 
 | Cause | What the legacy source does | Items |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ The complete read of the legacy source at `snmp` commit `db9ebf5` and of the Net
 | B. Request outcomes without a contract | A tooBig or short reply resends the identical request. One `noSuchName` reply excludes an OID until restart. A record waiting for a first value has no deadline. A SET reports success before it is sent and is dropped on timeout. A failed send leaks the request message it built. An authentication failure and a malformed reply both look like a timeout. | 1, 7, 8, 9, 15, 16, 17 |
 | C. A shared text cache as the value path | Record processing reads a cached value of any age, and a reply processes every record of its OID a second time. The cache holds the text of `snprint_value`, parsed back through a mask, so the value depends on the host `snmp.conf` and on MIB availability. Passive input records are polled regardless of demand. No field records the time of the sample. | 3, 5, 18, 20, 21, 22 |
 | D. Credential handling | Defaults are MD5, AES-128 and `noAuthNoPriv`; only MD5 and SHA-1 are selectable; passphrases stay in plain buffers; the secret file is read without a permission check. | 13 |
-| E. Lifecycle and locking | Output readback writes a record field before taking the record lock. The exit hook deletes the host list while the read thread may still be in `select`. The stale-session deletion relies on member destruction order while the library calls back into the object. | 12, 14, 19 |
+| E. Lifecycle and locking | Output readback writes a record field before taking the record lock. The exit hook deletes the host list while the read thread can be in `select`. The stale-session deletion relies on member destruction order while the library calls back into the object. | 12, 14, 19 |
 
 ## Why a new module instead of a fix
 
@@ -60,7 +60,7 @@ Causes A, B and C are one structure: a shared cache that record processing reads
 
 ## What snmp3 guarantees against each cause
 
-Each guarantee names the mechanism that implements it, the facility of Net-SNMP 5.8 or later and EPICS Base 7.0.10 it rests on, its implementation state, and the verification that shows it. The facilities were confirmed present in the Net-SNMP sources of Debian 13, Rocky Linux 8.10, and Rocky Linux 9 and in Base 7.0.10 (see [Review record](legacy-review.md), sections on Net-SNMP and Base 7.0.10).
+Each guarantee names the mechanism that implements it, the facility of Net-SNMP 5.8 or later and EPICS Base 7.0.10 it rests on, its implementation state, and the verification that shows it. The facilities were confirmed present in the Net-SNMP sources of Debian 13, Rocky Linux 8.10, and Rocky Linux 9 and in Base 7.0.10 (see [Review record](https://github.com/jeonghanlee/snmp3/blob/master/docs/legacy-review.md), sections on Net-SNMP and Base 7.0.10).
 
 | Cause | Guarantee | Mechanism and facility | State | Verification |
 | --- | --- | --- | --- | --- |

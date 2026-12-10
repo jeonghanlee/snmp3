@@ -4,24 +4,22 @@ snmp3 is a module for the Experimental Physics and Industrial Control System (EP
 
 ## Scope
 
-This book covers the architecture of the module, the startup configuration, the record support contract, worker supervision, the native SNMP transport, and the measured request performance. It also holds the design decisions behind them.
+This book covers installing, configuring, starting, and operating the module: the architecture, startup configuration, record support contract, record request behavior, worker supervision, and SNMPv3 localized keys.
 
-**Out of scope:** the migration of an existing IOC database to snmp3, which the work register tracks outside this book, and the legacy SNMP support module beyond the problems stated in [The operating problems behind snmp3](why-snmp3.md).
+**Out of scope:** migrating an existing IOC database to snmp3, which the work register tracks outside this book, and the legacy SNMP module beyond [The operating problems behind snmp3](why-snmp3.md). Developer verification, performance, and design-decision records stay under `docs/` in the repository.
 
 ## Readers of this book
 
-- **IOC engineers** configure the module and write records against it. Start with the procedures [Configure the module at startup](configure-procedure.md) and [Start the IOC and check the workers](start-ioc-procedure.md). Then read [Startup configuration](snmp-rewrite-config.md) and [Module contract and record support](snmp-rewrite-contract.md).
-- **Module developers** change the module. Start with [The operating problems behind snmp3](why-snmp3.md) and [Architecture](snmp-rewrite-architecture.md) and [Address worker supervision](snmp-worker-supervision.md), then read the design decisions in the appendix.
-- **Performance engineers** measure request times against devices. Start with [Request performance](snmp-performance/evaluation.md) and [Measure device request performance](snmp-performance/test-procedure.md).
+- **IOC engineers** install and configure the module and write records against it. Start with [Install the module from a release tag](installation-procedure.md), [Configure the module at startup](configure-procedure.md), and [Start the IOC and check the workers](start-ioc-procedure.md). Then read [Startup configuration](snmp-rewrite-config.md) and [Module contract and record support](snmp-rewrite-contract.md).
+- **Module developers** change the module. Start with [The operating problems behind snmp3](why-snmp3.md), [Architecture](snmp-rewrite-architecture.md), and [Address worker supervision](snmp-worker-supervision.md), then inspect the design decisions, native transport notes, verification procedures, and [performance records](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/evaluation.md) in the repository under `docs/`.
 
 ## How the book is organized
 
 | Part | Pages |
 | --- | --- |
-| Concepts | The operating problems behind snmp3, architecture, address worker supervision, record request behavior, native SNMP transport, request performance |
-| Procedures | Install the module from a release tag, configure the module at startup, start the IOC and check the workers, create and rotate SNMPv3 localized keys, verify the worker transport, verify the native transport, measure device request performance, measure the module path against a fixture agent, measure devices through the module database, size a new device, build the documentation book |
-| Reference | Startup configuration, module contract and record support, worker commands, limits and timers, native result outcomes and value types, performance test reference, request performance results, glossary |
-| Appendix | Design decisions and the PowerNet-MIB review |
+| Concepts | The operating problems behind snmp3, architecture, address worker supervision, record request behavior |
+| Procedures | Install the module from a release tag, configure the module at startup, start the IOC and check the workers, create and rotate SNMPv3 localized keys |
+| Reference | Startup configuration, module contract and record support, worker commands, limits and timers, glossary |
 
 The book has no tutorial. Its readers already know the system, and they configure, operate, or maintain an IOC and look up one task or one value at a time. The module also needs site hardware to run end to end, so no environment exists in which a reader can follow one lesson and see every result. The pages are organized by task and by data set.
 
@@ -43,5 +41,5 @@ Current unfinished work and the next entry point are in the [work register](http
 
 - APC acceptance covers GET-only monitoring. It does not establish application SET delivery, complete legacy equivalence, or every physical outage scenario. Module-level SET support has separate verification.
 - The APC compatibility serial-number long string input (LSI) record can retain `UDF=1` despite a valid value, timestamp, and alarm state. This observed Soft Channel limitation is distinct from the module's native LSI support; see [record validity](snmp-rewrite-contract.md#mapping-of-failures-to-alarms).
-- The [grouped performance comparison](snmp-performance/results.md#grouped-module-comparison-on-a-device) meets the single-pass target and fails the sustained second-client target. It does not establish a production speedup or predictable latency and CPU use.
+- The [grouped performance comparison](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/results.md#grouped-module-comparison-on-a-device) meets the single-pass target and fails the sustained second-client target. It does not establish a production speedup or predictable latency and CPU use.
 - The thread sanitizer runs the test programs of the module in the cell `tsan` of the test matrix, on the environments where the instrumented products run (Debian 13 and Rocky Linux 8.10 by the policy of the matrix). EPICS Base and Net-SNMP are not instrumented, and the lock-order reports of Base at IOC shutdown that the cell meets are listed with their reason in `tests/rewrite/tsan.supp`. Leak checking and resource acceptance thresholds are not established by the recorded resource baseline.

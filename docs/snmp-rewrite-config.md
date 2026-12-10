@@ -4,7 +4,7 @@ The module loads complete JSON definitions before any binding or IOC initializat
 
 ## Scope
 
-This page covers the startup configuration of the module: the JSON schema, the secret files, the native capability helper, the publication and freeze conditions, the IOC commands that load and report the configuration, and the shell commands and record links that give the same definitions without a file.
+This page covers the startup configuration of the module: the JSON schema, secret files, the native capability helper, and publication and freeze conditions. It also covers the IOC load and report commands, shell commands, and record links.
 
 **Out of scope:** the behavior of a record request over time (see [Record request behavior](snmp-record-behavior.md)); the record types and alarms (see [Module contract and record support](snmp-rewrite-contract.md)); the queue limits and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)).
 
@@ -251,7 +251,7 @@ The configuration retains the helper path, version, algorithm types, and OIDs.
 The separate native adapter compares that complete canonical catalogue with its
 shared native implementation before discovery/session open. Actual binary
 identity is an additional verification observation, not a schema field. The
-[native transport reference](snmp-native-transport.md) defines process-lifetime
+[native transport reference](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-native-transport.md) defines process-lifetime
 USM compatibility and native representation restrictions.
 
 ## Publication and freeze conditions
@@ -326,9 +326,9 @@ snmp3Show PDU* 1
 
 An option is one word `name=value`. The names, defaults, ranges and rules are those of the profile fields above: `version`, `timeoutMs`, `retries`, `maxVarbinds`, `maxMessageSize`, `checkRanges` (`true` or `false`), `communityFile`, `user`, `securityLevel`, `authAlgorithm`, `authSecretFile`, `privAlgorithm`, `privSecretFile`, `authKeyFile`, `privKeyFile`, `keyEngineId`, `contextName`, `securityEngineId`, `contextEngineId`. A secret file is named by its path and must meet the rules of [Secret files and permissions](#secret-files-and-permissions). Every value belongs to one session; none applies to the whole IOC.
 
-Each option is checked when its command runs: an unknown name, a value outside its range, an algorithm the probe does not report, or a secret file that is rejected fails the command. What a version needs as a whole is checked when `iocInit` begins: a session without `version`, a community session with a field of SNMPv3, or an SNMPv3 session without the fields of its security level is left out and the IOC prints `snmp3: session <name>: <reason>`. `iocInit` completes without that session and counts as a failed command: in a startup file that begins with `on error break` no later line runs and the IOC exits with status 1. A failed command prints `snmp3: <reason>`; in a startup file that begins with `on error break` no later line runs.
+Each option is checked when its command runs: an unknown name, a value outside its range, an algorithm the probe does not report, or a secret file that is rejected fails the command. Whole-session version checks run when `iocInit` begins. A session missing `version`, a community session with an SNMPv3 field, or an SNMPv3 session missing required security fields is skipped, and the IOC prints `snmp3: session <name>: <reason>`. `iocInit` completes without that session and counts as a failed command: in a startup file that begins with `on error break` no later line runs and the IOC exits with status 1. A failed command prints `snmp3: <reason>`; in a startup file that begins with `on error break` no later line runs.
 
-A file and commands can be used together. `snmp3Load` gives the endpoints of the file as sessions under their `id`, so `snmp3Options` acts on them as well: an endpoint that takes an option gets a profile of its own, and another endpoint that shared its profile keeps the values of the file. An option that the profile of a file endpoint cannot take is rejected at the command and leaves the values of the file. A name is defined once: a session under the name of an endpoint of the file, or a file with an endpoint under the name of a session, is rejected with `name defined twice`. Every definition by command or file is closed when `iocInit` begins; a command after that is rejected with `configuration frozen`.
+A file and commands can be used together. `snmp3Load` exposes each file endpoint as a session under its `id`, so `snmp3Options` acts on those endpoints too. An endpoint modified by `snmp3Options` receives its own profile copy, while other endpoints sharing the original profile keep the file values. An option that the profile of a file endpoint cannot take is rejected at the command and leaves the values of the file. A name is defined once: a session under the name of an endpoint of the file, or a file with an endpoint under the name of a session, is rejected with `name defined twice`. Every definition by command or file is closed when `iocInit` begins; a command after that is rejected with `configuration frozen`.
 
 A record names a session and its object, by a numeric identifier or by a name of a MIB:
 
@@ -348,15 +348,19 @@ record(longin, "<record_name>") {
 | `group=<label>` | Optional group label of an input record; the rules of a declared group apply. Not accepted on a record of a subscription |
 | `systemInfo` | Optional mark of an input record as system information of the unit |
 
-An input record reads the object and an output record writes it; the size of a value comes from the record, the 40 characters of a `stringin` or `stringout`, the `SIZV` of an `lsi` or `lso`, and the `NELM` of a `waveform`. A record that is rejected at initialization, for a link the rules above do not allow, a session that does not exist, or a value type its record type cannot hold, defines no object.
+An input record reads the object and an output record writes it. Value capacity comes from the record: 40 characters for `stringin` or `stringout`, `SIZV` for `lsi` or `lso`, and `NELM` for `waveform`. A record rejected at initialization defines no object.
 
 ### Objects by MIB name
 
 A link can name its object as `MODULE::name.index`. The index is written out: `.0` for a scalar, and the index of the row for a column of a table:
 
+Add a site MIB directory in the startup script:
+
 ```text
 snmp3Mib /path/to/site/mibs
 ```
+
+Reference the MIB object in the record link:
 
 ```text
 record(longin, "<record_name>") {
@@ -388,7 +392,7 @@ A module is looked for in three places, and the first place that holds it is use
 
 A MIB that imports other modules finds them in the same places. No environment variable chooses a place. Of the directories built into the library only the absolute ones are used, so a directory under the home of the user is not read.
 
-A record is rejected at initialization, with `snmp3: record initialization rejected: <record>`, when its name does not resolve, names no object with a value (a table, a group, a notification, an identity), or carries no index, when its record type cannot hold the type, when it is an output record on an object the MIB declares read-only, or when it is an input record on an object the MIB declares not readable (`not-accessible`, `accessible-for-notify` or `write-only`). A unit that does not follow its MIB in this is reached with the numeric identifier, which reads no MIB. Before that the IOC prints `snmp3: MIB module <MODULE> not found` once for a module that no place holds, `snmp3: MIB name <text> not resolved` for a name its module does not hold, `snmp3: MIB name <text> is no object with a value` for a name of that kind, and `snmp3: MIB name <text> carries no index of an instance` for a scalar without `.0` or a column without the index of its row. The IOC continues with the other records.
+A record is rejected at initialization with `snmp3: record initialization rejected: <record>` when its name does not resolve, names no value object (a table, group, notification, or identity), or lacks an index. Rejection also occurs when the record type cannot hold the object type, when an output writes a read-only object, or when an input reads a non-readable object (`not-accessible`, `accessible-for-notify`, or `write-only`). A unit that does not follow its MIB in this is reached with the numeric identifier, which reads no MIB. Before that rejection, the IOC prints one diagnostic line per fault: `snmp3: MIB module <MODULE> not found` for a missing module, `snmp3: MIB name <text> not resolved` for an unknown name, `snmp3: MIB name <text> is no object with a value` for a non-value node, and `snmp3: MIB name <text> carries no index of an instance` for a missing index. The IOC continues with the other records.
 
 All names of an IOC are resolved in one run of the probe when `iocInit` begins. `snmp3Show <pattern> 1` reports what was used:
 
@@ -431,7 +435,7 @@ The checker prints `FILE:LINE: RECORD: CLASS: TEXT` for a record with a fault, a
 | `read-only` | An output record on an object that cannot be written |
 | `not-readable` | An input record on an object that cannot be read |
 
-A record has one line, for the first rule it breaks, in the order the IOC applies them: the name, the access, the type. The exit status is 0 without findings, 1 with findings and 2 for a fault of the call or of the probe. A link that is a binding, a number or holds a macro is not checked, and neither is a record whose `DTYP` is written as a macro. A comment is skipped, and a name or a value written without quotes, as the grammar of a database allows, is read. The rules of the IOC for the fields of a record (`LINR`, `OOPT`, `SIZV`, the waveform), the grammar of the link, `SCAN` and the subscriptions are not part of the checker, so a record it accepts can still be rejected for one of them.
+A record has one line, for the first rule it breaks, in the order the IOC applies them: the name, the access, the type. The exit status is 0 without findings, 1 with findings, and 2 for a fault of the call or of the probe. A link that is a binding, a number, or holds a macro is not checked, and neither is a record whose `DTYP` is written as a macro. A comment is skipped, and unquoted names and values are read per database grammar. The checker does not inspect record fields (`LINR`, `OOPT`, `SIZV`, waveform), link grammar, `SCAN`, or subscriptions. A record that passes the checker can be rejected at IOC initialization for those rules.
 
 The draft holds, for each object, an input record when the access allows reading and an output record when it allows writing. The value type chooses the record type:
 
@@ -442,9 +446,9 @@ The draft holds, for each object, an input record when the access allows reading
 | `octets`, `ipAddress` | `lsi` with `SIZV` 256 | `lso` with `SIZV` 256 |
 | `oid` | `lsi` with `SIZV` 128 | `lso` with `SIZV` 128 |
 
-An output record is named `<name>_Set`. The names carry the macro `$(P)` and the links the macro `$(SESSION)`, the name of the session. A scalar object is written with the instance `.0`. A column of a table needs `--index`, one number or a range, and is written for each index with `_<index>` after the name and before `_Set`, so that the index 1 of `rPDU2OutletSwitchedControlCommand` gives the records `rPDU2OutletSwitchedControlCommand_1` and `rPDU2OutletSwitchedControlCommand_1_Set`; a column of a table whose rows have more than one index, or an index that is not a number, gets only the one arc given with `--index`, which names no row, and the author completes those links. The description of the MIB becomes `DESC`, on one line and cut to the 40 bytes of the field without splitting a character; the text is written as UTF-8. Units of at most 15 bytes become `EGU`; longer units, and the labels of an enumerated integer, stay in comments above the record: the first, `# <name>: read-only, integer, units 0.1 degrees Celsius`, names the object, its access, its type and its units, and `# states: 1 = off, 2 = on` gives the labels of an enumerated integer in the order of the values. The draft is a starting text: the names of the records, the scan, the choice of what to keep and everything the MIB does not state are for the author, and the finished database goes through the checker.
+An output record is named `<name>_Set`. The names carry the macro `$(P)` and the links the macro `$(SESSION)`, the name of the session. A scalar object is written with the instance `.0`. A table column requires `--index` (one number or a range) and appends `_<index>` before `_Set`, producing `rPDU2OutletSwitchedControlCommand_1` and `rPDU2OutletSwitchedControlCommand_1_Set` for index 1. For multi-index or non-numeric table rows, the draft emits only the single given arc, and the author completes the links. The description of the MIB becomes `DESC`, on one line and cut to 40 UTF-8 bytes without splitting a character. Units of at most 15 bytes become `EGU`, while longer units and enumeration labels stay in comments above the record. Those comments follow `# <name>: read-only, integer, units 0.1 degrees Celsius` and `# states: 1 = off, 2 = on`. The draft is a starting text: the author finishes record names, scans, and selection, then validates the database with the checker.
 
-The draft reads the MIB through a mode of the probe, `snmp3NativeProbe --describe SYSTEM PLACES NAME...`, which takes the places as `--resolve` does, with `-` for the built-in system directories or no places. It prints schema-1 JSON: `system`, `names`, `missing` and `modules`. Each name, given as `MODULE::name` without an index, has either `error` of `module`, `name` or `object`, or `kind` (`scalar` or `column`), `oid` (without an instance), `type` and `access` as `--resolve` gives them, `description` and `units` (empty when the MIB gives none) and `enums`, a list of `value` and `label` in the order the library holds them.
+The draft reads the MIB through `snmp3NativeProbe --describe SYSTEM PLACES NAME...`, using the same place syntax as `--resolve` (`-` for built-in system directories or no places). It prints schema-1 JSON with `system`, `names`, `missing`, and `modules`. Each `MODULE::name` entry reports either `error` (`module`, `name`, or `object`) or object metadata: `kind` (`scalar` or `column`), `oid`, `type`, `access`, `description`, `units`, and ordered `enums` (`value`, `label`).
 
 ## Configuration and startup examples
 
