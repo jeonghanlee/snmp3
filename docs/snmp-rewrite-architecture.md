@@ -14,8 +14,9 @@ Other abbreviations on this page: YAJL is the Yet Another JSON Library, UDF is t
 
 The top-level Makefile selects only `configure` and `snmp3App`.
 
-- The directory `snmp3App/src` builds the Base-only support library, a native-free shared wire library, and a separate IOC.
-- The directory `snmp3App/native` builds the separate native library, the capability probe, and the actual address worker. Its tests directory builds an isolated native agent, an API probe, and an adapter driver.
+- The directory `snmp3App/src` builds the Base-only support library (`libsnmp3.so.1`), a native-free shared wire library (`libsnmp3Wire.so.1`), and a separate IOC (`snmp3Ioc`).
+- The directory `snmp3App/native` builds the separate native library (`libsnmp3Native.so.1`), the capability and MIB probe (`snmp3NativeProbe`), and the address worker (`snmp3Worker`). Its `tests` directory builds an isolated native agent, an API probe, and an adapter driver.
+- The directories `snmp3App/Db`, `snmp3App/mibs`, and `snmp3App/tools` install the state databases (`snmp3Runtime.db`, `snmp3Endpoint.db`), the module MIB directory (`mibs/`), and the standalone Perl tools (`snmp3MibCheck.pl`, `snmp3MibDraft.pl`, `snmp3LocalizedKey.pl`).
 - The build requires `src` before `native`, and `src` and `native` before `native/tests`.
 
 The generated registration combines `base.dbd` and `snmp3.dbd` and keeps the actual library registrar. The IOC binary depends on `libsnmp3`, `libdbRecStd`, `libdbCore`, and `libCom`. It does not link Net-SNMP or any legacy SNMP production object. The local `configure/RELEASE.local` hook selects an existing Base installation, and the repository commits no machine-specific Base path.
@@ -33,8 +34,10 @@ Each source file owns one concern:
 | `Config.cpp` | Validation of security, endpoints, bindings, secret descriptors, and the native catalogue, then publication of one immutable snapshot |
 | Binding and Value headers | Owned component data without record pointers |
 | `Conversion.cpp` | Checks of record representations |
-| `DeviceSupport.cpp` | The eleven typed device support entry tables (DSETs) |
-| `Request.cpp` | Immutable record contexts, terminal borrowing, Base callback retry, completion entry, and lifetime accounting |
+| `DeviceSupport.cpp` | The eleven typed `snmp3` device support entry tables (DSETs) |
+| `Peer.cpp` | Per-endpoint engine ID change state, reported unit message size, silent-endpoint tracking, and state-change notification |
+| `StateSupport.cpp` | The two `snmp3 state` DSETs (`mbbi` and `longin`) for periodic and `I/O Intr` module state records |
+| `Request.cpp` | Immutable record contexts, subscription scheduling, terminal borrowing, Base callback retry, completion entry, and lifetime accounting |
 
 Native requests run in separate workers.
 

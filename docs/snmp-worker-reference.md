@@ -68,7 +68,7 @@ State Running means the servicing owner is ready. It does not promise that a dev
 
 ## Runtime report lines
 
-`snmp3RuntimeReport` prints these lines in this order. The `snmp3 queue:`, `snmp3 batch:`, `snmp3 bulk:`, `snmp3 peer:`, `snmp3 admit:`, and `snmp3 worker:` lines repeat once for each address. The queue, batch, bulk, peer, and admit lines of each address print first, address by address. The worker lines follow, then one `snmp3 endpoint:` line for each endpoint of the configuration.
+`snmp3RuntimeReport` prints these lines in this order. The `snmp3 queue:`, `snmp3 batch:`, `snmp3 bulk:`, `snmp3 peer:`, `snmp3 admit:`, and `snmp3 worker:` lines repeat once for each address. The queue, batch, bulk, peer, and admit lines of each address print first, address by address. The worker lines follow, then one `snmp3 endpoint:` and `snmp3 size:` pair for each endpoint of the configuration, and finally `snmp3 loop:`.
 
 | Line | Fields |
 | --- | --- |

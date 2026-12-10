@@ -12,9 +12,9 @@ Abbreviations on this page: FLNK is the forward link of a record, PID is a proce
 
 ## Product and commands
 
-The default build produces `libsnmp3` and `snmp3Ioc` against EPICS Base 7.0.10. Compilation rejects any other Base major, revision, or modification version. The native-free `libsnmp3Wire` is shared with the separate worker.
+The default build produces `libsnmp3.so.1`, `libsnmp3Wire.so.1`, `libsnmp3Native.so.1` (each with a `.so` link, `SHRLIB_VERSION = 1`), `snmp3Ioc`, `snmp3Worker`, `snmp3NativeProbe`, and the Perl tools `snmp3MibCheck.pl`, `snmp3MibDraft.pl`, and `snmp3LocalizedKey.pl` against EPICS Base 7.0.10. Compilation rejects any other Base major, revision, or modification version.
 
-The support library registers seven commands:
+The support library registers thirteen IOC shell commands:
 
 - `snmp3Report`
 - `snmp3RuntimeReport`
@@ -23,14 +23,20 @@ The support library registers seven commands:
 - `snmp3ConfigReport`
 - `snmp3WorkerPath`
 - `snmp3QueueLimit`
+- `snmp3ProbePath`
+- `snmp3Mib`
+- `snmp3Subscription`
+- `snmp3Session`
+- `snmp3Options`
+- `snmp3Show`
 
 The capability line is `owned-worker-transport; recordSupport=available`. It describes the compiled module capability. It is not a record-enable switch, and it does not claim that configuration, startup, or device communication has succeeded. Use the lifecycle report for the runtime state and the record values and alarms for request outcomes.
 
-The module implements owned startup definitions, address admission queues, framed inter-process communication (IPC), and native worker supervision. Component callers use the actual scheduler, worker, and native path. Eleven record device support entry tables (DSETs), checked conversion, and terminal callbacks provide the record support through that same path.
+The module implements owned startup definitions, address admission queues, framed inter-process communication (IPC), and native worker supervision. Component callers use the actual scheduler, worker, and native path. Eleven `snmp3` record device support entry tables (DSETs), two `snmp3 state` DSETs (`mbbi` and `longin`), checked conversion, and terminal callbacks provide the record support through that same path.
 
 The servicing thread owns deadlines, IPC, and reap, and it never calls native session APIs. The separate capability probe opens no session. The IOC, support, and wire products exclude the native dependencies and the legacy production sources. The standard longin fixture verifies Base processing, not an SNMP request.
 
-The [work register](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#current-required-verification-results-2026-10-08) owns the accepted qualification, the observed coverage, and the remaining limitations.
+The [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.1.0.md) owns the active release verification, the observed coverage, and the remaining limitations.
 
 ## IOC startup behavior
 
@@ -194,13 +200,10 @@ The [module introduction](introduction.md#verification-status-of-the-module) ide
 
 These items are outside the accepted verification scope:
 
-- Additional Channel Access variants: signed-minimum values, maximum-capacity long strings, and ao and longout access.
-- Long active client writes.
-- Delayed output simulation-mode changes.
-- Broader isolated database reuse.
-- Hardware behavior beyond the selected APC GET cases, including application SET delivery and untested physical outages.
-- Complete legacy equivalence and strict matched CPU and native-latency comparisons.
-- Operating systems outside the five qualified environments, or later products without applicable evidence.
-- Thread sanitizer (TSan) coverage beyond the test programs of the module, which the cell `tsan` runs: EPICS Base and Net-SNMP are not instrumented. Leak checking and sustained resource acceptance.
+- Hardware behavior beyond the APC NMC2 and NMC3 cases recorded in the [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.1.0.md), including untested device models and physical outages beyond the recorded link and power recovery runs.
+- Predictable acquisition performance criteria and second-client load targets beyond the matched comparison with the legacy module (tracked as deferred backlog work).
+- Operating systems outside the verified environments, or later products without applicable evidence.
+- Thread sanitizer (TSan) coverage beyond the test programs of the module, which the cell `tsan` runs: EPICS Base and Net-SNMP are not instrumented. Leak checking and sustained resource acceptance thresholds.
+- Stronger SNMPv3 localized-key algorithm sets beyond MD5/SHA with DES/AES-128 on hardware cards that support them.
 
 Available support does not imply that these cases have run or that a particular device is reachable. The work register owns the exact deferred cases and dated limitations.

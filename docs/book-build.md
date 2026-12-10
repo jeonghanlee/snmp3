@@ -12,7 +12,7 @@ You build this book from the Markdown sources with mdBook in a container. The bu
 1. To build the book into `public`, run this command from the checkout root:
 
     ```bash
-    docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/book -w /book jeonghanlee/mdbook:0.5.4 mdbook build
+    docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -w /work jeonghanlee/mdbook:0.5.4 mdbook build
     ```
 
     The build reads `book.toml` and `docs/SUMMARY.md`. It prints no warning when every file in `SUMMARY.md` exists.
@@ -35,7 +35,7 @@ Build output ends with these lines:
 ```text
  INFO Book building has started
  INFO Running the html backend
- INFO HTML book written to `/book/public`
+ INFO HTML book written to `/work/public`
 ```
 
 List the non-HTML files that remain below the two page directories:
@@ -44,4 +44,4 @@ List the non-HTML files that remain below the two page directories:
 find public/snmp-performance public/powernet-460-review -type f ! -name '*.html'
 ```
 
-The command prints nothing. Then open `public/index.html` in a browser and follow the navigation to each page. The directory `public` is excluded from source tracking.
+The command prints nothing. Confirm `public/index.html` exists and open it in a browser to follow the navigation to each page. The directory `public` is excluded from source tracking. The GitHub Actions workflow `.github/workflows/docs.yml` runs the same build and cleanup steps to deploy the book to GitHub Pages.

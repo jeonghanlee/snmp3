@@ -11,5 +11,7 @@ build-dir = "public"
 create-missing = false
 
 [output.html]
+site-url = "/snmp3/"
 git-repository-url = "https://github.com/jeonghanlee/snmp3"
 git-repository-icon = "fab-github"
+edit-url-template = "https://github.com/jeonghanlee/snmp3/edit/master/{path}"
