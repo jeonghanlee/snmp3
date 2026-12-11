@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete since 2026-12-10. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 and 2 are done (2026-12-09 UTC); item 4 on the first candidate `9b81b02` found five test defects on Rocky Linux 8.10 (D85), which M29 fixed, and M30 the product defect that D86 split from it (tag `0.0.15`); items 3 and 4 ran again on `bd409d5` (2026-12-10 UTC) and pass on both hosts, with one failure of `ctl-d7-controls` on Debian 13 recorded as not reproduced, and the candidate is `c048f8b`, which differs from `bd409d5` in documentation only; next item 5, the checks on the two units, which need the owner's acts (the link cut of Release Verification 6, and for Release Verification 11 each run of the earlier module (D11) and each SET of outlet 8); whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 runs for the Rocky Linux 8.10 runs of M11 (started 2026-12-09T04:46Z by its provider and again at 2026-12-10T18:50Z after a reboot of its host, record valid until 2026-12-11T09:00Z, extended by the owner's choice of 2026-12-10 with the event valid_until_extended of 2026-12-10T08:21Z in the guest record); a finished notice goes to its provider session when the use ends (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`), M29 (no tag, no product code changed), M30 (tag `0.0.15`) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on but M31 is Complete since 2026-12-10. Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 and 2 are done (2026-12-09 UTC); item 4 on the first candidate `9b81b02` found five test defects on Rocky Linux 8.10 (D85), which M29 fixed, and M30 the product defect that D86 split from it (tag `0.0.15`); items 3 and 4 ran again on `bd409d5` (2026-12-10 UTC) and pass on both hosts, with one failure of `ctl-d7-controls` on Debian 13 recorded as not reproduced, and the candidate is `c048f8b`, which differs from `bd409d5` in documentation only; item 5 on it (2026-12-11 UTC) failed Release Verification 6, because the records of the cut unit showed `request not admitted` between intervals of `no reply`, and by D87 M31 changes that message before the release (tag `0.0.16`) and the wait of the worker behind it goes to Backlog M32; next M31, whose plan is a draft that needs review, acceptance and implementation authority; after it a new candidate, items 3 to 5 again, and Release Verification 11, which needs each run of the earlier module (D11) and each SET of outlet 8 confirmed by the owner; whether a next release line is opened is an open owner decision recorded in its detail. The Rocky Linux 8.10 test guest of M26 runs for the Rocky Linux 8.10 runs of M11 (started 2026-12-09T04:46Z by its provider and again at 2026-12-10T18:50Z after a reboot of its host, record valid until 2026-12-12T09:00Z, extended by the owner's choices of 2026-12-10 and 2026-12-11 with the events valid_until_extended of 2026-12-10T08:21Z and 2026-12-11T01:59Z in the guest record); a finished notice goes to its provider session when the use ends (M26 item 8). The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80), and the wait of the worker in the session discovery beyond the request deadline in Backlog M32 (D87). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`), M29 (no tag, no product code changed), M30 (tag `0.0.15`) and G1 are complete, and M31 is Not started; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -49,9 +49,10 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Records | M27 | Record message of a unit that does not answer | Milestone | Complete | No | M16, D77, D79 | While an endpoint has not answered since its last timeout, every request of it that ends without an answer carries `no reply`, sent or not; `deadline before send` stays for an endpoint that answers; tag `0.0.14`; [detail](#m27---record-message-of-a-unit-that-does-not-answer) |
 | Tests | M29 | Matrix cells on Rocky Linux 8.10 | Milestone | Complete | No | D84, D85 | The five test defects that the matrix of the candidate showed on Rocky Linux 8.10 are fixed in `tests/rewrite/`, each seen to matter there, and the matrix passes on both hosts but `mib-tools` on Rocky; no product change; [detail](#m29---matrix-cells-on-rocky-linux-810) |
 | Platform | M30 | Session restart interval constant of the worker under C++14 | Milestone | Complete | No | D86 | `LastRestartUs` of the worker is valid in C++14, so the worker links on Rocky Linux 8.10 at every optimization the build uses; tag `0.0.15`; [detail](#m30---session-restart-interval-constant-of-the-worker-under-c14) |
-| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, M30, D81, D82, D83, D84, D85, D86 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Records | M31 | Record message of a refused request of a silent unit | Milestone | Not started | Yes | M27, D87 | A request that is refused because its handle holds a generation not yet retired shows `no reply` with COMM/INVALID while its endpoint is silent, and every other refusal keeps `request not admitted`, shown on the fixture agent by a check that fails on the present product; tag `0.0.16`; [detail](#m31---record-message-of-a-refused-request-of-a-silent-unit) |
+| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, M30, M31, D81, D82, D83, D84, D85, D86, D87 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
-Current work tally: 23 Complete, 1 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 2 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
+Current work tally: 23 Complete, 1 In progress, 1 Not started, 0 Blocked; G1 Complete. Ready rows: M31. Backlog contains 3 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
 ### Decisions
 
@@ -143,6 +144,7 @@ Current work tally: 23 Complete, 1 In progress, 0 Not started, 0 Blocked; G1 Com
 | D84 | M11: the matrix runs on the Rocky Linux 8.10 guest with Python 3.9 of the package `python39`, installed on the guest by the owner's choice of 2026-12-09. The guest had Python 3.6.8 only, and the matrix needs 3.8 or later: `run_matrix.py` passes `capture_output` to `subprocess.run`, which 3.6 rejects with a `TypeError` (3.7 accepts it), and `test_records.py` uses an assignment expression, a `SyntaxError` before 3.8. The system `python3` stays 3.6.8; the run puts a link `python3` to `python3.9` first in its `PATH`. The build and the use of the module need no Python. | 2026-12-09 |
 | D85 | The matrix of the candidate `9b81b02` showed five defects of the test code on Rocky Linux 8.10 and none of the product (M11 item 4, the causes in M29). They are fixed before the release as a unit of their own, M29, with its own plan and checks, and not inside M11: M11 depends on M29, and its item 3 names a new candidate after M29 lands. The results of M11 item 4 on `9b81b02` stay as the record of that candidate. | 2026-12-09 |
 | D86 | T1 of M29 on 2026-12-09 showed two defects that the earlier sanitizer failures had hidden. The cell `tsan` lists 14 reports of EPICS Base as not classified, because a pattern of `tsan.supp` must match the `SUMMARY` line and the thread sanitizer of gcc 8 names its interceptor there (`libtsan.so.0 ... in pthread_mutex_lock`) where that of Debian 13 names the frame of Base; the reports are the lock order of Base at the shutdown of an IOC that line 5 of `tsan.supp` already classifies. This is a defect of the test and widens M29. The worker does not define `LastRestartUs` outside its class, which C++14 requires for its use in `std::min`; this is a defect of the product, fixed before the release in a unit of its own, M30, with its own changelog entry and tag `0.0.15`. M11 depends on both. | 2026-12-09 |
+| D87 | Release Verification 6 on the candidate `c048f8b` failed its check `cut-unit-no-reply` on 2026-12-11 (M11 item 5): while the link of PDU2 was cut, its 164 input records showed `request not admitted` with READ/INVALID for intervals of 12 to 20 s between intervals of `no reply`. Read from the code and from the times of the relay log, not yet reproduced: while the unit does not answer, the worker of its address waits in the engine discovery and the open of the SNMPv3 session (`batch` in `snmp3App/native/WorkerMain.cpp`, with `timeoutMs=2000` and `retries=1`) longer than the deadline of 11000 ms of the requests; the IOC ends each request at its deadline with `no reply`, and the worker, which has not retired it, is stopped 1 s later (`Scheduler::expire`) and started again at most four times in 60 s per address (`Supervisor.cpp`), as the message IDs of the relay log, whose base changes four times and then pauses for about 35 s, also suggest; and `Scheduler::admit` admits a new generation of a handle only while the handle holds at most one generation and that one is consumed, so the next request of the subscription is refused. `docs/snmp-record-behavior.md` does not name this cause of a refusal. The owner chose a change of the message alone, before the release, in a unit of its own, M31, with its changelog entry and tag `0.0.16`; M11 depends on it and names a new candidate after it. The wait of the worker in the discovery and the open beyond the deadline, with the stops of the worker and the limit of its starts that follow from it, is placed in the Backlog as M32, Open; whether it joins M28 is decided when it is taken up. The plan of M11 keeps `0.0.15` in item 7, Version Changes and Release Verification 8 until M31 closes; then `0.0.16` replaces it there, as `0.0.15` replaced `0.0.14` after M30. | 2026-12-11 |
 
 ### ID Migration
 
@@ -2731,6 +2733,77 @@ Item 3, on 2026-12-10 (UTC): the `CHANGELOG.md` entry `0.0.15` (Product, Documen
 - Tag: the annotated tag `0.0.15` (object `3d4779265939cb2e97c3c885a3d6d577c6aca6c6`) names `5cd27c8`, created and pushed under the owner's tag authority of 2026-12-10. Recheck with `git ls-remote --tags origin refs/tags/0.0.15 'refs/tags/0.0.15^{}'`, which printed that object and the peeled commit at 2026-12-10T03:31Z.
 - Issue: none is linked.
 
+#### M31 - Record message of a refused request of a silent unit
+
+Origin: 0.1.0 / M31
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+Release Verification 6 of M11 cut the link of PDU2 on 2026-12-11 (M11 item 5). For the whole cut its 164 input records were in alarm, but intervals of `request not admitted` with READ/INVALID, 12 to 20 s long, came between intervals of `no reply`, so the record named a refusal inside the IOC where the cause was a unit that did not answer. M27 made `no reply` the message of every request of a silent endpoint that ends without an answer, sent or not; a refused request is not covered.
+
+The cause is read from the code and from the times of the relay log, and is not yet reproduced (D87). While the unit does not answer, the worker of the address waits in the engine discovery and the open of the SNMPv3 session (`batch` in `snmp3App/native/WorkerMain.cpp`) for longer than the deadline of the requests. The IOC ends each request at its deadline with `no reply`; the worker, which has not retired it, is stopped 1 s later (`Scheduler::expire`) and started again at most four times in 60 s per address (`snmp3App/src/Supervisor.cpp`). `Scheduler::admit` (`snmp3App/src/Scheduler.cpp`) admits a new generation of a handle only while the handle holds at most one generation and that one is consumed, so a handle that holds two refuses the next request. The refusal reaches the records as `NotAdmitted` in `Requests::admit` (a record of a session, `snmp3App/src/DeviceSupport.cpp`) and in the admission of a cycle (the records of a subscription, `snmp3App/src/Request.cpp`).
+
+##### Scope
+
+- A refusal by the generation rule of `Scheduler::admit` is told apart from a refusal for the count or the bytes of the queue, for a closed admission, and for a request that does not fit.
+- Such a refusal, while the endpoint of the request is silent in the sense of D79, gives its records `no reply` with COMM/INVALID, for a record of a session and for the records of a subscription. Every other refusal keeps `request not admitted` with READ/INVALID or WRITE/INVALID.
+- `docs/snmp-record-behavior.md`, the section "A request that is not admitted" and the table of AMSG texts: the generation rule as a cause of a refusal, and the message while the endpoint is silent.
+- A check on the fixture agent that fails before the change and passes after it.
+
+Out of scope: the wait of the worker in the discovery and the open (M32), the generation rule itself, the queue limits, and the messages of M27 for requests that are admitted.
+
+##### Completion Criteria
+
+- On the fixture agent, with an SNMPv3 endpoint whose discovery and open take longer than the deadline of its requests, the records of that endpoint show `request not admitted` while the agent is stopped on the present product, and `no reply` with COMM/INVALID in every sample after the first timeout on the changed product, normal again after the agent continues.
+- A refusal for the count limit of the queue while the endpoint answers keeps `request not admitted`.
+- On Debian 13 the stages `environment` and `ordinary` of the matrix keep the names and statuses of their cells, and the added checks pass.
+- A `CHANGELOG.md` entry and the annotated tag `0.0.16`.
+
+##### Dependencies And Decisions
+
+- D87 (2026-12-11) creates this unit before the release; M11 depends on it and names a new candidate after it.
+- M27 gives the silent state per endpoint (`Peers`, D79) that this unit reads.
+- That the refusals of Release Verification 6 came from the generation rule is a hypothesis from reading the code and the times. Item 1 shows whether the refusals appear on the fixture agent; T1 on the changed product, which changes only the refusals by that rule, shows whether they all came from it.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Before a change: in the recovery cell (`tests/rewrite/recovery.pl`, `tests/rewrite/test_recovery.bash`), a scenario on the profile `v3d` (engine discovery) whose `timeoutMs x (retries + 1)` of the discovery and the open together exceed the deadline of its records, with one subscription and one group of periodic records of a session, each with a period below the deadline, in a new database under `tests/rewrite/db/`; the agent is stopped (SIGSTOP) for longer than several deadlines and continued, sampled as the scenario `queue` is. Run it on the unchanged product and record whether `request not admitted` appears while the agent is stopped. Closed by that record; when it does not appear, stop and report to the owner.
+2. `snmp3App/src/Scheduler.cpp` and `Scheduler.h`: a refusal by the generation rule throws an exception of its own type, which `Runtime::admit` passes on unchanged; every other refusal is as it is. Closed by T1 and T2.
+3. `snmp3App/src/Request.cpp` (the admission of a cycle and `Requests::admit`) and `snmp3App/src/DeviceSupport.cpp`: on that refusal, when the endpoint is silent, the records get `no reply` with COMM/INVALID; otherwise `request not admitted` as now. The silent state is read without being changed. Closed by T1 and T2.
+4. `docs/snmp-record-behavior.md` as the Scope says. Closed by a second-person pass.
+5. The checks T1 and T2 in the recovery cell, with the scenario of item 1. The change is committed and pushed under separate commit and push authority before T3.
+6. After T1 to T3: the `CHANGELOG.md` entry `0.0.16`, committed and pushed under separate authority, then the annotated tag `0.0.16` on that commit under separate tag authority.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture, silent endpoint | The real IOC and worker against the fixture agent with the scenario of item 1; the agent stopped, then continued | Debian 13 host, ordinary product | Every record of the endpoint shows `no reply` with COMM/INVALID in every sample after the first timeout and none `request not admitted`; normal after the return |
+| T2 | Fixture, answering endpoint | A request refused for the count limit of the queue (`snmp3QueueLimit`) while its endpoint answers | Debian 13 host, ordinary product | `request not admitted` with READ/INVALID |
+| T3 | Regression | `tests/rewrite/run_matrix.py --stages environment,ordinary` on the changed commit | Debian 13 host | The cells keep their names and statuses, and the added checks pass |
+
+Size of the checks, stated before the build and widened only by the owner: item 1 one run on the unchanged product; T1 one run on the unchanged product, where it must fail, and one on the changed product; T2 one run on each; one mutation, which gives `no reply` to every refusal of a silent or answering endpoint, one run, where T2 must fail; T3 one run of the two stages on the changed commit.
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Debian 13 host, ordinary product | Pending | none |
+| T2 | Not run | Debian 13 host, ordinary product | Pending | none |
+| T3 | Not run | Debian 13 host | Pending | none |
+
+##### Closure Evidence
+
+- none
+
 #### M11 - Release 0.1.0
 
 Origin: 0.1.0 / M10
@@ -2762,7 +2835,7 @@ Out of scope: operations deployment, performance acceptance beyond the compariso
 
 ##### Dependencies And Decisions
 
-- Every row of Deps is Complete since 2026-12-10 (M29, added by D85 and widened by D86, and M30, added by D86, were the last).
+- Every row of Deps but M31 is Complete since 2026-12-10 (M29, added by D85 and widened by D86, and M30, added by D86, were the last); M31 was added by D87 on 2026-12-11.
 - D81 (2026-12-08) fixes four points of this plan after the first pass of its review: the matrix as the integrated re-run, the content of Release Verification 6 with one link cut, the SETs of outlet 8 in Release Verification 11, and the installation procedure page. D82 (2026-12-08) adds the stages `controls` and `load` to the matrix run of Release Verification 12. D83 (2026-12-09) runs `snmp3EnvTest` by itself for Release Verification 1 and names M10 / T1 for Release Verification 5. D84 (2026-12-09) runs the matrix on the Rocky Linux 8.10 guest with Python 3.9. D85 (2026-12-09) makes this unit depend on M29, the test defects that the matrix showed on Rocky Linux 8.10, and names a new candidate after it.
 - M3 was retired by D13, so its three phases are not run; the link cut of Release Verification 6 takes the form of M16 / T4.
 - Open owner decision: whether a next release line is opened with this release. It is decided before Release Execution 1 and recorded here; no row of this plan depends on its outcome but Release Execution 9.
@@ -2857,7 +2930,7 @@ Size of the checks, stated before the runs and widened only by the owner: Releas
 | Release Verification 3 | 2026-12-10T18:31Z to 21:40Z | Debian 13 host, worktree of `bd409d5` | Pass | `work/m11-evidence/item4b` (`matrix-debian-3`): every record cell PASS |
 | Release Verification 4 | 2026-12-10T18:31Z to 21:40Z | Debian 13 host, worktree of `bd409d5` | Pass | `work/m11-evidence/item4b` (`matrix-debian-3`): `set-contract` PASS |
 | Release Verification 5 | 2026-12-10T08:43Z to 21:40Z | Debian 13 host and Rocky Linux 8.10 guest, `bd409d5` | Pass | `work/m11-evidence/item4b` (`rv5-debian-ldd.txt`, `rocky.txt`, `library-names` PASS in `matrix-debian-3` and `rocky/matrix`) |
-| Release Verification 6 | Not run | Laboratory IOC | Pending | none |
+| Release Verification 6 | 2026-12-11T00:46Z to 01:06Z | Laboratory IOC, candidate `c048f8b` | Fail | `work/m11-evidence/item5b/rv6-20261211T004643Z` (`judge.json`): `cut-unit-no-reply` failed for the 164 records of PDU2, the other three checks passed; item 5, D87 |
 | Release Verification 7 | Not run | Rocky Linux 8.10 | Pending | none |
 | Release Verification 8 | 2026-12-10T08:43Z | repository, worktree of `bd409d5` | Pass | `work/m11-evidence/item4b` (`rv8.out`): `## 0.0.15 — Worker Link Under C++14` |
 | Release Verification 9 | Not run | repository | Pending | none |
@@ -2879,6 +2952,8 @@ Item 3, again on 2026-12-10 (UTC), by D85 after M29 and M30: the candidate is `b
 Item 4, again on 2026-12-10 (UTC), on `bd409d5`. On the Debian 13 host the candidate is the clean worktree `work/m11-candidate2`, built with `make` and `make -C tests/rewrite` with no error and with the 21 warnings of the flags of the compiler (M30 item 2). Release Verification 1 ran at 08:43Z with `{"status":"PASS","checks":13,"failures":0}`, Release Verification 8 read `## 0.0.15 — Worker Link Under C++14`, and the `ldd` lines of `snmp3Ioc` and `snmp3Worker` name the three libraries of the worktree and `libnetsnmp.so.40`. On the guest the candidate is an archive copy (SHA-256 of the archive begins `4f5c2eb6`) with its `.commit`, built with no error and no warning; its `ldd` lines name the three libraries of the copy and `libnetsnmp.so.35`; `run_matrix.py --rehearsal` from 08:44Z: the four cells PASS and `tsan` NOT RUN; the matrix from 08:45Z to 12:32Z: 97 cells PASS and `mib-tools` NOT APPLICABLE (`ctl-d7-controls` PASS in 6411 s). The first matrix on Debian 13, from 08:43Z to 12:06Z (kernel `6.12.101`), had 97 cells PASS and `ctl-d7-controls` FAIL: in its reference run of the case `stop-enqueue-failed` under the sanitizers, the check `drain-returns-on-completion-wake` read 11053 us from the last completion to the return of the drain against a bound of 5000 us, where every earlier run read 0 us. The paths that complete a record in `Request.cpp` all raise the count of changes and notify the drain under its mutex, and no path that leaves the drain to its retry timer of 10 ms was found. A probe from 16:07Z to 16:22Z ran that case 20 times on an idle host and 20 times with a busy loop on each of the 20 CPUs: every run passed, with 0 to 80 us. The cause is not known and the failure was not reproduced; by the owner's choice of 2026-12-10 the matrix ran once more on Debian 13. That run from 16:57Z stopped at 91 cells PASS when the host was rebooted at about 18:05Z, which also changed the kernel to `6.12.121` and stopped the guest; it is not used. The matrix from 18:31Z to 21:40Z on the new kernel had all 98 cells PASS, with 32 us in the same check. The guest was started again by its provider at 18:50Z and the results of its matrix were copied back. Item 4 passes on `bd409d5`; the first failure stays recorded and goes into the known limits of the release. Evidence `work/m11-evidence/item4b` (`matrix-debian`, `drain-probe`, `matrix-debian-2`, `matrix-debian-3`, `rocky`).
 
 Item 3, a third time on 2026-12-10 (UTC), by the owner's choice of 2026-12-10: after `bd409d5` two commits of the documentation reached `origin/master`, `9bb52e4` and `c048f8b`, which change 13 files under `docs/`, `README.md`, `book.toml` and `.github/workflows/docs.yml` and no file under `snmp3App`, `tests`, `configure` or `db` (`git diff --name-only bd409d5 c048f8b`). The candidate is `c048f8b0e998bfa7382af63bdcd3d930978a8aeb`; after it only this register changes. The results of item 4 on `bd409d5` stand for it: the products and the tests are the same, and the cells read none of the changed files (the files under `docs/` that the cells open, `docs/ap8932-inventory.json` and the tools under `docs/snmp-performance/tools/`, are unchanged). The matrix was not run again.
+
+Item 5, started on 2026-12-11 (UTC), on `c048f8b`, stopped at its first failure. The owner placed PDU2 alone behind a small unmanaged switch fed by outlet 2 of a PDU of another test setup, and that setup's session switched the outlet off and on at this session's request, under its own owner's authorization; PDU1 stayed on its own link. Release Verification 6 ran with `run_link.bash PDU2 1200` from 00:46:43Z: every one of the 328 input records was without alarm before the cut; the outlet was switched off by a command at 00:47:50.920Z (read back off at 00:47:54.282Z) and on by a command at 00:52:07.039Z (read back on at 00:52:16.566Z), times of this host's clock taken from the replies of that session; the IOC stopped at 01:06:45Z. Because the replies came after a delay, no marker file was made, and `link_check.pl` judged the log with the two command times as `--cut` and `--restore` (`judge.json`). `before-normal`, `other-units-normal` and `back-normal` passed: PDU1 stayed without alarm, and the records of PDU2 were without alarm again from 00:52:27Z with the IOC left running. `cut-unit-no-reply` failed for all 164 records of PDU2: from 60 s after the cut (the settle time of the judge) to the restore their events were 780 of `no reply` and 616 of `request not admitted`. The cause and the owner's choice are D87; Release Verification 11 was not started. Evidence `work/m11-evidence/item5b/rv6-20261211T004643Z`.
 
 ##### Closure Evidence
 
@@ -2905,6 +2980,7 @@ Last Compared: 2026-11-20T17:24Z; issue updatedAt 2026-11-20T16:18:49Z; title `R
 | Security | M23 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | M9, D58 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m23---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M6 | Reply time stamp on records | Milestone | Deferred | No | D28 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m6---reply-time-stamp-on-records) |
 | Worker | M28 | Worker stop by a deadline before the send | Milestone | Open | No | D80 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m28---worker-stop-by-a-deadline-before-the-send) |
+| Worker | M32 | Worker wait in the session discovery beyond the request deadline | Milestone | Open | No | D87 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait of the worker in the engine discovery and the open of an SNMPv3 session past the deadline of the requests it holds, or the behavior is documented by a dated decision; [detail](#m32---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 
 ### Backlog Details
 
@@ -3196,6 +3272,58 @@ Superseded Plan Artifacts: none
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
 | T1 | Fixture | The real IOC and worker against the fixture agent with records whose deadline passes between dispatch and send, and records of a longer deadline on the same address | Linux host, ordinary product | By the decision of item 1: the records of the longer deadline keep being read, or the documented behavior is shown |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M32 - Worker wait in the session discovery beyond the request deadline
+
+Origin: 0.1.0 / M32
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+While a unit does not answer, the worker of its address opens the SNMPv3 session again and waits in the engine discovery and the open (`batch` in `snmp3App/native/WorkerMain.cpp`, the comment "Open may block in discovery"), each up to `timeoutMs x (retries + 1)` of the profile. With the profile of the units (`timeoutMs=2000`, `retries=1`), on the cut of Release Verification 6 of M11, requests of the address reached their deadline of 11000 ms while the worker waited. A worker that has not retired a request sent to it 1 s after its deadline is stopped (`Scheduler::expire` in `snmp3App/src/Scheduler.cpp`), and a worker is started at most four times in 60 s per address (`snmp3App/src/Supervisor.cpp`), so the address can stay without a worker for the rest of the 60 s; the message IDs of the relay log, whose base changes four times and then pauses for about 35 s, suggest this happened (D87). M28 holds the same limit of starts for another cause of a stop. M31 changes the message that the records show in that time; the wait, the stops and the limit are not changed.
+
+##### Scope
+
+- Decide whether the discovery and the open are bounded by the deadline of the requests that the worker holds, whether the worker retires those requests while it waits, or whether the present behavior stays and is documented; and whether this work joins M28.
+- The change or the text that the decision asks for, with a check that reaches the case on the real path.
+
+Out of scope: the messages of M27 and M31, and the restart interval of the session (M30).
+
+##### Completion Criteria
+
+- With a stopped agent and an SNMPv3 endpoint whose discovery and open take longer than the deadline of its requests, the address is not left without a worker by the stops that follow from the wait, shown by a check that fails on the present product; or a dated decision keeps the behavior and `docs/snmp-record-behavior.md` states it.
+
+##### Dependencies And Decisions
+
+- D87 places this work here as Open; its scope is decided when the row is taken up.
+- That the wait in the discovery and the open leads to the stops of the worker and to the limit of its starts is a hypothesis from reading the code and the relay log, not yet checked by a run; M31 does not record the starts of the worker.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner from the three outcomes under Scope; the items follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker against the fixture agent, stopped, with an SNMPv3 endpoint whose discovery and open take longer than the deadline of its requests | Linux host, ordinary product | By the decision of item 1: the address keeps a worker, or the documented behavior is shown |
 
 ##### Verification Results
 
