@@ -1,0 +1,560 @@
+# Work Register
+
+Release line: 0.2.0
+Milestone index: 0.2.0
+Canonical path: `docs/milestone-0.2.0.md`
+Canonical branch or ref: master
+Git upstream: origin/master
+Remote tracker: jeonghanlee/snmp3, GitHub milestone none
+Recorded date: 2026-12-11
+Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
+
+Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress or Ready; with the owner, choose the first row to take up and decide its scope. The order of the rows is not a priority. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs still runs (record valid until 2026-12-12T09:00Z), and its finished notice to its provider session waits for the owner's decision.
+
+## Scope
+
+The release line `0.2.0` takes up what `0.1.0` left unfinished and the known limits of its `CHANGELOG.md` entry that are named as rows here (D8, D9). The earlier register is [`docs/milestone-0.1.0.md` at its release records](https://github.com/jeonghanlee/snmp3/blob/2382babcde862d1d6b7a85514911d6244a1ed7e2/docs/milestone-0.1.0.md). Planning of the release itself, its order, its criteria and its release unit, has not started.
+
+## Milestone
+
+### Work
+
+| Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Tools | M1 | Negative-control harness outcome classification | Carry-forward | Open | No | D1 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m1---negative-control-harness-outcome-classification) |
+| Performance | M2 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m2---predictable-acquisition-performance-and-second-client-impact) |
+| Security | M3 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m3---localized-keys-with-the-stronger-algorithm-sets) |
+| Records | M4 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m4---reply-time-stamp-on-records) |
+| Worker | M5 | Worker stop by a deadline before the send | Milestone | Open | No | D5 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
+| Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Open | No | D6 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
+| Worker | M7 | Default limits of the queue of an address | Milestone | Open | No | D8 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m7---default-limits-of-the-queue-of-an-address) |
+| Tests | M8 | Drain bound failure of the cell ctl-d7-controls | Milestone | Open | No | D8 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; [detail](#m8---drain-bound-failure-of-the-cell-ctl-d7-controls) |
+| Records | M9 | UDF of the compatibility serial-number record | Milestone | Open | No | D8 | The record is defined on the real IOC, or a dated decision keeps the limitation; [detail](#m9---udf-of-the-compatibility-serial-number-record) |
+
+### Decisions
+
+| ID | Decision | Decision Date |
+| --- | --- | --- |
+| D1 | The negative-control harness classification is placed outside the gate of the `0.1.0` release, with its hold of 2026-10-04. | 2026-11-09 |
+| D2 | Defer performance execution without an acceptance exception. Retain the once result, failed sustained criterion, baseline variation, lost probe and historical delay question. Resumption requires a bounded product question, acceptance criterion and stop condition; tool changes and new equipment runs are not automatic. | 2026-11-06 |
+| D3 | The reply time stamp on records is deferred: measured on 2026-11-16 with the fixture agent and on both units, the TIME of a record with `TSE=0` already lies within 1 ms of the arrival of its reply, so what remains is an exactly equal time stamp for the values of one reply. The measurements are kept in the detail of M4. | 2026-11-16 |
+| D4 | The stronger algorithm sets of the localized keys (SHA-256, AES-256) are tested after the SHA and AES-128 verification, by the owner adding a user with those algorithms on a unit, and only on a unit whose card offers them. | 2026-12-02 |
+| D5 | The stop of a worker by a request that reaches its deadline dispatched and unsent, with the limit of four starts of a worker in 60 s per address, was found on 2026-12-08 with records of a deadline of 1 ms; the unchanged product behaves the same, and deadlines of seconds, as the units use, do not meet it. Whether the product changes or the limit is only documented is decided when M5 is taken up. | 2026-12-08 |
+| D6 | The wait of the worker in the engine discovery and the open of the SNMPv3 session beyond the deadline of its requests, with the stops of the worker and the limit of its starts that follow from it, is a unit of its own. Whether it joins M5 is decided when it is taken up. | 2026-12-11 |
+| D7 | The refusals `request not admitted` of the first link cut of the `0.1.0` verification are a startup configuration below the documented sizing of the queue, not a defect of the product: probes on the fixture agent showed that 246 records of one address exceed the default byte limit while the unit does not answer, and that none is refused with the limit raised to 16777216 bytes (local evidence `work/m31-evidence/probe`). The verification ran with 1024 requests and 16777216 bytes per address. | 2026-12-11 |
+| D8 | The release line `0.2.0` is opened with the release `0.1.0` and takes up the known limits of its `CHANGELOG.md` entry. | 2026-12-11 |
+| D9 | The register is reset at `0.2.0`: all work that `0.1.0` left unfinished, and the queue sizing, the `ctl-d7-controls` failure and the `lsi` `UDF` limit of its known limits, are placed in `## Milestone` of this document. Each carried row keeps its status; the assignment resolves no open scope and lifts no deferral or condition. | 2026-12-11 |
+
+### Milestone Details
+
+#### M1 - Negative-control harness outcome classification
+
+Origin: 0.2.0 / M1
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+`tests/rewrite/test_record_controls.py` qualifies a control only when its reference passes and the defective run fails without aborting. Forced-cleanup, child-bound, stop-queued and missing-event outcomes are classified by code reading only. The retained scope and observations are in the [prior register](https://github.com/jeonghanlee/snmp3/blob/ba6c558a1118c792e769aed79ded7581538c3888/docs/milestone-6f015f8.md#m1---negative-control-harness-outcome-classification).
+
+##### Scope
+
+- Decide whether qualification cells apply the same forced-cleanup rule as record cells.
+- Decide how to record a cell when the 900 s `run_cell` bound ends the entire control run.
+- Classify stop-queued, timeout, inconclusive, forced-kill and missing-event outcomes by execution.
+- Decide whether to surface the trial failure line and SchedulerTest check names.
+
+Out of scope: product changes and the stop-queued wait rule in `docs/snmp-worker-supervision.md`.
+
+##### Completion Criteria
+
+- A dated decision fixes which outcomes qualify, abort or are judged.
+- Each active outcome is classified by an executed real-path run, or its absence is recorded by decision.
+
+##### Dependencies And Decisions
+
+- D9 places this work here with its status Open. D1 kept it outside the gate of `0.1.0`; the 2026-10-04 hold remains in effect.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Discuss the scope items and record the decision before changing the harness.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Negative-control harness | Run the selected outcomes through `test_record_controls.py --d7-controls` on identified sanitizer products | Linux host, sanitizer products | Each selected outcome is classified as recorded |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, sanitizer products | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M2 - Predictable acquisition performance and second-client impact
+
+Origin: 0.2.0 / M2
+Identity History: none
+GitHub Issue: none
+Status: Deferred
+
+##### Summary
+
+Remove avoidable software delay and serial-request cost while preserving request ownership and avoiding unnecessary delay to another client. Readiness wakeups and declared-group dispatch are implemented. The once result passed, the sustained normalized second-client ratio failed (1.98 against 1.25), and the baseline variation, lost probe and historical 103 ms difference remain unresolved. The committed criteria, test definitions and receipts are in the [prior register](https://github.com/jeonghanlee/snmp3/blob/ba6c558a1118c792e769aed79ded7581538c3888/docs/milestone-6f015f8.md#m3---predictable-acquisition-performance-and-second-client-impact).
+
+##### Scope
+
+- Preserve matched complete-pass comparison and the sustained schedule and second-client criteria as committed.
+- Preserve request ownership, deadlines, joint failure and retirement behavior if any further product change is selected.
+
+Out of scope: SET timing, other device models, changing Net-SNMP, an automatically selected cache redesign, new tools or repeated equipment measurements without a new decision.
+
+##### Completion Criteria
+
+- A new dated decision defines the concrete product question and bounded work before resumption.
+- The committed complete-pass, sustained schedule and second-client criteria are met on their identified scope, or changed by an explicit decision.
+
+##### Dependencies And Decisions
+
+- D2 keeps execution Deferred.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-10-10, accepted readiness and grouping plan at `131842c`, with the later scope and execution decisions preserved in the committed performance evidence of the prior register
+Implementation Authorization: historical 2026-10-10 authority is suspended by D2; new bounded direction and separate equipment authority are required before resumption
+Superseded Plan Artifacts: none
+
+1. Start with existing captures, identified tools and receipts; check input availability before proposing replay.
+2. Define one remaining product judgment and its stop condition.
+3. Obtain the resumption decision before product changes, tool changes or measurements.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture throughput | Real module `--once` and direct multi-object pass as committed | Identified Linux products and external fixture | Ratios at 20 and 100 ms at most 1.5 |
+| T2 | Device complete pass | Five module and five direct passes per required device class | Identified ordinary products and authorized equipment | Median module/direct at most 1.5 |
+| T3 | Sustained load and another client | Real 900 s module and direct loads with fresh idle phases | Identified ordinary products and authorized equipment | Normalized second-client ratio at most 1.25 |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-10-13 | Ordinary `e812d4c`, grouped K28, loopback fixture | Passed at judged delays | Ratios 1.11 at 20 ms and 1.03 at 100 ms; detail in the prior register |
+| T2 | 2026-11-06 | Ordinary `fff3ab4`, generated358 K28 | Passed on the measured unit | Detail in the prior register |
+| T3 | 2026-11-06 | Ordinary `fff3ab4`, generated358 K28 | Failed | Ratio 1.98 against 1.25; detail in the prior register |
+
+##### Closure Evidence
+
+- none; D2 is a deferral, not completion or a performance exception.
+
+#### M3 - Localized keys with the stronger algorithm sets
+
+Origin: 0.2.0 / M3
+Identity History: none
+GitHub Issue: none
+Status: Conditional
+
+##### Summary
+
+The localized key work of `0.1.0` verified the localized key form with the algorithm set each laboratory unit is configured with, SHA and AES-128, and changed no setting on the units (D4). Whether each card generation accepts SHA-256 and AES-256 with localized keys is not known; a test needs a user with those algorithms on the unit, which the owner adds, and a card that offers them.
+
+##### Scope
+
+- On each unit whose card offers SHA-256 or AES-256, the owner adds a user with those algorithms; keys made by the key tool `snmp3LocalizedKey.pl` for that user are used through the worker, with a wrong key as control.
+- The accepted sets per card generation are recorded in `docs/localized-key-procedure.md`.
+
+Out of scope: a card that does not offer the stronger algorithms, and changes of the module beyond what the test shows to be needed.
+
+##### Completion Criteria
+
+- For each card generation that offers them, the stronger sets are recorded as accepted or rejected through the worker, without addresses, user names or secrets.
+
+##### Dependencies And Decisions
+
+- Condition: a card of the laboratory units offers SHA-256 or AES-256 in its SNMPv3 user settings, observed by the owner on the unit; when observed, the row moves to Not started.
+- The localized key form and the key tool exist since `0.1.0`. D9 places this work here; D4 states when the stronger sets are tested.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. With the user the owner added, make keys with the key tool and read through the worker; repeat with a wrong key; record the result in the procedure page.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Device | Localized keys of the stronger sets through the worker, with a wrong key as control | Laboratory IOC, each unit whose card offers them | Accepted or rejected set recorded per card generation |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Laboratory IOC | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M4 - Reply time stamp on records
+
+Origin: 0.2.0 / M4
+Identity History: none
+GitHub Issue: #6 - https://github.com/jeonghanlee/snmp3/issues/6
+Status: Deferred
+
+##### Summary
+
+Problems 4 and 5, cause C. A record's TIME is its processing time, so a client cannot tell when the value was read from the device. Base 7.0.10 lets device support set the time stamp when `TSE=-2`. This unit carries the worker's receive time of each reply through the IPC result and writes it into the record when `TSE=-2`; `TSE=0` records keep Base behavior.
+
+Deferred by D3 on 2026-11-16 after the delay was measured on the product of commit `37008cb`, with `TSE=0`: the time from the arrival of a reply at the IOC host to the TIME of the record that takes its value, the TIME read through a Channel Access monitor.
+
+| Where | Case | Updates | Min | p50 | p95 | Max |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fixture agent, 40 s | Record with its own request | 41 | 31 us | 132 us | 397 us | 441 us |
+| Fixture agent, 40 s | Eight records of one group, all | 328 | 78 us | 257 us | 586 us | 685 us |
+| Fixture agent, 40 s | First and last record of the group | 41 each | 78 and 87 us | 238 and 271 us | 504 and 599 us | 590 and 685 us |
+| NMC2 unit, 60 s | Record with its own request | 61 | 112 us | 227 us | 398 us | 556 us |
+| NMC2 unit, 60 s | Eight records of one group, all | 488 | 159 us | 334 us | 627 us | 773 us |
+| NMC3 unit, 60 s | Record with its own request | 61 | 40 us | 121 us | 269 us | 495 us |
+| NMC3 unit, 60 s | Eight records of one group, all | 488 | 92 us | 209 us | 468 us | 588 us |
+
+How it was measured, for a later look: on the fixture the arrival is the instant the fault proxy in `pass` mode logs the reply before it forwards it, converted from the monotonic to the wall clock with an offset read before and after the run (drift 0 us); on the units (2026-11-16T16:06Z to 16:07Z, read only) it is the wall time a loopback relay logs right after it forwarded the reply, so the true delay is longer than the figure by the time of that forward. Each record is paired with the latest reply of its kind before its TIME; the one-value and the eight-value reply differ in length (140 and 299 bytes on the units, 63 each). Both runs use a small IOC of 9 and 18 records processed once a second; the delay under a burst of some hundred records was not measured. The scripts, the monitor output and the relay and proxy logs are in `work/m6-evidence/` (`observe.sh` and `analyze.pl` with `run-1/` for the fixture, `units.sh` and `analyze_units.pl` with `units-1/` for the units); that directory is local and untracked, and its `private/` part holds the unit addresses.
+
+##### Scope
+
+- Receive time (monotonic and wall clock) in the native result and the IPC result frame.
+- Device support writes `prec->time` from the wall-clock receive time when `TSE=-2`.
+- Documentation of the field in `snmp-record-behavior.md` and `snmp-native-reference.md`.
+
+Out of scope: `I/O Intr`, UTAG, and time synchronization of the IOC host.
+
+##### Completion Criteria
+
+- With `TSE=-2`, record TIME equals the worker receive time recorded in the result within the IPC transfer latency, for every input record type.
+- With `TSE=0`, TIME is unchanged from `0.0.1` behavior.
+
+##### Dependencies And Decisions
+
+- D3 defers this unit. Its issue #6 stays open: under the owner's Issue authority of 2026-11-16 its body was given a section on the current state with the deferral and the measurements, and the issue was taken out of the GitHub milestone `1.0.0`.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Add the receive time to the native result and the result frame; bump the frame layout version.
+2. Write `prec->time` in the completion when `TSE=-2`.
+3. Add `RecordTest` cases and an `IpcTest` case for the frame field.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | IPC | `IpcTest` round trip of the receive time | Linux host | Field preserved |
+| T2 | Record | `RecordTest` with `TSE=-2` and `TSE=0` per input record type against the fixture agent | Linux host, ordinary product | TIME as specified |
+| T3 | Regression | `tests/rewrite/run_matrix.py --stages environment,ordinary` | Linux host | All cells PASS |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host | Pending | none |
+| T2 | Not run | Linux host, ordinary product | Pending | none |
+| T3 | Not run | Linux host | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+##### GitHub Projection
+
+Title: Stamp records with the reply arrival time
+Labels: enhancement
+GitHub Milestone: none
+Observed State: open
+Observed Labels: enhancement
+Observed Milestone: none
+Last Compared: 2026-11-16T17:12Z; issue updatedAt 2026-11-16T17:12:08Z; state open, label and assignee jeonghanlee unchanged, no milestone; body carries the current state with the deferral and the measurements.
+
+#### M5 - Worker stop by a deadline before the send
+
+Origin: 0.2.0 / M5
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+A request that was dispatched to the worker of its address and of which no byte has left when its deadline passes stops that worker at once (`Scheduler::expire` in `snmp3App/src/Scheduler.cpp`, and the batch not yet sent in `Supervisor.cpp`); a request that was sent gets a grace of 1 s. A worker is started at most four times in 60 s per address (`attempts` in `Supervisor.cpp`). Four such requests within 60 s therefore leave the address without a worker until the 60 s have passed, and every record of that address then ends with `deadline before send`. Observed on 2026-12-08 in the checks of the [record message work of `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/2382babcde862d1d6b7a85514911d6244a1ed7e2/docs/milestone-0.1.0.md#m27---record-message-of-a-unit-that-does-not-answer) with 24 input records of a deadline of 1 ms on a fixture agent (the paragraph on the forms of its scenario there; `work/m27-evidence/series` and `probe`), on the unchanged product as on the changed one; with a deadline of 50 ms behind a proxy that delays the responses, one such stop occurred in 3 of 10 IOCs (`work/m27-evidence/series3`). The record behavior document does not state the limit of four starts.
+
+##### Scope
+
+- Decide whether a request that is dispatched and unsent at its deadline is withdrawn without a stop of the worker, whether such stops count toward the limit of starts, or whether the present behavior stays and is documented.
+- The change or the text that the decision asks for, with a check that reaches the case on the real path.
+
+Out of scope: the grace of a sent request, the deadline budget, and the record messages of a unit that does not answer.
+
+##### Completion Criteria
+
+- With records whose deadline passes between dispatch and send, the other records of the address keep being read, shown by a check that fails on the present product; or a dated decision keeps the behavior and `docs/snmp-record-behavior.md` states it.
+
+##### Dependencies And Decisions
+
+- D9 places this work here with its status Open. Under D5 its scope is decided when the row is taken up.
+- That a batch of which no byte has left can be withdrawn without a stop of the worker is a hypothesis from reading the code, not checked.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner from the three outcomes under Scope; the items follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker against the fixture agent with records whose deadline passes between dispatch and send, and records of a longer deadline on the same address | Linux host, ordinary product | By the decision of item 1: the records of the longer deadline keep being read, or the documented behavior is shown |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M6 - Worker wait in the session discovery beyond the request deadline
+
+Origin: 0.2.0 / M6
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+While a unit does not answer, the worker of its address opens the SNMPv3 session again and waits in the engine discovery and the open (`batch` in `snmp3App/native/WorkerMain.cpp`, the comment "Open may block in discovery"), each up to `timeoutMs x (retries + 1)` of the profile. With the profile of the units (`timeoutMs=2000`, `retries=1`), on the link cut of [Release Verification 6 of `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/2382babcde862d1d6b7a85514911d6244a1ed7e2/docs/milestone-0.1.0.md#m11---release-010), requests of the address reached their deadline of 11000 ms while the worker waited. A worker that has not retired a request sent to it 1 s after its deadline is stopped (`Scheduler::expire` in `snmp3App/src/Scheduler.cpp`), and a worker is started at most four times in 60 s per address (`snmp3App/src/Supervisor.cpp`), so the address can stay without a worker for the rest of the 60 s; the message IDs of the relay log, whose base changes four times and then pauses for about 35 s, suggest this happened (D6). M5 holds the same limit of starts for another cause of a stop. With the queue limits of D7 the records show `no reply` in that time (the same verification); the wait, the stops and the limit are not changed.
+
+##### Scope
+
+- Decide whether the discovery and the open are bounded by the deadline of the requests that the worker holds, whether the worker retires those requests while it waits, or whether the present behavior stays and is documented; and whether this work joins M5.
+- The change or the text that the decision asks for, with a check that reaches the case on the real path.
+
+Out of scope: the record messages of a unit that does not answer, the queue limits of D7, and the restart interval of the session.
+
+##### Completion Criteria
+
+- With a stopped agent and an SNMPv3 endpoint whose discovery and open take longer than the deadline of its requests, the address is not left without a worker by the stops that follow from the wait, shown by a check that fails on the present product; or a dated decision keeps the behavior and `docs/snmp-record-behavior.md` states it.
+
+##### Dependencies And Decisions
+
+- D9 places this work here with its status Open. D6 makes it a unit of its own, whose scope is decided when the row is taken up.
+- That the wait in the discovery and the open leads to the stops of the worker and to the limit of its starts is a hypothesis from reading the code and the relay log, not yet checked by a run; the probes of D7 do not record the starts of the worker by cause.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner from the three outcomes under Scope; the items follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker against the fixture agent, stopped, with an SNMPv3 endpoint whose discovery and open take longer than the deadline of its requests | Linux host, ordinary product | By the decision of item 1: the address keeps a worker, or the documented behavior is shown |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M7 - Default limits of the queue of an address
+
+Origin: 0.2.0 / M7
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+The queue of an address holds 1024 requests and 1048576 bytes unless `snmp3QueueLimit` sets others, and its limits must cover two generations of each record handle (`docs/snmp-rewrite-config.md`). In the checks of the release `0.1.0` the 164 input records of one unit exceeded the default bytes while the unit did not answer, and records of a subscription then showed `request not admitted`; with a limit of 16777216 bytes for the address they showed `no reply` (D7).
+
+##### Scope
+
+- Decide whether the default limits change, whether the module derives them from the records of an address, or whether the present defaults stay with the documented sizing; then the change or the text that the decision asks for.
+
+Out of scope: the wait of the worker in the session discovery (M6).
+
+##### Completion Criteria
+
+- A dated decision fixes the behavior, and the product or `docs/snmp-rewrite-config.md` follows it, shown by a check on the real path when the product changes.
+
+##### Dependencies And Decisions
+
+- D9 places this work here, as a known limit that D8 takes up. The row is Open because its scope is not decided.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner; the items and the checks follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker against the fixture agent, stopped, with records whose charge exceeds the default byte limit | Linux host, ordinary product | By the decision: no refusal, or the documented refusal |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M8 - Drain bound failure of the cell ctl-d7-controls
+
+Origin: 0.2.0 / M8
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+One run of the Debian 13 matrix of the release `0.1.0` failed the cell `ctl-d7-controls` once: a drain waited 11053 us against a bound of 5000 us. The failure was not reproduced in 40 further runs of that case or in the next complete run of the matrix. The local evidence is in `work/m11-evidence/item4b`.
+
+##### Scope
+
+- Decide whether the cause is looked for, whether the bound or the case changes, or whether the single failure is accepted by a dated decision.
+
+Out of scope: the classification of control outcomes (M1).
+
+##### Completion Criteria
+
+- The cause is shown by a run and corrected, or a dated decision records how the failure is treated.
+
+##### Dependencies And Decisions
+
+- D9 places this work here, as a known limit that D8 takes up. The row is Open because its scope is not decided.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner; the items and the checks follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Negative-control harness | The cell `ctl-d7-controls` of the test matrix on the identified sanitizer products | Linux host, sanitizer products | By the decision: the cause is shown, or the cell is treated as decided |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, sanitizer products | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M9 - UDF of the compatibility serial-number record
+
+Origin: 0.2.0 / M9
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+In the APC application, which lives in a repository of its own (qualified commits `96fa207` and `3314b1e`, `docs/introduction.md`), the compatibility serial-number `lsi` record can keep `UDF=1` with a valid value, an inherited time stamp and no alarm. It is a Base 7.0.10 Soft Channel limitation, accepted for the GET-only application in `docs/snmp-rewrite-contract.md`.
+
+##### Scope
+
+- Decide whether the application changes so that the record is defined, or whether the accepted limitation stays.
+
+Out of scope: the UDF rules of the module device support, which the observed limitation does not concern.
+
+##### Completion Criteria
+
+- The record reads `UDF=0` with a valid value on the real IOC, or a dated decision keeps the limitation.
+
+##### Dependencies And Decisions
+
+- D9 places this work here, as a known limit that D8 takes up. The row is Open because its scope is not decided.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the scope with the owner; the items and the checks follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker with the APC application against the fixture agent; read the `UDF` field of the record | Linux host, ordinary product | By the decision: `UDF=0`, or the documented limitation |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+## Backlog
+
+### Work
+
+| Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+
+### Backlog Details
+
+None.

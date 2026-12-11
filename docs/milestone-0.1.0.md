@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone 0.1.0
 Recorded date: 2026-11-09
 Source baseline: tag `0.0.1` at `8c5bd199f3137bb3c5756c7a2c7d1640122ed788`; register reset from `ba6c558a1118c792e769aed79ded7581538c3888`
 
-Next session entry point: One unit is in progress in `docs/milestone-0.1.0.md`. M11, the release `0.1.0`: every row it depends on is Complete (M31, the last, retired by D88 on 2026-12-11). Its plan was written again on 2026-12-08 with D81 and D82, reviewed, accepted and authorized the same day; items 1 and 2 are done (2026-12-09 UTC); item 4 on the first candidate `9b81b02` found five test defects on Rocky Linux 8.10 (D85), which M29 fixed, and M30 the product defect that D86 split from it (tag `0.0.15`); items 3 and 4 ran again on `bd409d5` (2026-12-10 UTC) and pass on both hosts, with one failure of `ctl-d7-controls` on Debian 13 recorded as not reproduced, and the candidate is `c048f8b`, which differs from `bd409d5` in documentation only; item 5 on it (2026-12-11 UTC): Release Verification 6 failed first, because the records of the cut unit showed `request not admitted` between intervals of `no reply`; M31 (D87) found the cause in the byte limit of the queue, which the startup file set below the documented sizing, and was retired by D88 with no change of the product, and the wait of the worker in the session discovery went to Backlog M32; with the queue limits of D88 in the startup file (`work/m11-units/private/startup-candidate3q`) Release Verification 6 passed, and Release Verification 11 passed with the same file (2026-12-11T03:02Z to 03:48Z), so item 5 is done and its records are item 6 (`073b74d`); item 7 is done: the `0.1.0` entry of `CHANGELOG.md` is `10c9d1e` (Release Execution 1), Release Verification 9 passed, and the release candidate is `05e666b`; items 8 and 9 are done on 2026-12-11: the tag `0.1.0` and the GitHub release on `05e666b`, issue #10 and the GitHub milestone `0.1.0` closed, and Release Verification 7, 10 and 13 passed; every Release Verification row is Pass; next Release Execution 9, the canonical document `docs/milestone-0.2.0.md` of the next release line (D89), then Release Execution 10, which sets this unit Complete and moves the entry point to that document; the next release line `0.2.0` is opened by D89 and takes up the known limits of `0.1.0`. The Rocky Linux 8.10 test guest of M26, which served the Rocky Linux 8.10 runs of M11 before the release, is no longer used by them and still runs (started 2026-12-09T04:46Z by its provider and again at 2026-12-10T18:50Z after a reboot of its host, record valid until 2026-12-12T09:00Z, extended by the owner's choices of 2026-12-10 and 2026-12-11 with the events valid_until_extended of 2026-12-10T08:21Z and 2026-12-11T01:59Z in the guest record); its finished notice to its provider session (M26 item 8) waits for the owner's decision. The release line is named `0.1.0` (D37) and holds M8, M9, M14, M16, M17, M19, M20, M21, M22, M24, M25, M26 and M27. The stronger algorithm sets of the localized keys wait in Backlog M23, and the stop of a worker by a deadline before the send in Backlog M28 (D80), and the wait of the worker in the session discovery beyond the request deadline in Backlog M32 (D87). M11 releases `0.1.0` when every row above is Complete. M6 was deferred to the Backlog by D28 with its measurements. M1 (tag `0.0.2`), M2, M3 (retired by D13), M4 (tag `0.0.3`), M5 (tag `0.0.4`), M10 (tag `0.0.5`), M18 (tag `0.0.6`), M7 (tag `0.0.7`), M19 (tag `0.0.8`), M8 (tag `0.0.9`), M22 (no tag, no product code changed), M21 (tag `0.0.10`), M17 (retired by D57, no tag; the rest of the Python tests stay as they are), M9 (tag `0.0.11`), M24 (tag `0.0.12`), M25 (no tag, no product code changed), M14 (no tag, no product code changed), M26 (tag `0.0.13`), M16 (no tag of its own, its change is in tag `0.0.4`, D78), M20 (no tag, no product code changed), M27 (tag `0.0.14`), M29 (no tag, no product code changed), M30 (tag `0.0.15`), M31 (retired by D88, no tag) and G1 are complete; issue #8 of M8, issue #9 of M9 and issue #12 of M24 are closed (their Closure Evidence). Commits, pushes, tags and issue actions each need their own authority.
+Next session entry point: No unit of `0.1.0` is open: M11, the release, is Complete (2026-12-11). Work continues in `docs/milestone-0.2.0.md` (D89); its entry point holds the next action and the open matter of the Rocky Linux 8.10 test guest. Commits, pushes, tags and issue actions each need their own authority.
 
 ## Scope
 
@@ -50,7 +50,7 @@ Out of scope: performance criteria and acceptance beyond the comparison of M20 (
 | Tests | M29 | Matrix cells on Rocky Linux 8.10 | Milestone | Complete | No | D84, D85 | The five test defects that the matrix of the candidate showed on Rocky Linux 8.10 are fixed in `tests/rewrite/`, each seen to matter there, and the matrix passes on both hosts but `mib-tools` on Rocky; no product change; [detail](#m29---matrix-cells-on-rocky-linux-810) |
 | Platform | M30 | Session restart interval constant of the worker under C++14 | Milestone | Complete | No | D86 | `LastRestartUs` of the worker is valid in C++14, so the worker links on Rocky Linux 8.10 at every optimization the build uses; tag `0.0.15`; [detail](#m30---session-restart-interval-constant-of-the-worker-under-c14) |
 | Records | M31 | Record message of a refused request of a silent unit | Milestone | Complete | No | M27, D87, D88 | Retired by D88 on 2026-12-11 with no change of the product and no tag: the refusals came from the byte limit of a queue that the startup file set below the documented sizing, not from the generation rule; [detail](#m31---record-message-of-a-refused-request-of-a-silent-unit) |
-| Release | M11 | Release 0.1.0 | Milestone | In progress | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, M30, M31, D81, D82, D83, D84, D85, D86, D87, D88 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
+| Release | M11 | Release 0.1.0 | Milestone | Complete | No | M1, M2, M3, M4, M5, M7, M8, M9, M10, M14, M16, M17, M18, M19, M20, M21, M22, M24, M25, M26, M27, M29, M30, M31, D81, D82, D83, D84, D85, D86, D87, D88 | The matrix on the candidate, the two-unit acceptance and the repeated comparison pass; tag `0.1.0` and GitHub release exist; [detail](#m11---release-010) |
 
 Current work tally: 24 Complete, 1 In progress, 0 Not started, 0 Blocked; G1 Complete. Ready rows: none. Backlog contains 3 Open, 2 Deferred and 1 Conditional rows and is excluded from this tally.
 
@@ -2814,7 +2814,7 @@ Item 1, on 2026-12-11 (UTC), in throwaway probes and not in the scenario of the 
 Origin: 0.1.0 / M10
 Identity History: M10 -> M11 (baseline row inserted before it, 2026-11-10)
 GitHub Issue: #10 - https://github.com/jeonghanlee/snmp3/issues/10
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -2903,8 +2903,8 @@ Superseded Plan Artifacts: none
 | 6 | Write the body of issue #10 from this detail (`reconcile.md`, Projection) | Issue scope or user-run | The body of issue #10 holds the plan of D81 and its results | body replaced at 04:37Z under the owner's issue authority: the outcome, the steps of the plan, every acceptance criterion checked with its result, and the plan and decisions cited by `git show 0.1.0:docs/milestone-0.1.0.md`; `work/m11-evidence/release-log.txt` |
 | 7 | Close issue #10 | Issue scope or user-run | Issue #10 closed | closed as completed at 04:37:04Z with one comment, under the owner's issue authority; `work/m11-evidence/release-log.txt` |
 | 8 | Close the GitHub milestone `0.1.0` | user-run | Milestone closed | milestone 1 `0.1.0` closed at 04:40:06Z with 0 open and 11 closed issues, under the owner's milestone close authority; `work/m11-evidence/release-log.txt` |
-| 9 | The next release line, by the owner's decision: its canonical document, or the recorded decision to open none | documentation commit | One of the two recorded | pending: by the owner's choice of 2026-12-11 the document `docs/milestone-0.2.0.md` (D89) is written after this record, and this unit closes after it |
-| 10 | Record the post-release results and set the next entry point of this register | documentation commit | Register points past `0.1.0` | pending |
+| 9 | The next release line, by the owner's decision: its canonical document, or the recorded decision to open none | documentation commit | One of the two recorded | `docs/milestone-0.2.0.md` written on 2026-12-11 (D89), in the commit that carries this record |
+| 10 | Record the post-release results and set the next entry point of this register | documentation commit | Register points past `0.1.0` | the post-release results are in Release Verification 7, 10 and 13, and the entry point names `docs/milestone-0.2.0.md`, in the commit that carries this record |
 
 ##### Release Verification Plan
 
@@ -2970,17 +2970,21 @@ Item 9, on 2026-12-11 (UTC): Release Verification 10 at 04:26Z, Release Verifica
 
 ##### Closure Evidence
 
-- none
+- Release candidate `05e666bfa029b182a053419e972f809499a5e7aa`; annotated tag `0.1.0`, tag object `3179e72aff146fef238ba7550fdb16f225bed324`; GitHub release https://github.com/jeonghanlee/snmp3/releases/tag/0.1.0, published 2026-12-11T04:17:28Z.
+- Every Release Verification row is Pass.
+- Issue #10 observed closed as completed (2026-12-11T04:37:04Z) and the GitHub milestone `0.1.0` closed (2026-12-11T04:40:06Z).
+- Next release line: `docs/milestone-0.2.0.md` (D89).
+- Closure review: second-person pass on this document and `docs/milestone-0.2.0.md`, 2026-12-11, recorded in `work/m11-evidence/item9/closure-review.txt`.
 
 ##### GitHub Projection
 
 Title: Release 0.1.0
 Labels: enhancement
 GitHub Milestone: 0.1.0
-Observed State: open
+Observed State: closed
 Observed Labels: enhancement
 Observed Milestone: 0.1.0
-Last Compared: 2026-11-20T17:24Z; issue updatedAt 2026-11-20T16:18:49Z; title `Release 0.1.0` and body rewritten for the release line under Issue authority, label and assignee jeonghanlee unchanged, milestone read as 0.1.0.
+Last Compared: 2026-12-11; issue updatedAt 2026-12-11T04:37:04Z; state closed, label `enhancement` and milestone `0.1.0` unchanged.
 
 ## Backlog
 
