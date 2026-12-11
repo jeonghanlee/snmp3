@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.1.0 — Replacement For The Earlier SNMP Module
+
+This release gathers the entries `0.0.2` to `0.0.15`. On the two laboratory units, one APC NMC2 and one NMC3 read by the APC application, the module reads the same signals as the earlier EPICS SNMP module, with no more errors and a response that is not slower, fills every input that the earlier module fills, and sets an output as it does. Each item below names the entry that holds its full description.
+
+### Product
+
+- Records show the cause of a failed request in `AMSG`: `no reply` while a unit does not answer (`0.0.14`), `tooBig` and `unreadable rejection` (`0.0.3`), `<status> index <n>` for an error status of the unit (`0.0.4`), `request not admitted` for a request that the queue of its address does not take (`0.0.12`), and `engine ID changed: restart IOC` or `engine ID unverified: restart IOC` for another responder at the address (`0.0.4`, `0.0.11`).
+- A unit that returns after a power or network loss is read again without a restart of the IOC; an SNMPv3 session is started again after repeated timeouts (`0.0.4`).
+- Output records complete on the result of their SET (`0.0.4`).
+- An IOC is configured by shell commands with objects named by MIB, and records with `SCAN=I/O Intr` read through subscriptions that send the next request when the period has passed and the earlier result was processed (`0.0.7`). Two programs check a database against the MIB and draft one (`0.0.8`).
+- Requests are sized from the message size of the unit, read when a session opens (`0.0.10`), and halved when a unit rejects one as too large (`0.0.3`); consecutive instances of one column are read with one GETBULK (`0.0.9`).
+- SNMPv3 profiles can hold localized keys in place of passphrases, with the program `snmp3LocalizedKey.pl` (`0.0.11`).
+- The state of the module and of each endpoint is offered as records (`0.0.6`).
+- The shared libraries carry a versioned name and SONAME (`0.0.5`); the module builds with Net-SNMP 5.8 and 5.9 (`0.0.13`) and with compilers whose default language is C++14 or C++17 (`0.0.15`).
+
+### Documentation
+
+- The mdBook book is organized around user guides; `docs/installation-procedure.md` installs the module from a release tag.
+
+### Verification of the release
+
+- On Debian 13 the test matrix passed with all 98 cells; on Rocky Linux 8.10 it passed with 97 cells, and `mib-tools` is not applicable there.
+- On the two laboratory units, one APC NMC2 and one NMC3 sharing one IOC: with the link of one unit cut for about five minutes, every input record of that unit showed `no reply`, the other unit was read without alarm, and the records of the cut unit were read again after the restore with the IOC left running.
+- In three matched runs of 300 s against the earlier module on the same units: no alarm event on any input record and no error line in the IOC log of either module; the median interval of new `EngineTime` values was 1472 ms against 1954 ms on the NMC2 unit and 1000 ms against 1279 ms on the NMC3 unit; every input record that the earlier module fills was filled, and the values that did not change were equal. The SET of outlet 8 succeeded and was restored through the earlier module on one unit and through this module on both units.
+
+### Compatibility
+
+- A configuration file and the record link `@binding=<id>` of `0.0.1` work as before. The worker and the IOC are installed together from one build.
+- `snmp3WorkerPath` is called before `snmp3Load` (`0.0.2`).
+- A consumer built from `0.0.5` on names `libsnmp3.so.1`.
+- Records that failed with an empty `AMSG` in `0.0.1` carry one of the messages above.
+
+### Known limits
+
+- The known limits of the entries `0.0.2` to `0.0.15` still hold unless a later entry changes them; among them, the module ships no MIB file, and a MIB that imports standard modules needs them in a place the IOC names or in the directories of the system (`0.0.7`).
+- The queue of an address holds 1024 requests and 1048576 bytes unless `snmp3QueueLimit` sets others, and its limits must cover two generations of each record handle. In the checks of this release the 164 input records of one unit exceeded the default bytes while the unit did not answer, and records of a subscription then showed `request not admitted`; with `snmp3QueueLimit` of 16777216 bytes for the address they showed `no reply`. An application with some hundred records per unit sets the limit as `docs/snmp-rewrite-config.md` states.
+- While an SNMPv3 unit does not answer, the worker of its address waits in the engine discovery and the open of the session, can be stopped at the deadline of its requests, and is started at most four times in 60 s per address (`0.0.14`); the records of a unit that returns can then stay in alarm until the worker is started again. On the laboratory units the records were read again 20 to 22 s after the command that restored the link.
+- One run of the Debian 13 matrix failed the cell `ctl-d7-controls` once: a drain waited 11053 us against a bound of 5000 us. The failure was not reproduced in 40 further runs of that case or in the next complete run of the matrix.
+- Record `TIME` is the time the record was processed, not the time the reply arrived.
+- Localized keys are made for MD5 and SHA with DES and AES-128 only (`0.0.11`).
+- The sustained second-client criterion of `0.0.1` is not met; performance work is deferred.
+- The compatibility serial-number `lsi` record of the APC application can keep `UDF=1` with a valid value (`0.0.1`).
+
 ## 0.0.15 — Worker Link Under C++14
 
 ### Product
