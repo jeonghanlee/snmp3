@@ -36,7 +36,7 @@ The module implements owned startup definitions, address admission queues, frame
 
 The servicing thread owns deadlines, IPC, and reap, and it never calls native session APIs. The separate capability probe opens no session. The IOC, support, and wire products exclude the native dependencies and the legacy production sources. The standard longin fixture verifies Base processing, not an SNMP request.
 
-The [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.1.0.md) owns the active release verification, the observed coverage, and the remaining limitations.
+The [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.0.md) owns the current work. The [register of release `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/a349ba3fb5779dbe8adc291510b2634fb0ae98ac/docs/milestone-0.1.0.md) records the release verification, the observed coverage, and the remaining limitations.
 
 ## IOC startup behavior
 
@@ -200,8 +200,8 @@ The [module introduction](introduction.md#verification-status-of-the-module) ide
 
 These items are outside the accepted verification scope:
 
-- Hardware behavior beyond the APC NMC2 and NMC3 cases recorded in the [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.1.0.md), including untested device models and physical outages beyond the recorded link and power recovery runs.
-- Predictable acquisition performance criteria and second-client load targets beyond the matched comparison with the legacy module (tracked as deferred backlog work).
+- Hardware behavior beyond the APC NMC2 and NMC3 cases recorded in the [register of release `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/a349ba3fb5779dbe8adc291510b2634fb0ae98ac/docs/milestone-0.1.0.md), including untested device models and physical outages beyond the recorded link and power recovery runs.
+- Predictable acquisition performance criteria and second-client load targets beyond the matched comparison with the legacy module (deferred work in the work register of release `0.2.0`).
 - Operating systems outside the verified environments, or later products without applicable evidence.
 - Thread sanitizer (TSan) coverage beyond the test programs of the module, which the cell `tsan` runs: EPICS Base and Net-SNMP are not instrumented. Leak checking and sustained resource acceptance thresholds.
 - Stronger SNMPv3 localized-key algorithm sets beyond MD5/SHA with DES/AES-128 on hardware cards that support them.

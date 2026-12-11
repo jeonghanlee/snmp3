@@ -44,6 +44,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D7 | The refusals `request not admitted` of the first link cut of the `0.1.0` verification are a startup configuration below the documented sizing of the queue, not a defect of the product: probes on the fixture agent showed that 246 records of one address exceed the default byte limit while the unit does not answer, and that none is refused with the limit raised to 16777216 bytes (local evidence `work/m31-evidence/probe`). The verification ran with 1024 requests and 16777216 bytes per address. | 2026-12-11 |
 | D8 | The release line `0.2.0` is opened with the release `0.1.0` and takes up the known limits of its `CHANGELOG.md` entry. | 2026-12-11 |
 | D9 | The register is reset at `0.2.0`: all work that `0.1.0` left unfinished, and the queue sizing, the `ctl-d7-controls` failure and the `lsi` `UDF` limit of its known limits, are placed in `## Milestone` of this document. Each carried row keeps its status; the assignment resolves no open scope and lifts no deferral or condition. | 2026-12-11 |
+| D10 | A change of SIMM from YES to NO during a delayed output simulation (SDLY >= 0, IVOA Continue normally) ends that processing with a WRITE alarm of INVALID severity and no SET; the next processing follows the new mode. Base reprocesses the record with PACT set and calls the device write, which the module treats as the completion of a SET it never started. | 2026-12-05 |
 
 ### Milestone Details
 
@@ -558,3 +559,9 @@ Superseded Plan Artifacts: none
 ### Backlog Details
 
 None.
+
+## History
+
+| Reset Date | Prior State Commit |
+| --- | --- |
+| 2026-12-11 | a349ba3fb5779dbe8adc291510b2634fb0ae98ac |

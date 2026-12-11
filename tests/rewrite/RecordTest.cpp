@@ -1903,7 +1903,9 @@ void activeUnforcedOutputs()
 }
 // Delayed output simulation whose mode changes to NO while the delayed reprocessing waits in the Base callback queue: a blocker
 // holds the queue, the record is processed with SIMM=YES and SDLY>0 so that PACT is set with no native generation, SIMM is put to
-// NO, the blocker is released; then one ordinary processing follows. The event carries what the judge compares with D75.
+// NO, the blocker is released; then one ordinary processing follows. That
+// processing must end with WRITE / INVALID and send no SET, because Base reprocesses the record with PACT set and calls the
+// device write for a SET that never started. The event carries what the judge compares with this rule.
 void delayedSimmKind(const std::string& name)
 {
     auto* rec=record(name.c_str()); auto* context=static_cast<RecordContext*>(rec->dpvt);

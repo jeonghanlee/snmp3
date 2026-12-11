@@ -744,7 +744,7 @@ sub case_checks {
                 join(',', map { $_->{request_id} } @requests) eq join(',', map { $_->{request_id} } @responses) ? 1 : 0];
         }
     } elsif ($case eq 'delayed-simm') {
-        # D75: the delayed processing whose SIMM changes to NO ends with WRITE / INVALID, one FLNK, no native generation and no
+        # The delayed processing whose SIMM changes to NO ends with WRITE / INVALID, one FLNK, no native generation and no
         # SET; the following processing sends exactly one SET, which completes with no alarm.
         my @rows = grep { ($_->{event} // '') eq 'delayed_simm' } @$observed;
         my $absent = "\0absent";
