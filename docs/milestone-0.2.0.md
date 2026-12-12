@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress or Ready. The rows are numbered from the smallest work to the largest (2026-12-11); the next step is the decision of the scope of M1 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress or Ready. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; the next step is the decision of the scope of M1 and of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -30,6 +30,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
+| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Open | No | D11 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 
 ### Decisions
 
@@ -45,6 +46,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D8 | The release line `0.2.0` is opened with the release `0.1.0` and takes up the known limits of its `CHANGELOG.md` entry. | 2026-12-11 |
 | D9 | The register is reset at `0.2.0`: all work that `0.1.0` left unfinished, and the queue sizing, the `ctl-d7-controls` failure and the `lsi` `UDF` limit of its known limits, are placed in `## Milestone` of this document. Each carried row keeps its status; the assignment resolves no open scope and lifts no deferral or condition. | 2026-12-11 |
 | D10 | A change of SIMM from YES to NO during a delayed output simulation (SDLY >= 0, IVOA Continue normally) ends that processing with a WRITE alarm of INVALID severity and no SET; the next processing follows the new mode. Base reprocesses the record with PACT set and calls the device write, which the module treats as the completion of a SET it never started. | 2026-12-05 |
+| D11 | One IOC that serves several units loads one startup file per unit, once per unit, with its values as macros, as the per-device iocsh file of an EPICS IOC application does; the owner asked for this on 2026-12-11 after a request of an IOC application that serves several PDU units. Not decided: the means (iocsh files shipped over the existing session commands, or a command that adds the definitions of a unit to the published snapshot), and whether units are added only before `iocInit` or also while the IOC runs. | 2026-12-11 |
 
 ### Milestone Details
 
@@ -548,6 +550,60 @@ Superseded Plan Artifacts: none
 ##### Closure Evidence
 
 - none; D2 is a deferral, not completion or a performance exception.
+
+#### M10 - Per-unit startup file for several units of one IOC
+
+Origin: 0.2.0 / M10
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+An IOC that serves several PDU units asks to load one file per unit, so that a unit is added without merging the units by hand. `snmp3Load` replaces all definitions and never merges them (`docs/snmp-rewrite-config.md`, publication and freeze conditions), so a second load drops the first unit. The command `snmp3Session` defines one unit, with the key file fields and `keyEngineId` among its options; `snmp3Options` sets options of sessions that already exist. The owner asked on 2026-12-11 for one startup file per unit, loaded once per unit with its values as macros (D11).
+
+##### Scope
+
+- Decide the means: iocsh files shipped with the module over the existing commands, or a command that adds the profile, endpoint and bindings of a unit to the published snapshot before the freeze. The second needs rules for duplicate ids across files, profile names reused across files, and the revision counter.
+- Decide whether units are added only before `iocInit`, as the present freeze allows, or also while the IOC runs.
+- The report line of the unit file (`snmp3ConfigReport`, which shows the revision, the frozen flag and the definition counts) is switched by a macro, off by default, and only the load of the last unit switches it on; the other optional lines of the unit file follow the same form.
+- The files, their macros and the documentation follow that decision.
+
+Out of scope: the localized key files of a unit and the read of its engine ID, which the owner of the units decides for each unit.
+
+##### Completion Criteria
+
+- Two units defined by two loads of one unit file run in one IOC against the fixture agent, each with its own profile, and the records of both read; the second load does not drop the first unit.
+- Or a dated decision records why the present commands and `snmp3Load` stay as they are.
+
+##### Dependencies And Decisions
+
+- D11 records the owner's request and what is not decided. The row is Open because the means and the scope are not decided.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Decide the means and the scope with the owner; the items and the checks follow that decision.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker; load the unit file twice with the values of two units of the fixture agent; read the records of both units | Linux host, ordinary product | Both units read; the second load leaves the first unit defined |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, ordinary product | Pending | none |
+
+##### Closure Evidence
+
+- none
 
 ## Backlog
 
