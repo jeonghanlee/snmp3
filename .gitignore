@@ -153,6 +153,7 @@ WienerCrate/configure/RULES.Db
 .cvsignore
 *.zip
 .iocsh_history
+.iocsh_history-*.tmp
 
 # Python cache directories
 __pycache__/
