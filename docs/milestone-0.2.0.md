@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress or Ready. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; the next step is the decision of the scope of M1 and of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress. M10 is Ready, and its plan is a draft that is not accepted. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; the next steps are the decision of the scope of M1 and the acceptance of the plan of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -30,7 +30,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
-| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Open | No | D11, D12 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
+| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Not started | Yes | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 
 ### Decisions
 
@@ -48,6 +48,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D10 | A change of SIMM from YES to NO during a delayed output simulation (SDLY >= 0, IVOA Continue normally) ends that processing with a WRITE alarm of INVALID severity and no SET; the next processing follows the new mode. Base reprocesses the record with PACT set and calls the device write, which the module treats as the completion of a SET it never started. | 2026-12-05 |
 | D11 | One IOC that serves several units loads one startup file per unit, once per unit, with its values as macros, as the per-device iocsh file of an EPICS IOC application does; the owner asked for this on 2026-12-11 after a request of an IOC application that serves several PDU units. Not decided: the means (iocsh files shipped over the existing session commands, or a command that adds the definitions of a unit to the published snapshot), and whether units are added only before `iocInit` or also while the IOC runs. | 2026-12-11 |
 | D12 | The units of one IOC are added only before `iocInit`, by one load of the unit file per unit; a unit is not added while the IOC runs. The owner confirmed this on 2026-12-12; it settles the point that D11 left open. | 2026-12-12 |
+| D13 | The unit file is an iocsh file that holds the existing commands `snmp3Session` and `snmp3Subscription` of one unit, with its values as macros, and is loaded by `iocshLoad` once per unit before `iocInit`; no command that adds definitions to the published snapshot is made. The owner chose this on 2026-12-12; it settles the means that D11 left open. | 2026-12-12 |
 
 ### Milestone Details
 
@@ -557,7 +558,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M10
 Identity History: none
 GitHub Issue: none
-Status: Open
+Status: Not started
 
 ##### Summary
 
@@ -565,10 +566,10 @@ An IOC that serves several PDU units asks to load one file per unit, so that a u
 
 ##### Scope
 
-- Decide the means: iocsh files shipped with the module over the existing commands, or a command that adds the profile, endpoint and bindings of a unit to the published snapshot before the freeze. The second needs rules for duplicate ids across files, profile names reused across files, and the revision counter.
-- Units are added only before `iocInit`, as the present freeze allows (D12); the means chosen above does not add a unit while the IOC runs.
+- The means is an iocsh file of the existing commands, one file per unit (D13); no command that adds definitions to the published snapshot is made.
+- Units are added only before `iocInit`, as the present freeze allows (D12); no unit is added while the IOC runs.
 - The report line of the unit file (`snmp3ConfigReport`, which shows the revision, the frozen flag and the definition counts) is switched by a macro, off by default, and only the load of the last unit switches it on; the other optional lines of the unit file follow the same form.
-- The files, their macros and the documentation follow that decision.
+- The files, their macros and the documentation follow D13.
 
 Out of scope: the localized key files of a unit and the read of its engine ID, which the owner of the units decides for each unit.
 
@@ -579,7 +580,7 @@ Out of scope: the localized key files of a unit and the read of its engine ID, w
 
 ##### Dependencies And Decisions
 
-- D11 records the owner's request; D12 records that units are added only before `iocInit`. The row is Open because the means is not decided.
+- D11 records the owner's request; D12 records that units are added only before `iocInit`; D13 records the means.
 
 ##### Implementation Plan
 
@@ -588,7 +589,9 @@ Plan Acceptance: none
 Implementation Authorization: none
 Superseded Plan Artifacts: none
 
-1. Decide the means and the scope with the owner; the items and the checks follow that decision.
+1. Write the unit file with the commands `snmp3Session` and `snmp3Subscription` and the macros that differ between units (name, address, version, user, key file fields, `keyEngineId`, read period), and the macro that switches the report line. The file name and its place in the repository are decided when this plan is accepted.
+2. Describe the unit file and a startup example with two loads in `docs/snmp-rewrite-config.md`.
+3. Run T1.
 
 ##### Test Plan
 
