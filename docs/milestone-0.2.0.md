@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress. M10 is Ready, and its plan is a draft that is not accepted. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; the next steps are the decision of the scope of M1 and the acceptance of the plan of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress. M10 is Ready, and its plan is a draft that is not accepted. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); the next step is the acceptance of the plan of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -21,7 +21,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Records | M1 | UDF of the compatibility serial-number record | Milestone | Open | No | D8 | The record is defined on the real IOC, or a dated decision keeps the limitation; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
+| Records | M1 | UDF of the compatibility serial-number record | Milestone | Complete | No | D8, D14 | Retired by D14 (2026-12-14): the record reads `UDF=0` on the real IOC because its Base carries the site `lsi` patch; the limit holds only on a Base without it; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
 | Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Open | No | D8 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
 | Worker | M3 | Default limits of the queue of an address | Milestone | Open | No | D8 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
 | Tools | M4 | Negative-control harness outcome classification | Carry-forward | Open | No | D1 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m4---negative-control-harness-outcome-classification) |
@@ -49,6 +49,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D11 | One IOC that serves several units loads one startup file per unit, once per unit, with its values as macros, as the per-device iocsh file of an EPICS IOC application does; the owner asked for this on 2026-12-11 after a request of an IOC application that serves several PDU units. Not decided: the means (iocsh files shipped over the existing session commands, or a command that adds the definitions of a unit to the published snapshot), and whether units are added only before `iocInit` or also while the IOC runs. | 2026-12-11 |
 | D12 | The units of one IOC are added only before `iocInit`, by one load of the unit file per unit; a unit is not added while the IOC runs. The owner confirmed this on 2026-12-12; it settles the point that D11 left open. | 2026-12-12 |
 | D13 | The unit file is an iocsh file that holds the existing commands `snmp3Session` and `snmp3Subscription` of one unit, with its values as macros, and is loaded by `iocshLoad` once per unit before `iocInit`; no command that adds definitions to the published snapshot is made. The owner chose this on 2026-12-12; it settles the means that D11 left open. | 2026-12-12 |
+| D14 | M1 is retired. The `UDF` of the compatibility serial-number `lsi` record is 0 with a valid value on the real IOC, because the Base 7.0.10 library of the `EPICS-env-distribution` 1.5.0 carries the site patch `7.0.10-site03-lsi-udf`; the limitation exists only on a Base 7.0.10 without that patch, where upstream `devLsiSoft.c` does not clear `UDF` after a read from a link. The application does not change; a definition of `UDF` in its database stays with the application session, whose owner deferred it. The owner confirmed this on 2026-12-14. | 2026-12-14 |
 
 ### Milestone Details
 
@@ -57,25 +58,25 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 Origin: 0.2.0 / M9
 Identity History: M9 -> M1 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: Open
+Status: Complete
 
 ##### Summary
 
-In the APC application, which lives in a repository of its own (qualified commits `96fa207` and `3314b1e`, `docs/introduction.md`), the compatibility serial-number `lsi` record can keep `UDF=1` with a valid value, an inherited time stamp and no alarm. It is a Base 7.0.10 Soft Channel limitation, accepted for the GET-only application in `docs/snmp-rewrite-contract.md`.
+In the APC application, which lives in a repository of its own (qualified commits `96fa207` and `3314b1e`, `docs/introduction.md`), the compatibility serial-number `lsi` record keeps `UDF=1` with a valid value, an inherited time stamp and no alarm on a Base 7.0.10 without the site patch `7.0.10-site03-lsi-udf` of EPICS-env: upstream `devLsiSoft.c` does not clear `UDF` after a read from a link. The Base of the `EPICS-env-distribution` 1.5.0 carries that patch, and on it the record reads `UDF=0` (D14). The limitation accepted for the GET-only application in `docs/snmp-rewrite-contract.md` holds for a Base without the patch.
 
 ##### Scope
 
-- Decide whether the application changes so that the record is defined, or whether the accepted limitation stays.
+- Decided by D14: the application does not change; the limitation is documented as a property of a Base without the site patch.
 
 Out of scope: the UDF rules of the module device support, which the observed limitation does not concern.
 
 ##### Completion Criteria
 
-- The record reads `UDF=0` with a valid value on the real IOC, or a dated decision keeps the limitation.
+- The record reads `UDF=0` with a valid value on the real IOC, or a dated decision keeps the limitation. Met by the observation of D14.
 
 ##### Dependencies And Decisions
 
-- D9 places this work here, as a known limit that D8 takes up. The row is Open because its scope is not decided.
+- D9 places this work here, as a known limit that D8 takes up. D14 (2026-12-14) retires the row; its scope was the decision that D14 records.
 
 ##### Implementation Plan
 
@@ -84,7 +85,7 @@ Plan Acceptance: none
 Implementation Authorization: none
 Superseded Plan Artifacts: none
 
-1. Decide the scope with the owner; the items and the checks follow that decision.
+1. None; the row is retired by D14 and no implementation follows.
 
 ##### Test Plan
 
@@ -96,11 +97,15 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
+| T1 | Not run | Linux host, ordinary product | Waived by D14 | Closure Evidence |
 
 ##### Closure Evidence
 
-- none
+- Decision D14, 2026-12-14: M1 is retired and T1 is waived, because the observations below show `UDF=0` on the real IOC and the cause.
+- The pdu application session reported on 2026-12-13 that `UDF` read 0 on all 64 `lsi` records of each of two real units, on the `EPICS-env-distribution` 1.5.0 Debian 13 Base 7.0.10 tree (a report of that session, 2026-12-13).
+- A soft IOC run on the same tree on 2026-12-13: a `Soft Channel` `lsi` with `INP` of another `lsi` `.VAL$` read `UDF` 1 before and 0 after the read, as a `stringin` control did (`work/tmp/lsi-udf/`).
+- The disassembly of `read_string` in `libdbRecStd.so` of that tree (2026-12-14) shows a `LEN` test, a `dbLinkIsConstant` call on `INP` and a zero store at the offset of `udf`; the offsets (`udf` 0x24c, `len` 0x2c4, `inp` 0x2d0) equal `offsetof` of the `lsiRecord.h` of the same tree (`work/tmp/lsi-udf/off.c`). The upstream `devLsiSoft.c` has none of these.
+- Not established: the Base of the first observation of `UDF=1` is not recorded; `docs/introduction.md` names only "EPICS Base 7.0.10" for the qualified application. The site patch was committed to EPICS-env on 2026-10-27.
 
 #### M2 - Drain bound failure of the cell ctl-d7-controls
 

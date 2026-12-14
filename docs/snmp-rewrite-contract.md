@@ -131,7 +131,7 @@ Base owns competing record alarms, monitors, and simulation.
 
 A failed native input keeps the prior undefined flag (UDF) for ai, longin, int64in, stringin, and lsi. A successful input clears it. A waveform follows the UDF processing of Base and separately keeps a native-publication success flag. The BUSY flag is FALSE at initialization, at admission, and at a valid completion before Base record processing. The process-active flag (PACT) represents pending asynchronous work.
 
-These UDF rules describe SNMP device support, not every downstream Soft Channel record. In the qualified APC application, the compatibility serial-number lsi retains `UDF=1` despite a valid value, inherited timestamp, and zero alarm status and severity. That observed Base 7.0.10 Soft Channel limitation is accepted for the GET-only application; it is not a claim that all lsi records behave this way. Consumers must distinguish this compatibility metadata from native acquisition validity.
+These UDF rules describe SNMP device support, not every downstream Soft Channel record. In the qualified APC application, the compatibility serial-number lsi retains `UDF=1` despite a valid value, inherited timestamp, and zero alarm status and severity. That observed Base 7.0.10 Soft Channel limitation exists only on a Base without the EPICS-env site patch `7.0.10-site03-lsi-udf`, with which the record reads `UDF=0`; it is accepted for the GET-only application; it is not a claim that all lsi records behave this way. Consumers must distinguish this compatibility metadata from native acquisition validity.
 
 ## Startup configuration contract
 
