@@ -155,6 +155,8 @@ public:
     uint64_t partialOrigin() const { return rxOrigin; }
     uint64_t bytesSent() const { return sent; }
     void queue(Header header, std::vector<uint8_t> body);
+    // Drops the outgoing frame; allowed only while none of its bytes has been sent.
+    void drop();
     bool write(size_t& budget);
     bool readHeader(size_t& budget, uint64_t now, Header& header);
     void acceptBody(bool retain);

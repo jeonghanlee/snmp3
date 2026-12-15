@@ -19,6 +19,9 @@ readonly QUEUE_DATABASE="${HERE}/db/recovery-queue.db"
 readonly QUEUE_SILENT_DEADLINE_MS=5000
 readonly QUEUE_ANSWERING_DEADLINE_MS=50
 readonly QUEUE_DELAY_MS=120
+readonly UNSENT_SHORT_DEADLINE_MS=1
+readonly UNSENT_LONG_DEADLINE_MS=11000
+readonly UNSENT_SECONDS=75
 readonly DELAY_PROXY="${HERE}/helpers/udp_delay.pl"
 readonly AGENT_USER="fixtureUser"
 readonly AGENT_VIEW=".1.3.6.1.4.1.53864"
@@ -141,7 +144,11 @@ function start_ioc {
             "snmp3Ioc_registerRecordDeviceDriver(pdbbase)" "snmp3WorkerPath(\"${PRODUCTS}/snmp3Worker\")" \
             "snmp3Load(\"${config}\",\"${PRODUCTS}/snmp3NativeProbe\")"
         for name in "$@"; do
-            if [[ "${name}" == *:*:* ]]; then
+            if [[ "${name}" == *:*:*:periodic ]]; then
+                binding="${name%:periodic}"
+                binding="${binding#*:}"
+                printf "%s\n" "dbLoadRecords(\"${QUEUE_DATABASE}\",\"P=${name%%:*}_,B=${binding%%:*},D=${binding#*:},SCAN=.5 second\")"
+            elif [[ "${name}" == *:*:* ]]; then
                 binding="${name#*:}"
                 printf "%s\n" "dbLoadRecords(\"${QUEUE_DATABASE}\",\"P=${name%%:*}_,B=${binding%%:*},D=${name##*:}\")"
             elif [[ "${name}" == *:* ]]; then
@@ -380,6 +387,24 @@ function scenario_queue {
     : > "${base}/complete"
 }
 
+# Unsent scenario: on one address, the 24 inputs S process every 0.5 s with a deadline of 1 ms, so that a deadline
+# can pass between the dispatch of a batch and its send to the worker, and the 24 inputs L share the queue with a
+# deadline of 11000 ms. The agent keeps answering; the inputs L are read in every sample.
+function scenario_unsent {
+    local base="${OUTPUT}/unsent" port directory
+    new_secrets "${base}/secrets" || return 2
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${base}/agent-1" "${port}" 4 "${base}/secrets/agent.conf" "" || return 2
+    directory="${base}/v2c"
+    mkdir "${directory}" || return 2
+    perl "${TOOL}" config v2c 0 "${directory}/configuration.json" "${base}/secrets" "${port}" || return 2
+    start_ioc "${directory}" "${directory}/configuration.json" "S:A:${UNSENT_SHORT_DEADLINE_MS}:periodic" \
+        "L:A:${UNSENT_LONG_DEADLINE_MS}" || return 2
+    sample_for "${UNSENT_SECONDS}" run "S_:queue L_:queue" "${directory}" || return 2
+    finish_iocs "${directory}"
+    : > "${base}/complete"
+}
+
 # Access scenarios of localized keys against one agent that stays: "keyed-one" keys of one passphrase for both
 # secrets, "keyed-wrong" keys of other passphrases, and "keyed-engine" keys made for another engine ID.
 function scenario_access {
@@ -416,6 +441,7 @@ function run_scenario {
         keyed-one|keyed-wrong|keyed-engine) scenario_access "${scenario}" || status=$? ;;
         two) scenario_two || status=$? ;;
         queue) scenario_queue || status=$? ;;
+        unsent) scenario_unsent || status=$? ;;
         *) status=2 ;;
     esac
     stop_children
@@ -452,7 +478,9 @@ function main {
         jobs+=("$!")
     done
     wait "${jobs[@]}"
-    perl "${TOOL}" judge "${OUTPUT}"
+    # A run of one scenario judges that scenario alone.
+    # shellcheck disable=SC2086
+    perl "${TOOL}" judge "${OUTPUT}" ${only}
     exit $?
 }
 

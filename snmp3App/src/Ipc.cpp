@@ -467,6 +467,8 @@ void Channel::close()
 }
 void Channel::queue(Header h, std::vector<uint8_t> body)
 { require(!writing() && body.size()<=ceiling(h.kind)); h.length=body.size(); txHeader=encodeHeader(h); tx=std::move(body); txHeaderOffset=txOffset=0; sent=0; }
+void Channel::drop()
+{ require(writing() && sent==0); std::vector<uint8_t>().swap(tx); txHeaderOffset=HeaderBytes; txOffset=0; }
 bool Channel::write(size_t& budget)
 {
     while(budget && writing()) {

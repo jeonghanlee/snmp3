@@ -97,7 +97,7 @@ Bootstrap carries the frozen definitions and credentials, and the worker never r
 
 ## Containment of worker failures
 
-The supervisor handles due deadlines before optional I/O and spawn. Expiry selects one Deadline for each nonterminal member of the equal-deadline active batch. A batch no byte of which was transmitted is contained at the deadline.
+The supervisor handles due deadlines before optional I/O and spawn. Expiry selects one Deadline for each nonterminal member of the equal-deadline active batch. A batch no byte of which was transmitted when a deadline of a member passes is withdrawn and the worker keeps running: the members past their deadline end with Deadline, and the others return to the front of the queue in their order.
 
 For a transmitted batch, deadline expiry alone does not trigger immediate containment. If the batch remains pending at its deadline, the worker closes and discards its native sessions, selects a Deadline result, and sends Result and Retired before taking the next batch. Reopening an SNMPv3 session uses discovery when its profile omits the security engine ID.
 

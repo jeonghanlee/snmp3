@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M4 is in progress under D17; its change is made and T1 and T2 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10 and M3 were completed on 2026-12-15; the next step is the landing of M4. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M5 is in progress under D18; its change is made and T1, T2 and T3 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10, M3 and M4 were completed on 2026-12-15; the next step is the landing of M5. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -24,8 +24,8 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Records | M1 | UDF of the compatibility serial-number record | Milestone | Complete | No | D8, D14 | Retired by D14 (2026-12-14): the record reads `UDF=0` on the real IOC because its Base carries the site `lsi` patch; the limit holds only on a Base without it; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
 | Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Complete | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
 | Worker | M3 | Default limits of the queue of an address | Milestone | Complete | No | D8, D16 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
-| Tools | M4 | Negative-control harness outcome classification | Carry-forward | In progress | No | D1, D17 | Under D17 the controls run from one mutation table through one Perl runner with three outcomes, T1 and T2 pass, and the test matrix runs the runner; [detail](#m4---negative-control-harness-outcome-classification) |
-| Worker | M5 | Worker stop by a deadline before the send | Milestone | Open | No | D5 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
+| Tools | M4 | Negative-control harness outcome classification | Carry-forward | Complete | No | D1, D17 | Under D17 the controls run from one mutation table through one Perl runner with three outcomes, T1 and T2 pass, and the test matrix runs the runner; [detail](#m4---negative-control-harness-outcome-classification) |
+| Worker | M5 | Worker stop by a deadline before the send | Milestone | In progress | No | D5, D18 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
 | Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Open | No | D6 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
@@ -53,6 +53,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D15 | The 5 ms bound of the check `drain-returns-on-completion-wake` of the record case `stop-enqueue-failed` ends where the record drain closes callback entry, not at the return of the stop. A run of 2026-12-14 showed the stop thread in the `write` of its lifecycle output line to stdout for about 11 ms after the drain had ended; the wake of the drain was not late. The product does not change; the 50 ms check of the same case keeps the return of the stop as its end. The owner decided this on 2026-12-14. | 2026-12-14 |
 | D16 | The default byte limit of the queue of an address becomes 16777216; the default count limit stays 1024, and the capacity bound of an octets value stays 1048576. The byte limit is only an account of admitted charges and reserves no storage, and the two generations of each handle already bound what an address can hold. The inventory of the PDU application holds 396 bindings per unit, whose two generations charge 4341152 bytes by the formulas of `docs/snmp-worker-reference.md`; a probe of 246 records on the fixture agent refused none with 16777216 (D7). The owner decided this on 2026-12-15. | 2026-12-15 |
 | D17 | The negative controls are redesigned in place of the classification of the outcomes of `tests/rewrite/test_record_controls.py`. Their rows move into one mutation table, `tests/rewrite/mutations/controls.json`, whose rows carry their edits in several files, their phase edits and the products they rebuild, so its form differs from the other tables of that directory, and one Perl runner applies a row, builds the defective library, runs the cell of the row and records one of three outcomes: Killed (the qualifying rule of the former harness holds: the named check failed, or the cell failed for a row without a named check, and its run is admissible; other failures are recorded and not judged), Survived (the named check passed, or the cell passed) or Incomplete (no judgment: a failed build, a cell that cannot be judged, the time bound of the row, a forced cleanup), an Incomplete row running again once alone. The rows whose files a change touches run with that change, and the whole table runs at release readiness. The conversion is checked by a comparison of every row of the table (161 controls) with the definitions of the Python harness, by about ten rows run against the retained full result of 2026-12-10, and by the whole table at the next release readiness; this defers to that run the comparison of all killed sets that the conversion rule of the test framework asks for. It ends the hold of D1. The owner decided this on 2026-12-15. | 2026-12-15 |
+| D18 | A batch dispatched to the worker of an address of which no byte has entered the channel when a deadline of one of its requests passes is withdrawn, and the worker keeps running: the frame is taken back from the channel and its frame sequence number with it, the requests past their deadline end with `deadline before send`, and the other requests return to the front of the queue in their order, as the recovery of zero-byte requests at a reap already does. A run of 2026-12-15 on the unchanged product showed a record of a deadline of 11000 ms with `deadline before send` for about 40 s after four such stops within 60 s, with 24 records of a deadline of 1 ms on the same address. The limit of four starts of a worker in 60 s stays. The owner decided this on 2026-12-15. | 2026-12-15 |
 
 ### Milestone Details
 
@@ -229,7 +230,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M1
 Identity History: M1 -> M4 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -281,14 +282,14 @@ Superseded Plan Artifacts: none
 - T1 and T2 passed on 2026-12-15 (Verification Results).
 - The runner holds the admission rules of every group of the former harness, the phase records of shutdown and startup included, and is 644 lines, more than the 300 to 400 lines first estimated.
 - Not run: the test matrix with the new runner. `tests/rewrite/run_matrix.py` was changed and compiled; its control cells were not run.
-- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
+- Landing: commit `aac8d6e` was observed on `origin/master` at 2026-12-15T17:52Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 #### M5 - Worker stop by a deadline before the send
 
 Origin: 0.2.0 / M5
 Identity History: none
 GitHub Issue: none
-Status: Open
+Status: In progress
 
 ##### Summary
 
@@ -296,10 +297,10 @@ A request that was dispatched to the worker of its address and of which no byte 
 
 ##### Scope
 
-- Decide whether a request that is dispatched and unsent at its deadline is withdrawn without a stop of the worker, whether such stops count toward the limit of starts, or whether the present behavior stays and is documented.
-- The change or the text that the decision asks for, with a check that reaches the case on the real path.
+- Decided by D18: a dispatched batch of which no byte has entered the channel at a deadline is withdrawn without a stop of the worker.
+- A check of the recovery cell that reaches the case on the real path and fails on the unchanged product, a negative-control row for the rule, and the text of `docs/snmp-record-behavior.md` on the deadline before the send and the limit of worker starts.
 
-Out of scope: the grace of a sent request, the deadline budget, and the record messages of a unit that does not answer.
+Out of scope: the grace of a sent request, the deadline budget, the limit of four starts in 60 s, and the record messages of a unit that does not answer.
 
 ##### Completion Criteria
 
@@ -307,33 +308,45 @@ Out of scope: the grace of a sent request, the deadline budget, and the record m
 
 ##### Dependencies And Decisions
 
-- D9 places this work here with its status Open. Under D5 its scope is decided when the row is taken up.
-- That a batch of which no byte has left can be withdrawn without a stop of the worker is a hypothesis from reading the code, not checked.
+- D9 places this work here with its status Open. D18 (2026-12-15) decides its scope; the row left Open for Not started on 2026-12-15.
+- Read on 2026-12-15: the channel holds one outgoing frame and counts its bytes sent (`snmp3App/src/Ipc.h`, `Ipc.cpp`); the worker accepts a frame only with the next frame sequence number and a batch only with a batch number above its last one (`snmp3App/native/WorkerMain.cpp`), so the sequence number of a withdrawn frame is taken back and a skipped batch number is accepted; `Scheduler::reaped` already returns zero-byte requests to the queue in their order. That the withdrawal leaves the worker and its channel consistent is checked by T1 and T2, not by reading.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-15
+Implementation Authorization: 2026-12-15
 Superseded Plan Artifacts: none
 
-1. Decide the scope with the owner from the three outcomes under Scope; the items follow that decision.
+1. `snmp3App/src/Ipc.h`, `Ipc.cpp`: a channel operation that drops the outgoing frame when none of its bytes has been sent.
+2. `snmp3App/src/Scheduler.cpp`, `Scheduler.h`: an operation that withdraws the active batch of an address: the members past their deadline are selected Deadline and retired, the others return to the front of the queue in their order as `reaped` does, and the batch is cleared.
+3. `snmp3App/src/Supervisor.cpp`: where a batch with no byte sent meets a deadline (the present containment with Deadline), drop the frame, take back its frame sequence number, withdraw the batch, record a supervision event and keep the worker.
+4. `tests/rewrite/test_recovery.bash`, `recovery.pl`: a scenario `unsent` with 24 inputs of a deadline of 1 ms processing every 0.5 s and 24 inputs of a deadline of 11000 ms read in every sample, on one address of a fixture agent that keeps answering; its checks: the inputs of the long deadline are without alarm in every sample, the inputs of the short deadline show `deadline before send`, and the address keeps one worker. Closed by T1 and T2.
+5. `tests/rewrite/mutations/controls.json` and `tests/rewrite/control-groups.json`: a row that restores the stop at the deadline, with the scenario's check as its named check; `controls.pl` runs a recovery cell for it, and the recovery judge judges the scenarios a run selects. Closed by T3.
+6. `docs/snmp-record-behavior.md` (the withdrawal of a batch that has not left, and the limit of four worker starts in 60 s), `docs/snmp-worker-supervision.md` (the rule of a batch no byte of which was transmitted) and the comment of `Scheduler::expire`. Closed by a second-person review.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Fixture | The real IOC and worker against the fixture agent with records whose deadline passes between dispatch and send, and records of a longer deadline on the same address | Linux host, ordinary product | By the decision of item 1: the records of the longer deadline keep being read, or the documented behavior is shown |
+| T1 | Fixture | The scenario of item 4 on the unchanged product (`HEAD` before the change), then on the changed product | Linux host, ordinary product | Unchanged: the check of the long record fails, as observed on 2026-12-15 (`work/m5/before/`); changed: every check of the scenario passes |
+| T2 | Fixture and unit | On the changed products: the scheduler unit test, the whole qualification cell and the record cases `deadline-queue`, `near-deadline` and `wake-loop`, each on the ordinary and the sanitizer products, and the whole recovery cell on the ordinary products | Linux host, ordinary and sanitizer products | Every check passes |
+| T3 | Negative-control runner | The row of item 5 through `controls.pl` | Linux host, sanitizer products | Killed |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
+| T1 | 2026-12-15T19:09Z | Debian 13 host, ordinary products of `HEAD` and then of the working tree | Passed: the scenario `unsent` on the unchanged products failed `unsent-long-read` (`INVALID [deadline before send]`) and `unsent-one-worker` (`launches=8`); on the changed products its three checks passed (`launches=1`, 64 samples) | `work/m5/t1-before.txt`, `work/m5/t1-before/`, `work/m5/t1-after.txt`, `work/m5/t1-after/` |
+| T2 | 2026-12-15T19:27Z | Debian 13 host, ordinary products and sanitizer products built from the working tree | Passed: the scheduler unit test (2117 checks), the whole qualification cell and the record cases `deadline-queue`, `near-deadline` and `wake-loop` on both products; the whole recovery cell (13 scenarios) on the ordinary products | `work/m5/t2.txt`, `work/m5/t2/`, `work/m5/t2.bash`, `work/m5/t2.sha256` |
+| T3 | 2026-12-15T19:18Z | Debian 13 host, sanitizer products built from the working tree | Passed: `unsent-batch-contained` was Killed, failing `unsent:v2c:unsent-long-read` and `unsent:v2c:unsent-one-worker`; its reference, the scenario on the changed sanitizer products, passed all three checks | `work/m5/t3b/` |
 
 ##### Closure Evidence
 
-- none
+- T1, T2 and T3 passed on 2026-12-15 (Verification Results). The plan was widened that day, with the owner's acceptance, in T2 (the qualification cell, the scheduler test and `wake-loop`), in item 5 (a recovery kind of the runner and a judge of the selected scenarios) and in item 6 (the supervision document and the comment).
+- Not established: how often the changed product withdrew a batch in T1; the supervision event of a withdrawal is not printed by the IOC. The same load stopped the worker seven times on the unchanged product, and the changed product kept one worker.
+- The first run of T3 (`work/m5/t3/`) was Incomplete: the recovery cell starts its IOC under `stdbuf`, ahead of the ASan runtime, and the runner now gives that cell `verify_asan_link_order=0`. The recovery cell has no sanitizer mode of its own; T2 ran it on the ordinary products.
+- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
 
 #### M6 - Worker wait in the session discovery beyond the request deadline
 
@@ -646,7 +659,7 @@ Superseded Plan Artifacts: none
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | No | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
+| Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | Yes | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Not started | Yes | M10, D14, D16 | The `0.2.0` entry of `CHANGELOG.md` states the three changes of its detail; [detail](#m11---changelog-entry-of-the-020-release) |
 
 ### Backlog Details
@@ -720,6 +733,7 @@ D17 runs the whole table of negative controls at release readiness and defers to
 - Compare the killed set with the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`, the groups of `tests/rewrite/control-groups.json`), and explain each difference; a control that the matrix does not run has no retained result.
 - Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
 - The commands of `tests/rewrite/README.md` that still name `test_record_controls.py` (seven places outside the section on real-path negative controls) follow `controls.pl` in the same change.
+- A row that the Python harness does not define (`unsent-batch-contained`, added on 2026-12-15) has no retained result; its outcome is judged on its own.
 
 Out of scope: changes of the rows or of the runner, which return to M4 or a new row.
 

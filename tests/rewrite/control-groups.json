@@ -148,7 +148,8 @@
   "group-of-one-grouped",
   "group-hold-omitted-wire",
   "group-hold-timer-omitted",
-  "group-hold-timer-busy"
+  "group-hold-timer-busy",
+  "unsent-batch-contained"
  ],
  "--shutdown-controls": [
   "nonisolated-release-after-join",

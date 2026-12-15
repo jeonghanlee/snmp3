@@ -1035,8 +1035,8 @@ BUILD_RECEIPT=work/r6-sanitizer-build/sanitizer-build.json
 perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" --group base --output work/r6-controls
 ```
 
-The d7 rows alter one shipped support source (`Scheduler.cpp`; `DeviceSupport.cpp` or `Request.cpp` for the never-sent message, waveform BUSY, drain retry and detach controls; `Runtime.cpp` for the report, restart and operator-stop detach controls) and run their named
-component, qualification or record cell against the same build. Each control
+The d7 rows alter one shipped support source (`Scheduler.cpp`; `DeviceSupport.cpp` or `Request.cpp` for the never-sent message, waveform BUSY, drain retry and detach controls; `Runtime.cpp` for the report, restart and operator-stop detach controls; `Supervisor.cpp` for the withdrawal of an unsent batch) and run their named
+component, qualification, record or recovery cell against the same build. A recovery cell runs its one scenario, and its IOC starts under `stdbuf`, so the runner gives it `verify_asan_link_order=0` with the sanitizer products. Each control
 directory keeps `cell/cell.stdout` and `cell/cell.stderr`; qualification and
 record cells also keep their run output under `cell/run/`. A record cell whose
 trial was killed at its child bound, or a stop-queued, stop-inflight, stop-enqueue-failed, stop-downstream or live-detach
@@ -1062,7 +1062,7 @@ D7="$D7 group-deadline-not-shared-wire"
 perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" $(printf -- "--id %s " $D7) --output work/r6-d7-controls
 ```
 
-Each d7 row runs its named component, qualification or record case, which
+Each d7 row runs its named component, qualification, record or recovery case, which
 must pass on the unmodified products and fail on the control. The controls fall
 into these groups:
 
@@ -1077,6 +1077,7 @@ into these groups:
 | Queued deadline | queued-deadline-restart, queued-deadline-extended |
 | Restart | rebuild-reuses-scheduler |
 | Stop in flight | stop-queued-not-selected, waveform-busy-held, drain-without-retry |
+| Unsent batch | unsent-batch-contained (recovery scenario `unsent`) |
 | Live detach | detach-always-allowed, detach-allowed-when-idle, detach-allowed-while-pending, stop-permits-detach, refused-detach-raises-alarm, refused-detach-perturbs-active-handle, entry-reported-open-after-stop, detach-reported-allowed-after-stop, drain-always-failed, refused-detach-toggles-active-handle, refused-detach-toggles-idle-handle, refused-detach-perturbs-stopped-handle, refused-detach-perturbs-pending-handle, completion-counted-twice, retried-completion-leaves-record-active, refusal-releases-record, refusal-releases-record-with-alarm |
 
 The shipped controls cover communication-alarm classification, integer

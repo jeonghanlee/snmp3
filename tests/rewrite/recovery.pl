@@ -58,6 +58,14 @@
 #   queue-back-answering   every sample after the first sample     AMSG of the C inputs (bindings  "deadline before send"
 #                          in which the A inputs are normal again  of A, deadline 50 ms)         seen, "no reply" never
 #
+# Unsent (24 inputs S of endpoint A processing every 0.5 s with a deadline of 1 ms, so that a deadline can pass
+# between the dispatch of a batch and its send to the worker; 24 inputs L of A with a deadline of 11000 ms, read in
+# every sample; the agent keeps answering; 75 s):
+#   unsent-long-read       every sample                            SEVR, AMSG of the L inputs    NO_ALARM, ""
+#   unsent-short-deadline  every sample                            AMSG of the S inputs          "deadline before send"
+#                                                                                                seen, "no reply" never
+#   unsent-one-worker      last sample                             "snmp3 worker:" line          launches=1
+#
 # Language level: Perl 5.26 (postfix dereference is the newest construct used).
 use strict;
 use warnings;
@@ -92,6 +100,7 @@ my %SCENARIOS = (
     unverified => { iocs => [qw(v3d)],         kind => 'state', state => 'unverified' },
     two        => { iocs => [qw(v3d)],         kind => 'two' },
     queue      => { iocs => [qw(v2c v3d)],     kind => 'queue' },
+    unsent     => { iocs => [qw(v2c)],         kind => 'unsent' },
     keyed     => { iocs => [qw(v3k)],         kind => 'state', state => 'unverified', keyed => 1 },
     'keyed-one'    => { iocs => [qw(v3k)],     kind => 'access', expect => 'normal' },
     'keyed-wrong'  => { iocs => [qw(v3k)],     kind => 'access', expect => 'rejected' },
@@ -441,6 +450,21 @@ sub judge_queue {
     return;
 }
 
+# Unsent: the inputs L of the long deadline are normal in every sample while the inputs S of the short deadline reach
+# their deadline, and the address keeps the worker it started with.
+sub judge_unsent {
+    my ($tag, $dir) = @_;
+    my @all = samples($dir);
+    my %long = map { inputs_state($_, 'L_', @QUEUE_INPUTS) => 1 } @all;
+    check("$tag:unsent-long-read", @all ? join(' | ', sort keys %long) : 'no sample', 'normal');
+    check("$tag:unsent-short-deadline", @all ? never_sent(\@all, 'S_') : 'no sample',
+          'deadline before send seen, no reply not seen');
+    my ($worker) = @all ? grep { /^snmp3 worker: / } $all[-1]{report}->@* : ();
+    check("$tag:unsent-one-worker", defined $worker && $worker =~ / launches=(\d+) / ? "launches=$1" : 'no worker line',
+          'launches=1');
+    return;
+}
+
 # Whether the queue inputs of a prefix showed "deadline before send" and "no reply" in any of the samples.
 sub never_sent {
     my ($samples, $prefix) = @_;
@@ -500,9 +524,10 @@ sub judge_agent {
 # Judges every scenario from its retained samples and writes results.json; a scenario without samples of an IOC
 # is not judged and makes the run incomplete.
 sub command_judge {
-    my ($output) = @_;
+    my ($output, @selected) = @_;
     my (%cases, $incomplete);
-    for my $scenario (sort keys %SCENARIOS) {
+    for my $scenario (@selected ? @selected : sort keys %SCENARIOS) {
+        $SCENARIOS{$scenario} or die "unknown scenario $scenario\n";
         my $spec = $SCENARIOS{$scenario};
         my $scenario_dir = "$output/$scenario";
         my $first = scalar @checks;
@@ -520,6 +545,7 @@ sub command_judge {
             judge_state($tag, $spec, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'state';
             judge_two($tag, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'two';
             judge_queue($tag, $dir) if $spec->{kind} eq 'queue';
+            judge_unsent($tag, $dir) if $spec->{kind} eq 'unsent';
             judge_access($tag, $spec, $dir, $scenario_dir) if $spec->{kind} eq 'access';
         }
         judge_agent($scenario, $spec, $scenario_dir)
@@ -538,7 +564,7 @@ sub command_judge {
 
 sub main {
     my ($command, @args) = @_;
-    my $usage = "usage: recovery.pl scenarios|iocs|port|config|mark|sample|judge ARGUMENTS\n";
+    my $usage = "usage: recovery.pl scenarios|iocs|port|config|mark|sample|judge ARGUMENTS (judge OUTPUT [SCENARIO...])\n";
     defined $command or die $usage;
     return command_scenarios() if $command eq 'scenarios' && !@args;
     return command_iocs(@args) if $command eq 'iocs' && @args == 1;
@@ -546,7 +572,7 @@ sub main {
     return command_config(@args) if $command eq 'config' && (@args == 5 || @args == 6);
     return command_mark(@args) if $command eq 'mark' && @args == 2;
     return command_sample(@args) if $command eq 'sample' && @args >= 5;
-    return command_judge(@args) if $command eq 'judge' && @args == 1;
+    return command_judge(@args) if $command eq 'judge' && @args >= 1;
     die $usage;
 }
 

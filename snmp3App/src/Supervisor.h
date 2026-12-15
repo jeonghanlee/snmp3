@@ -64,6 +64,7 @@ private:
     };
     void launch(Address& address,uint64_t nowUs);
     void contain(Address& address,uint64_t nowUs,ipc::Outcome outcome);
+    bool withdraw(Address& address,uint64_t nowUs,uint64_t deadlineUs);
     void input(Address& address,uint64_t nowUs);
     void output(Address& address,uint64_t nowUs);
     bool reap(Address& address,uint64_t nowUs);

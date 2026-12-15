@@ -3362,6 +3362,26 @@
     "libsnmp3.so",
     "snmp3StartupTest"
    ]
+  },
+  {
+   "id": "unsent-batch-contained",
+   "group": "d7",
+   "kind": "recovery",
+   "cell": "unsent",
+   "mode": null,
+   "check": "unsent:v2c:unsent-long-read",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "    if(stopping || a.outgoing!=ipc::Kind::Batch || a.batchSent || !a.channel || !a.channel->writing() ||",
+     "new": "    if(true || stopping || a.outgoing!=ipc::Kind::Batch || a.batchSent || !a.channel || !a.channel->writing() ||"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3Ioc"
+   ]
   }
  ]
 }

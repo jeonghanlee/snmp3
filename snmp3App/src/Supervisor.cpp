@@ -276,17 +276,34 @@ void Supervisor::output(Address& a,uint64_t now)
         }
     }
     if(stopping && a.outgoing==ipc::Kind::Batch) { contain(a,now,ipc::Outcome::Stopping); return; }
-    if(a.outgoing==ipc::Kind::Batch && !a.batchSent && scheduler->expire(a.status.address,monotonicUs())) { contain(a,now,ipc::Outcome::Deadline); return; }
+    // The withdrawal and the expiry read one clock value, so a deadline that passes between them cannot contain.
+    const auto at=monotonicUs();
+    if(withdraw(a,now,at))return;
+    if(a.outgoing==ipc::Kind::Batch && !a.batchSent && scheduler->expire(a.status.address,at)) { contain(a,now,ipc::Outcome::Deadline); return; }
     size_t quota=ipc::IoBytes;
     try { a.channel->write(quota); }
     catch(...) { if(a.outgoing==ipc::Kind::Batch && a.channel->bytesSent())scheduler->transmitted(a.status.address,a.status.batch); throw; }
     if(a.outgoing==ipc::Kind::Batch && !a.batchSent && a.channel->bytesSent()) { scheduler->transmitted(a.status.address,a.status.batch); a.batchSent=true; event(a,now,14); }
+}
+// A batch frame none of whose bytes has entered the channel when a deadline of a member passes is taken back with
+// its frame sequence number, and the worker keeps running; the worker never saw it.
+bool Supervisor::withdraw(Address& a,uint64_t now,uint64_t at)
+{
+    if(stopping || a.outgoing!=ipc::Kind::Batch || a.batchSent || !a.channel || !a.channel->writing() ||
+       a.channel->bytesSent())return false;
+    const auto batch=a.status.batch;
+    if(!scheduler->withdraw(a.status.address,batch,at))return false;
+    a.channel->drop(); require(a.sent); --a.sent; a.outgoing=ipc::Kind::Fault;
+    a.status.batch=0; a.reservations.clear(); a.members.clear(); a.resultMaximum=8; a.batchSent=false;
+    event(a,now,18,static_cast<int64_t>(batch));
+    return true;
 }
 void Supervisor::requestStop() { scheduler->stop(); stopping=true; }
 void Supervisor::step(uint64_t now)
 {
     if(stopping && !stopOrigin)stopOrigin=now;
     for(auto& a:addresses) {
+        withdraw(a,now,now);
         if(scheduler->expire(a.status.address,now))contain(a,now,ipc::Outcome::Deadline);
         if(stopping)contain(a,stopOrigin,ipc::Outcome::Stopping);
     }

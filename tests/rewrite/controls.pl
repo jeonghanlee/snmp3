@@ -14,7 +14,8 @@
 # Rules of admission by group (the rules of the former harness test_record_controls.py):
 #   base      the run loaded the defective library and was not force-cleaned; stale-generation also needs its
 #             cleanup event and its required checks passed. No reference run.
-#   d7        a reference run per kind, cell and mode on the unchanged products passes the row's check (or its cell
+#   d7        (component, qualification, lifecycle, record and recovery cells)
+#             a reference run per kind, cell and mode on the unchanged products passes the row's check (or its cell
 #             for a row without a check), without abort, forced cleanup or a missing stop event; the defective
 #             library is the one the test program resolves; the run is not aborted or force-cleaned and shows its
 #             stop event; repeat-detach, live-dtype and support-transition add their completion rules.
@@ -43,7 +44,7 @@ my $ROOT = abs_path(dirname(abs_path(__FILE__)) . '/../..');
 my $DEFAULT_TABLE = "$ROOT/tests/rewrite/mutations/controls.json";
 my %TIMEOUT = (build => 120, base => 60, d7 => 900, shutdown => 120, startup => 120);
 my %TEST_PROGRAM = (component => 'snmp3SchedulerTest', qualification => 'snmp3QualificationTest',
-                    record => 'snmp3RecordTest', lifecycle => 'snmp3LifecycleTest');
+                    record => 'snmp3RecordTest', lifecycle => 'snmp3LifecycleTest', recovery => 'snmp3Ioc');
 my %STOP_EVENT = ('stop-queued' => 'stop_queued', 'stop-inflight' => 'stop_inflight',
                   'stop-enqueue-failed' => 'stop_enqueue_failed', 'stop-downstream' => 'stop_downstream',
                   'live-detach' => 'live_detach', 'repeat-detach' => 'repeat_detach', 'live-dtype' => 'dtype',
@@ -361,12 +362,17 @@ sub run_cell {
     elsif ($kind eq 'qualification') {
         @argv = ('python3', "$ROOT/tests/rewrite/test_qualification.py", '--cases', $cell, '--products', $products,
                  '--output', "$directory/run", '--sanitizers');
+    } elsif ($kind eq 'recovery') {
+        @argv = ('bash', "$ROOT/tests/rewrite/test_recovery.bash", '--only', $cell, '--products', $products,
+                 '--output', "$directory/run");
     } else {
         @argv = ('python3', "$ROOT/tests/rewrite/test_records.py", '--case', $cell, '--products', $products,
                  '--output', "$directory/run", '--sanitizers');
     }
     push @argv, '--support-mode', $mode if defined $mode;
-    my %environment = (ASAN_OPTIONS => 'detect_leaks=0:abort_on_error=1',
+    # The recovery cell starts its IOC under stdbuf, whose preloaded library comes before the ASan runtime.
+    my %environment = (ASAN_OPTIONS => 'detect_leaks=0:abort_on_error=1' .
+                                       ($kind eq 'recovery' ? ':verify_asan_link_order=0' : ''),
                        UBSAN_OPTIONS => 'halt_on_error=1:print_stacktrace=1');
     my $code = run_bounded(\@argv, "$directory/cell.stdout", "$directory/cell.stderr", $TIMEOUT{d7}, \%environment);
     my %outcome = (directory => $directory, returncode => $code, checks => [], failed_names => [],

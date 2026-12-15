@@ -322,11 +322,30 @@ bool Scheduler::expire(uint64_t address, uint64_t nowUs)
         const bool expired=!g.selected || g.result.outcome==ipc::Outcome::Deadline;
         select(g,ipc::Outcome::Deadline);
         // The worker ends a transmitted request at its own deadline, so its Retired frame gets the same grace
-        // as an answered request; a request no byte of which left is contained at the deadline.
+        // as an answered request; a request no byte of which left, whose batch the supervisor has not withdrawn,
+        // is contained at the deadline.
         if(expired && g.sent) { if(nowUs>=ipc::add(g.command.deadline,RetireGraceUs))contain=true; }
         else contain=true;
     }
     return contain;
+}
+bool Scheduler::withdraw(uint64_t address, uint64_t batch, uint64_t nowUs)
+{
+    std::lock_guard<std::mutex> guard(mutex); auto& a=queues.at(address);
+    require(a.batch==batch && batch);
+    bool due=false;
+    for(auto id:a.active) { const auto& g=*a.generations.at(id); require(!g.sent); due=due || g.command.deadline<=nowUs; }
+    if(!due || !accepting)return false;
+    // The same ends as a containment at the deadline followed by the reap: a member past its deadline is selected
+    // Deadline and retired, and a zero-byte member returns to its place at the front of the queue.
+    std::deque<Key> returned;
+    for(auto id:a.active) {
+        auto& g=*a.generations.at(id); g.active=false;
+        if(g.command.deadline<=nowUs) { select(g,ipc::Outcome::Deadline); std::vector<uint8_t>().swap(g.command.value); g.retired=true; collect(a,id); }
+        else { g.recovered=true; returned.push_back(id); }
+    }
+    returned.insert(returned.end(),a.queue.begin(),a.queue.end()); a.queue.swap(returned); a.active.clear(); a.batch=0;
+    return true;
 }
 void Scheduler::workerLost(uint64_t address, ipc::Outcome reason)
 {

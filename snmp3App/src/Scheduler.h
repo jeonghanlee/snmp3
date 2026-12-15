@@ -56,6 +56,9 @@ public:
     bool complete(uint64_t address, uint64_t batch, std::vector<ipc::Result> results, uint64_t nowUs);
     bool retired(uint64_t address, uint64_t batch, const std::vector<ipc::Identity>& members);
     bool expire(uint64_t address, uint64_t nowUs);
+    // Takes back the active batch of an address, of which no byte has been sent, once a deadline of one of its
+    // members has passed: those members end with Deadline, the others return to the front of the queue in order.
+    bool withdraw(uint64_t address, uint64_t batch, uint64_t nowUs);
     void workerLost(uint64_t address, ipc::Outcome reason);
     void reaped(uint64_t address);
     void stop();
