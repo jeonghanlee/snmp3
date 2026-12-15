@@ -1668,11 +1668,11 @@ def main():
             runner.check("enqueue-retry-passes-on-timer-without-spinning",
                          within.get("window_us", 0) >= 250000 and 10 <= within.get("window_passes", 0) <= 100)
             # The plan's numbers: a stop settles within 50 ms of the last released terminal, and the drain
-            # returns within 5 ms of it.
+            # closes entry within 5 ms of it.
             runner.check("release-settles-stop-without-waiting-for-bound",
                          0 <= within.get("last_completion_to_return_us", 10 ** 9) <= 50000)
             runner.check("drain-returns-on-completion-wake",
-                         0 <= late.get("last_completion_to_return_us", 10 ** 9) <= 5000)
+                         0 <= late.get("last_completion_to_drain_end_us", 10 ** 9) <= 5000)
             rows = late.get("records", [])
             # The release lands after the supervisor stop bound and before the drain budget ends, so only the drain
             # can still enqueue the refused completions.

@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: No row of `docs/milestone-0.2.0.md` is in progress. M10 is Ready, and its plan is a draft that is not accepted. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); the next step is the acceptance of the plan of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M2 is in progress: its change is made and its checks have run (D15, 2026-12-14); it waits for the record of its landing on the upstream. M10 is Ready, and its plan is a draft that is not accepted. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); the next step is the landing of M2, and after it the acceptance of the plan of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -22,7 +22,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Records | M1 | UDF of the compatibility serial-number record | Milestone | Complete | No | D8, D14 | Retired by D14 (2026-12-14): the record reads `UDF=0` on the real IOC because its Base carries the site `lsi` patch; the limit holds only on a Base without it; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
-| Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Open | No | D8 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
+| Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | In progress | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
 | Worker | M3 | Default limits of the queue of an address | Milestone | Open | No | D8 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
 | Tools | M4 | Negative-control harness outcome classification | Carry-forward | Open | No | D1 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m4---negative-control-harness-outcome-classification) |
 | Worker | M5 | Worker stop by a deadline before the send | Milestone | Open | No | D5 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
@@ -50,6 +50,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D12 | The units of one IOC are added only before `iocInit`, by one load of the unit file per unit; a unit is not added while the IOC runs. The owner confirmed this on 2026-12-12; it settles the point that D11 left open. | 2026-12-12 |
 | D13 | The unit file is an iocsh file that holds the existing commands `snmp3Session` and `snmp3Subscription` of one unit, with its values as macros, and is loaded by `iocshLoad` once per unit before `iocInit`; no command that adds definitions to the published snapshot is made. The owner chose this on 2026-12-12; it settles the means that D11 left open. | 2026-12-12 |
 | D14 | M1 is retired. The `UDF` of the compatibility serial-number `lsi` record is 0 with a valid value on the real IOC, because the Base 7.0.10 library of the `EPICS-env-distribution` 1.5.0 carries the site patch `7.0.10-site03-lsi-udf`; the limitation exists only on a Base 7.0.10 without that patch, where upstream `devLsiSoft.c` does not clear `UDF` after a read from a link. The application does not change; a definition of `UDF` in its database stays with the application session, whose owner deferred it. The owner confirmed this on 2026-12-14. | 2026-12-14 |
+| D15 | The 5 ms bound of the check `drain-returns-on-completion-wake` of the record case `stop-enqueue-failed` ends where the record drain closes callback entry, not at the return of the stop. A run of 2026-12-14 showed the stop thread in the `write` of its lifecycle output line to stdout for about 11 ms after the drain had ended; the wake of the drain was not late. The product does not change; the 50 ms check of the same case keeps the return of the stop as its end. The owner decided this on 2026-12-14. | 2026-12-14 |
 
 ### Milestone Details
 
@@ -112,17 +113,17 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M8
 Identity History: M8 -> M2 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: Open
+Status: In progress
 
 ##### Summary
 
-One run of the Debian 13 matrix of the release `0.1.0` failed the cell `ctl-d7-controls` once: a drain waited 11053 us against a bound of 5000 us. The failure was not reproduced in 40 further runs of that case or in the next complete run of the matrix. The local evidence is in `work/m11-evidence/item4b`.
+One run of the Debian 13 matrix of the release `0.1.0` failed the cell `ctl-d7-controls` once: a drain waited 11053 us against a bound of 5000 us. The failure was not reproduced in 40 further runs of that case or in the next complete run of the matrix. The local evidence is in `work/m11-evidence/item4b`. Repeated under a load of 20 busy processes on 2026-12-14, the case failed the same check three times (10392, 11235 and 11161 us), and the third failure showed where the time went: after the drain had closed callback entry, the stop thread was in the `write` of its lifecycle output line to stdout. The check measured to the return of the stop and so included that output.
 
 ##### Scope
 
-- Decide whether the cause is looked for, whether the bound or the case changes, or whether the single failure is accepted by a dated decision.
+- Decided by D15: the 5 ms interval of the check ends where the drain closes callback entry; the test program reports that point, both judges of the case read it, and `docs/snmp-worker-reference.md` states the two intervals. The product does not change.
 
-Out of scope: the classification of control outcomes (M4).
+Out of scope: the classification of control outcomes (M4); the lifecycle output of the stop and the lock it is written under.
 
 ##### Completion Criteria
 
@@ -130,32 +131,39 @@ Out of scope: the classification of control outcomes (M4).
 
 ##### Dependencies And Decisions
 
-- D9 places this work here, as a known limit that D8 takes up. The row is Open because its scope is not decided.
+- D9 places this work here, as a known limit that D8 takes up. D15 (2026-12-14) decides its scope; the row left Open for In progress on 2026-12-14.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-14
+Implementation Authorization: 2026-12-14
 Superseded Plan Artifacts: none
 
-1. Decide the scope with the owner; the items and the checks follow that decision.
+1. `tests/rewrite/RecordTest.cpp`: the watcher of the case samples the last completion, the exit of the last callback and the close of callback entry, and the event reports `last_completion_to_drain_end_us` with the three spans to the return of the stop. Closed by T1.
+2. `tests/rewrite/records.pl` and `tests/rewrite/test_records.py`: the check `drain-returns-on-completion-wake` reads `last_completion_to_drain_end_us` with the bound of 5000 us unchanged; the 50 ms check is unchanged. Closed by T1 and T2.
+3. `docs/snmp-worker-reference.md`: the sentence on the case states the two intervals and what lies outside the first. Closed by a second-person review.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Negative-control harness | The cell `ctl-d7-controls` of the test matrix on the identified sanitizer products | Linux host, sanitizer products | By the decision: the cause is shown, or the cell is treated as decided |
+| T1 | Fixture | `tests/rewrite/test_records.bash --case stop-enqueue-failed --products <products of the sanitizer build> --sanitizers --output <new directory>`, one run | Linux host, sanitizer products | Every check of the case passes, with `drain-returns-on-completion-wake` among them |
+| T2 | Negative-control harness | `python3 tests/rewrite/test_record_controls.py --build-receipt <sanitizer-build.json of the sanitizer build> --d7-controls drain-ignores-wake --output <new directory>`, one run | Linux host, sanitizer products | The unchanged product passes the case, and the product with the control fails `drain-returns-on-completion-wake` |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, sanitizer products | Pending | none |
+| T1 | 2026-12-14T23:11Z | Debian 13 host, sanitizer products built from the working tree | Passed: 20 checks passed and none failed; the late mode reported 0 us to the close of entry and 6 us to the return of the stop | `work/m2-drain/try-6/`, `work/m2-drain/try-6.sha256` |
+| T2 | 2026-12-14T22:21Z | Debian 13 host, sanitizer products built from the working tree | Passed: the unchanged product passed the case; the product with the control failed `records-late:return`, `drain-returns-on-completion-wake`, `release-after-stop-bound-completes-every-record-once` and `retained-records-finalized-once-at-cleanup`, the set that `tests/rewrite/README.md` names. The run preceded an edit of comments and of the document sentence; no executed line changed after it | `work/m2-drain/mut-5/` |
 
 ##### Closure Evidence
 
-- none
+- Decision D15, 2026-12-14.
+- The cause, by runs of 2026-12-14 with a test program that carried added measurements (not committed) under a load of 20 busy processes: run 12 of the first series failed with 10392 us (`work/m2-drain/loop.txt`); run 64 of the second failed with 11235 us, of which the stop thread spent 0 us on a CPU and 27 us waiting for one (`work/m2-drain/loop2.txt`); run 184 of the third failed with 11161 us, all of it after the close of callback entry, with the stop thread in `write` on stdout for 37 bytes and a call stack of `Runtime::stop`, `Runtime::trace`, `printf`, `write` (`work/m2-drain/loop3.txt`, `work/m2-drain/stack-184/`).
+- Not established: why a `write` of 37 bytes to a file took about 10 ms, and where the first two failures waited (their call stacks were not taken). The same watcher thread samples both ends of the new interval every 100 us, so a watcher that runs late can report 0 us for a real delay; the control of T2 delays the drain by 1 s, and a delay near 5 ms was not tried. The repetition under load was not run on the changed check.
+- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
 
 #### M3 - Default limits of the queue of an address
 

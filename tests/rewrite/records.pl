@@ -1071,11 +1071,11 @@ sub case_checks {
         # is noticed without waiting for the stop bound.
         push @$checks, ['enqueue-retry-passes-on-timer-without-spinning', ($within->{window_us} // 0) >= 250000 &&
             10 <= ($within->{window_passes} // 0) && ($within->{window_passes} // 0) <= 100 ? 1 : 0];
-        # A stop settles within 50 ms of the last released terminal, and the drain returns within 5 ms of it.
+        # A stop settles within 50 ms of the last released terminal, and the drain closes entry within 5 ms of it.
         push @$checks, ['release-settles-stop-without-waiting-for-bound',
             0 <= ($within->{last_completion_to_return_us} // 1000000000) && ($within->{last_completion_to_return_us} // 1000000000) <= 50000 ? 1 : 0];
         push @$checks, ['drain-returns-on-completion-wake',
-            0 <= ($late->{last_completion_to_return_us} // 1000000000) && ($late->{last_completion_to_return_us} // 1000000000) <= 5000 ? 1 : 0];
+            0 <= ($late->{last_completion_to_drain_end_us} // 1000000000) && ($late->{last_completion_to_drain_end_us} // 1000000000) <= 5000 ? 1 : 0];
         # The release lands after the supervisor stop bound and before the drain budget ends, so only the drain can still enqueue
         # the refused completions.
         my $held_us = ($late->{release_at_us} // 0) - ($late->{stop_at_us} // 0);

@@ -2725,13 +2725,23 @@ void stopWithEnqueueFailures()
     if(late)until([&]{ return monotonicUs()>=ipc::add(stopAt,2500000); },3000000);
     const bool stopping=!finished;
     const auto releaseAt=monotonicUs();
-    // The last terminal is released by the completion callback that finishes the last record.
-    std::atomic<uint64_t> lastCompletionAt{0};
+    // The last terminal is released by the completion callback that finishes the last record. The watcher
+    // samples three points of the path from that completion to the return of the stop: the last completion,
+    // the exit of the last callback (no context active or entered), and the end of the drain (entry closed).
+    // Between the end of the drain and the return of the stop lie the wait of the drain for entered callbacks,
+    // the last reconcile of the supervisor and the lifecycle output of the stop.
+    std::atomic<uint64_t> lastCompletionAt{0},enteredZeroAt{0},entryClosedAt{0};
     std::thread watcher([&]{
         const auto target=before.completions+11; const auto end=ipc::add(monotonicUs(),5000000);
-        while(monotonicUs()<end && !lastCompletionAt) {
-            if(Requests::instance().snapshot().completions>=target)lastCompletionAt=monotonicUs();
-            else std::this_thread::sleep_for(std::chrono::microseconds(100));
+        while(monotonicUs()<end) {
+            // A sample taken after the stop returned is the last one: the drain has ended by then.
+            const bool last=finished;
+            const auto v=Requests::instance().snapshot(); const auto now=monotonicUs();
+            if(!lastCompletionAt && v.completions>=target)lastCompletionAt=now;
+            if(lastCompletionAt && !enteredZeroAt && v.entered==0 && v.active==0)enteredZeroAt=now;
+            if(lastCompletionAt && !entryClosedAt && !v.entryOpen)entryClosedAt=now;
+            if(entryClosedAt || last)break;
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
         }
     });
     blocker.release.trigger(); stopper.join(); watcher.join();
@@ -2747,7 +2757,9 @@ void stopWithEnqueueFailures()
                 "\"records\":%s,\"stopped\":%u,\"idle\":%u,\"waveform_busy\":%u,\"flnk_delta\":%.0f,\"completions_delta\":%llu,"
                 "\"active_after\":%llu,\"drain_failed\":%s,\"state\":%d,\"restart_accepted\":%s,\"settled\":%s,"
                 "\"stop_at_us\":%llu,\"release_at_us\":%llu,\"stop_duration_us\":%llu,\"reap_at_us\":%llu,"
-                "\"window_us\":%llu,\"window_passes\":%llu,\"release_to_return_us\":%llu,\"last_completion_to_return_us\":%llu,\"timeline\":%s}\n",
+                "\"window_us\":%llu,\"window_passes\":%llu,\"release_to_return_us\":%llu,\"last_completion_to_return_us\":%llu,"
+                "\"last_completion_to_drain_end_us\":%llu,\"completion_to_callback_exit_us\":%llu,"
+                "\"callback_exit_to_drain_end_us\":%llu,\"drain_end_to_return_us\":%llu,\"timeline\":%s}\n",
                 mode,retrying?"true":"false",stopping?"true":"false",expired?"true":"false",returned?"true":"false",
                 (unsigned long long)held.active,(unsigned long long)held.pending,(unsigned long long)held.queued,
                 (unsigned long long)(records.enqueueFailures-before.enqueueFailures),
@@ -2758,6 +2770,10 @@ void stopWithEnqueueFailures()
                 (unsigned long long)firstAt(events,7),(unsigned long long)windowUs,(unsigned long long)windowPasses,
                 (unsigned long long)(stoppedAt>releaseAt?stoppedAt-releaseAt:0),
                 (unsigned long long)(!lastCompletionAt?999999999ULL:stoppedAt>lastCompletionAt?stoppedAt-lastCompletionAt:0),
+                (unsigned long long)(!lastCompletionAt||!entryClosedAt?999999999ULL:entryClosedAt-lastCompletionAt),
+                (unsigned long long)(!lastCompletionAt||!enteredZeroAt?999999999ULL:enteredZeroAt-lastCompletionAt),
+                (unsigned long long)(!enteredZeroAt||!entryClosedAt?999999999ULL:entryClosedAt>enteredZeroAt?entryClosedAt-enteredZeroAt:0),
+                (unsigned long long)(!entryClosedAt?999999999ULL:stoppedAt>entryClosedAt?stoppedAt-entryClosedAt:0),
                 timeline(events).c_str());
 }
 

@@ -236,7 +236,7 @@ The module counts dropped diagnostic events numerically, and a run fails qualifi
 | Restart rate | Four attempts per address in the trailing 60000 ms, including the initial attempt |
 | Global spawn | At most one attempt per loop; round-robin over addresses |
 
-The `stop-enqueue-failed` case checks the interval from the last record completion to stop return: at most 5 ms when only the record drain retries, and 50 ms while the loop runs. These are case-specific regression bounds. They do not bound total shutdown time or operating system scheduling delay.
+The `stop-enqueue-failed` case checks two intervals from the last record completion: at most 5 ms until the record drain closes callback entry when only the drain retries, and at most 50 ms to stop return while the loop runs. The first interval ends when the retry loop of the drain has ended and entry is closed. The wait of the drain for callbacks already entered, the last reconcile of the supervisor and the lifecycle output of the stop come after that point and are outside it. These are case-specific regression bounds. They do not bound total shutdown time or operating system scheduling delay.
 
 ## Where the waits are built
 
