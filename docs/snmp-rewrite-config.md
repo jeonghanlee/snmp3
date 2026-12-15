@@ -350,6 +350,41 @@ record(longin, "<record_name>") {
 
 An input record reads the object and an output record writes it. Value capacity comes from the record: 40 characters for `stringin` or `stringout`, `SIZV` for `lsi` or `lso`, and `NELM` for `waveform`. A record rejected at initialization defines no object.
 
+### One startup file per unit
+
+An IOC that serves several units loads the unit file `iocsh/snmp3Unit.iocsh` of the installed module once per unit with `iocshLoad`, before `iocInit`. Each load defines one session and one subscription; a later load leaves the units of earlier loads defined. The file serves one form of unit: SNMPv3 at `authPriv` with localized keys. A unit of another form is defined by `snmp3Session` directly. The commands that name the worker and the probe run once in the startup script, before the first load.
+
+| Macro | Value |
+| --- | --- |
+| `UNIT` | Session name of the unit |
+| `ADDRESS` | Numeric address, alone or with a port |
+| `SNMP_USER` | USM user name |
+| `AUTH_ALGORITHM`, `PRIV_ALGORITHM` | Algorithms the probe reports |
+| `AUTH_KEY_FILE`, `PRIV_KEY_FILE` | Localized key files, by the rules of [Secret files and permissions](#secret-files-and-permissions) |
+| `KEY_ENGINE_ID` | Engine ID the keys are localized to |
+| `PERIOD_MS` | Read period of the subscription, 100 to 3600000 |
+| `SUBSCRIPTION` | Optional subscription name; `<UNIT>Read` without it |
+| `REPORT` | Optional; given empty (`REPORT=`) it prints the configuration report after the definitions of that load |
+
+Every macro without a default is required. A macro that a load does not give takes the value of an environment variable of the same name when one exists; give every required macro in each load. The unit file begins with `on error break`: a line that fails, a line with a macro that is not given among them, ends the load and fails the `iocshLoad`. In a startup script that begins with `on error break`, no later line runs and the IOC exits with status 1 before `iocInit`.
+
+```text
+snmp3WorkerPath("<worker_path>")
+snmp3ProbePath("<native_probe>")
+iocshLoad("$(SNMP3)/iocsh/snmp3Unit.iocsh", "UNIT=PDU1,ADDRESS=192.0.2.1,SNMP_USER=<user>,AUTH_ALGORITHM=SHA,AUTH_KEY_FILE=<file>,PRIV_ALGORITHM=AES,PRIV_KEY_FILE=<file>,KEY_ENGINE_ID=<engine_id>,PERIOD_MS=1000")
+iocshLoad("$(SNMP3)/iocsh/snmp3Unit.iocsh", "UNIT=PDU2,ADDRESS=192.0.2.2,SNMP_USER=<user>,AUTH_ALGORITHM=SHA,AUTH_KEY_FILE=<file>,PRIV_ALGORITHM=AES,PRIV_KEY_FILE=<file>,KEY_ENGINE_ID=<engine_id>,PERIOD_MS=1000,REPORT=")
+```
+
+The records of a unit name its subscription:
+
+```text
+record(longin, "<record_name>") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(INP, "@PDU1Read 1.3.6.1.2.1.1.3.0 type=timeticks")
+}
+```
+
 ### Objects by MIB name
 
 A link can name its object as `MODULE::name.index`. The index is written out: `.0` for a scalar, and the index of the row for a column of a table:

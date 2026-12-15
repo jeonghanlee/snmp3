@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M2 is in progress: its change is made and its checks have run (D15, 2026-12-14); it waits for the record of its landing on the upstream. M10 is Ready, and its plan is a draft that is not accepted. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); the next step is the landing of M2, and after it the acceptance of the plan of M10 with the owner. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M10 is in progress; its plan is accepted and its implementation authorized (2026-12-14), its change is made and T1 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); the next step is the landing of M10. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -22,7 +22,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Records | M1 | UDF of the compatibility serial-number record | Milestone | Complete | No | D8, D14 | Retired by D14 (2026-12-14): the record reads `UDF=0` on the real IOC because its Base carries the site `lsi` patch; the limit holds only on a Base without it; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
-| Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | In progress | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
+| Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Complete | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
 | Worker | M3 | Default limits of the queue of an address | Milestone | Open | No | D8 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
 | Tools | M4 | Negative-control harness outcome classification | Carry-forward | Open | No | D1 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m4---negative-control-harness-outcome-classification) |
 | Worker | M5 | Worker stop by a deadline before the send | Milestone | Open | No | D5 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
@@ -30,7 +30,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
-| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Not started | Yes | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
+| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | In progress | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 
 ### Decisions
 
@@ -113,7 +113,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M8
 Identity History: M8 -> M2 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -163,7 +163,7 @@ Superseded Plan Artifacts: none
 - Decision D15, 2026-12-14.
 - The cause, by runs of 2026-12-14 with a test program that carried added measurements (not committed) under a load of 20 busy processes: run 12 of the first series failed with 10392 us (`work/m2-drain/loop.txt`); run 64 of the second failed with 11235 us, of which the stop thread spent 0 us on a CPU and 27 us waiting for one (`work/m2-drain/loop2.txt`); run 184 of the third failed with 11161 us, all of it after the close of callback entry, with the stop thread in `write` on stdout for 37 bytes and a call stack of `Runtime::stop`, `Runtime::trace`, `printf`, `write` (`work/m2-drain/loop3.txt`, `work/m2-drain/stack-184/`).
 - Not established: why a `write` of 37 bytes to a file took about 10 ms, and where the first two failures waited (their call stacks were not taken). The same watcher thread samples both ends of the new interval every 100 us, so a watcher that runs late can report 0 us for a real delay; the control of T2 delays the drain by 1 s, and a delay near 5 ms was not tried. The repetition under load was not run on the changed check.
-- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
+- Landing: commit `f3d71c7` was observed on `origin/master` at 2026-12-15T01:13Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 #### M3 - Default limits of the queue of an address
 
@@ -571,7 +571,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M10
 Identity History: none
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -594,15 +594,17 @@ Out of scope: the localized key files of a unit and the read of its engine ID, w
 ##### Dependencies And Decisions
 
 - D11 records the owner's request; D12 records that units are added only before `iocInit`; D13 records the means.
+- An option of `snmp3Session` with an empty value is rejected, so one line cannot leave out the fields a unit does not use. The owner decided on 2026-12-14 that the unit file serves one form, an SNMPv3 unit at `authPriv` with localized keys; a unit of another form is defined by `snmp3Session` directly. The plan was revised for this and accepted again on 2026-12-14.
+- A run of 2026-12-15 showed that a line of the unit file with a macro that is not given is not run, and that a failure inside the load did not stop a startup script that begins with `on error break`: the IOC started without that unit. The owner decided on 2026-12-15 that the unit file begins with `on error break`, so that such a load fails and stops that startup script.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-14
+Implementation Authorization: 2026-12-14
 Superseded Plan Artifacts: none
 
-1. Write the unit file with the commands `snmp3Session` and `snmp3Subscription` and the macros that differ between units (name, address, version, user, key file fields, `keyEngineId`, read period), and the macro that switches the report line. The file name and its place in the repository are decided when this plan is accepted.
+1. Write the unit file with the commands `snmp3Session` and `snmp3Subscription` for an SNMPv3 unit at `authPriv` with localized keys, the macros that differ between units (name, address, user, algorithms, key files, `keyEngineId`, read period, subscription name), and the macro that switches the report line. The source is `snmp3App/iocsh/snmp3Unit.iocsh`, installed as `iocsh/snmp3Unit.iocsh` by a rule of the form of `snmp3App/mibs`; Base has no install rule for iocsh files.
 2. Describe the unit file and a startup example with two loads in `docs/snmp-rewrite-config.md`.
 3. Run T1.
 
@@ -616,11 +618,13 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
+| T1 | 2026-12-15T03:04Z | Debian 13 host, ordinary product of the working tree, the installed `iocsh/snmp3Unit.iocsh` | Passed: two loads of the unit file defined the sessions `PDU1` and `PDU2` and the subscriptions `PDU1Read` and `PDU2Read`, each on its own fixture agent with its own engine ID and localized keys; one `I/O Intr` record of each subscription read its value without alarm; the report of the unit file printed once, after the second load, with two profiles and two endpoints. A run that left `SNMP_USER` out of the first load and set it in the environment of the IOC gave the same result. A run that left `SNMP_USER` out of the first load with no such environment variable ended at that load: the line was not run, the startup script failed before `iocInit`, and the IOC exited with status 1. A run whose startup script did not begin with `on error break` loaded both units and then ran a command that fails: the next line ran and `iocInit` completed, so the `on error break` of the unit file did not reach that script | `work/m10-t1/normal-4/`, `work/m10-t1/environment-4/`, `work/m10-t1/missing-4/`, `work/m10-t1/leak-4/`, `work/m10-t1/run.bash` with its SHA-256 and those of the unit file in `work/m10-t1/run-4.sha256` |
 
 ##### Closure Evidence
 
-- none
+- T1 passed on 2026-12-15 (Verification Results). The earlier runs of the same day, before the unit file began with `on error break`, are in `work/m10-t1/normal/`, `work/m10-t1/environment/` and `work/m10-t1/missing/`; the runs of T1 were repeated on one version of the script and the unit file at 2026-12-15T03:04Z.
+- Observed: the IOC shell prints each line of the unit file with its macros expanded, so the console of the IOC shows the key file paths and `keyEngineId` of every unit, as it does for an `snmp3Session` line written in the startup script; the keys themselves are not printed.
+- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
 
 ## Backlog
 

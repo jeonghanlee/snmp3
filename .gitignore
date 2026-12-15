@@ -158,8 +158,9 @@ WienerCrate/configure/RULES.Db
 # Python cache directories
 __pycache__/
 
-# The mibs directory installed by the build
+# The mibs and iocsh directories installed by the build
 /mibs/
+/iocsh/
 
 # Local review artifacts
 /work/

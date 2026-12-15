@@ -7,5 +7,6 @@ snmp3App_DEPEND_DIRS += configure
 
 include $(TOP)/configure/RULES_TOP
 
-# The mibs directory is installed by snmp3App/mibs and removed with the other install directories.
-UNINSTALL_DIRS += $(INSTALL_LOCATION)/mibs
+# The mibs and iocsh directories are installed by snmp3App/mibs and snmp3App/iocsh and removed with the other
+# install directories.
+UNINSTALL_DIRS += $(INSTALL_LOCATION)/mibs $(INSTALL_LOCATION)/iocsh

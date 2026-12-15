@@ -1,0 +1,22 @@
+# One unit of an IOC: an SNMPv3 session at authPriv with localized keys, and one subscription that reads the
+# objects of the records naming it. Load it once per unit with iocshLoad, after snmp3WorkerPath and
+# snmp3ProbePath and before iocInit; each load defines one unit and leaves the units of earlier loads defined.
+#
+# Macros (every one without a default is required):
+#   UNIT            session name of the unit
+#   ADDRESS         numeric address, alone or with a port
+#   SNMP_USER       USM user name
+#   AUTH_ALGORITHM  authentication algorithm the probe reports
+#   AUTH_KEY_FILE   localized authentication key file
+#   PRIV_ALGORITHM  privacy algorithm the probe reports
+#   PRIV_KEY_FILE   localized privacy key file
+#   KEY_ENGINE_ID   engine ID the keys are localized to
+#   PERIOD_MS       read period of the subscription, 100 to 3600000
+#   SUBSCRIPTION    subscription name that the records of the unit name (default: $(UNIT)Read)
+#   REPORT          give it empty (REPORT=) on the load of the last unit to print the configuration report
+#
+# A failed line, such as one with a macro that is not given, ends the load and fails the iocshLoad.
+on error break
+snmp3Session $(UNIT) $(ADDRESS) version=3 user=$(SNMP_USER) securityLevel=authPriv authAlgorithm=$(AUTH_ALGORITHM) authKeyFile=$(AUTH_KEY_FILE) privAlgorithm=$(PRIV_ALGORITHM) privKeyFile=$(PRIV_KEY_FILE) keyEngineId=$(KEY_ENGINE_ID)
+snmp3Subscription $(SUBSCRIPTION=$(UNIT)Read) $(UNIT) $(PERIOD_MS)
+$(REPORT=#--)snmp3ConfigReport
