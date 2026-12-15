@@ -146,7 +146,7 @@ function main {
             "snmp3Ioc_registerRecordDeviceDriver(pdbbase)" \
             "snmp3WorkerPath(\"${PRODUCTS}/snmp3Worker\")" \
             "snmp3Load(\"${OUTPUT}/configuration.json\", \"${PRODUCTS}/snmp3NativeProbe\")" \
-            "snmp3QueueLimit(\"127.0.0.1\", 1024, 1048576)" \
+            "snmp3QueueLimit(\"127.0.0.1\", 1024, 16777216)" \
             "iocInit" "snmp3Report" "snmp3ConfigReport" "snmp3RuntimeReport" "snmp3Stop" "snmp3RuntimeReport" \
             > "${OUTPUT}/operator.cmd" || die "cannot write the startup file"
         status=0

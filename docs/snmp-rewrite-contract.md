@@ -149,7 +149,7 @@ The [configuration reference](snmp-rewrite-config.md) defines all fields, limits
 
 ## Capacity limits of the contract
 
-- The defaults are 1024 commands per address and 1048576 charged bytes.
+- The defaults are 1024 commands per address and 16777216 charged bytes.
 - The atomic live command `snmp3QueueLimit` accepts a count of 1 to 16384 and bytes of 1 to 67108864.
 - A decrease preserves accepted work. A later admission must fit both totals.
 - All pending states, including consumed terminals that await real retirement or reap, keep the full queue charge (Q) and count.

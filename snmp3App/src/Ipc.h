@@ -10,7 +10,9 @@ constexpr size_t HeaderBytes = 64;
 constexpr uint32_t DataBytes = 2097152, BootstrapBytes = 16777216;
 constexpr uint32_t ReadyBytes = 65536, RetiredBytes = 32768;
 constexpr uint32_t MaxMembers = 1024, IoBytes = 65536, IoFrames = 64;
-constexpr uint64_t DefaultCount = 1024, DefaultBytes = 1048576;
+// DefaultBytes bounds the capacity of an octets value; a queue of an address starts with DefaultCount commands
+// and DefaultQueueBytes charged bytes until snmp3QueueLimit sets others.
+constexpr uint64_t DefaultCount = 1024, DefaultBytes = 1048576, DefaultQueueBytes = 16777216;
 constexpr uint64_t MaxCount = 16384, MaxBytes = 67108864;
 enum class Kind : uint16_t { Bootstrap=1, Ready=2, Batch=3, Result=4,
                              Retired=5, Close=6, Closed=7, Fault=8 };

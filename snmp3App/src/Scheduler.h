@@ -11,7 +11,7 @@
 
 namespace snmp3 {
 struct QueueSnapshot {
-    uint64_t address=0, count=0, bytes=0, countLimit=ipc::DefaultCount, byteLimit=ipc::DefaultBytes;
+    uint64_t address=0, count=0, bytes=0, countLimit=ipc::DefaultCount, byteLimit=ipc::DefaultQueueBytes;
     uint64_t queued=0, active=0, undelivered=0, retirementPending=0;
     uint64_t behindRetirement=0, behindAdmitted=0, behindNeverSent=0;
     // Admission statistics per address: a burst is a run of admission calls each less than 5 ms after
@@ -99,7 +99,7 @@ private:
     };
     struct Address {
         std::string key;
-        uint64_t countLimit=ipc::DefaultCount, byteLimit=ipc::DefaultBytes;
+        uint64_t countLimit=ipc::DefaultCount, byteLimit=ipc::DefaultQueueBytes;
         uint64_t count=0, bytes=0, nextAdmission=1, nextBatch=1, batch=0;
         uint64_t behindAdmitted=0, behindNeverSent=0;
         uint64_t admissions=0, bursts=0, burstSpanMaxUs=0, burstGapMaxUs=0, burstStartUs=0, lastAdmissionUs=0;

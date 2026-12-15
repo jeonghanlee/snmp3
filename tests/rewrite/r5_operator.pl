@@ -156,7 +156,7 @@ sub judge {
             ['actual-operator-exit', $code == 0],
             ['documented-capability', has($text, 'capability=owned-worker-transport; recordSupport=available')],
             ['actual-running-then-stopped', has($text, 'state=Running admission=1') && has($text, 'state=Stopped admission=0')],
-            ['actual-default-limits', has($text, 'countLimit=1024 byteLimit=1048576')],
+            ['actual-default-limits', has($text, 'countLimit=1024 byteLimit=16777216')],
             ['exact-one-join', has($text, 'activation=1 created=1 exited=1 joined=1')],
             ['frozen-config', has($text, 'revision=1 frozen=1 profiles=2 endpoints=2 bindings=2')],
             ['actual-IOC-loader-native-free', scalar(@libraries) && !grep { index($_, 'netsnmp') >= 0 } @libraries];

@@ -113,7 +113,7 @@ When a session opens, the worker reads `snmpEngineMaxMessageSize.0` with one GET
 
 ## A request that is not admitted
 
-Every request takes a place in the queue of its address before it leaves: one count and its charge in bytes, which [Charge formulas for a request](snmp-worker-reference.md#charge-formulas-for-a-request) gives. The sessions and subscriptions of one IP address share that queue and its limits, 1024 requests and 1048576 bytes unless `snmp3QueueLimit` sets others. A request keeps its place until it has ended and its record has taken the result, so a request in flight still counts. When the queue does not take a request, for its count or its bytes, or the runtime has closed its admission, the request is not sent:
+Every request takes a place in the queue of its address before it leaves: one count and its charge in bytes, which [Charge formulas for a request](snmp-worker-reference.md#charge-formulas-for-a-request) gives. The sessions and subscriptions of one IP address share that queue and its limits, 1024 requests and 16777216 bytes unless `snmp3QueueLimit` sets others. A request keeps its place until it has ended and its record has taken the result, so a request in flight still counts. When the queue does not take a request, for its count or its bytes, or the runtime has closed its admission, the request is not sent:
 
 | Record | Shows |
 | --- | --- |

@@ -612,6 +612,8 @@ void outputEdges()
 void maxPayloadQueue()
 {
     auto& output=typed<lsoRecord>("Records_MaxLso");
+    // Two retained maximum GETs fill a byte limit of 1048576, so the third is refused for its bytes.
+    Runtime::instance().queueLimit("127.0.0.1",ipc::DefaultCount,1048576);
     { RecordLock lock(reinterpret_cast<dbCommon*>(&output));
       std::memset(output.val,'M',32766); output.val[32766]=0; output.len=32767; output.udf=FALSE; }
     process("Records_MaxLso");
@@ -650,7 +652,7 @@ void maxPayloadQueue()
               "maximum payload did not publish a complete VAL/LEN");
     }
     check(Requests::instance().snapshot().completions==before+3,"maximum payload callbacks completed more than once");
-    Runtime::instance().queueLimit("127.0.0.1",ipc::DefaultCount,ipc::DefaultBytes);
+    Runtime::instance().queueLimit("127.0.0.1",ipc::DefaultCount,ipc::DefaultQueueBytes);
     std::printf("{\"event\":\"max_payload_queue\",\"data_bytes\":32766,\"rejected_without_admission\":true,\"retained_before_release\":true,\"held_bytes\":%llu}\n",
                 (unsigned long long)held.bytes);
 }
@@ -2417,7 +2419,7 @@ void accountingTrials()
                     (unsigned long long)(context->identity.generation-base),
                     epicsAlarmConditionStrings[rec->stat],epicsAlarmSeverityStrings[rec->sevr]);
     }
-    Runtime::instance().queueLimit("127.0.0.1",1,ipc::DefaultBytes);
+    Runtime::instance().queueLimit("127.0.0.1",1,ipc::DefaultQueueBytes);
     const auto before=Requests::instance().snapshot().completions,base=context->identity.generation;
     const auto packets=delayedSets();
     { RecordLock lock(rec); rec->udf=FALSE; reinterpret_cast<aoRecord*>(rec)->val=1.5; dbProcess(rec);
@@ -2431,7 +2433,7 @@ void accountingTrials()
       limited=std::string("\"limited_generations\":")+std::to_string(context->identity.generation-base)+
               ",\"limited_stat\":\""+epicsAlarmConditionStrings[rec->stat]+"\",\"limited_sevr\":\""+
               epicsAlarmSeverityStrings[rec->sevr]+"\",\"limited_pact\":"+std::to_string(rec->pact); }
-    Runtime::instance().queueLimit("127.0.0.1",ipc::DefaultCount,ipc::DefaultBytes);
+    Runtime::instance().queueLimit("127.0.0.1",ipc::DefaultCount,ipc::DefaultQueueBytes);
     check(until([&]{return context->owner->settled();}),"limited trial retained native ownership");
     const auto explicitBefore=Requests::instance().snapshot().completions;
     { RecordLock lock(rec); dbProcess(rec); check(rec->pact,"explicit request after raised limit was not admitted"); }

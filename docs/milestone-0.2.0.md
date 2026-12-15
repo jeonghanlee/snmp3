@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M10 is in progress; its plan is accepted and its implementation authorized (2026-12-14), its change is made and T1 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); the next step is the landing of M10. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M3 is in progress under D16; its change is made and T1 and T2 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10 was completed on 2026-12-15; the next step is the landing of M3. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -23,14 +23,14 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Records | M1 | UDF of the compatibility serial-number record | Milestone | Complete | No | D8, D14 | Retired by D14 (2026-12-14): the record reads `UDF=0` on the real IOC because its Base carries the site `lsi` patch; the limit holds only on a Base without it; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
 | Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Complete | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
-| Worker | M3 | Default limits of the queue of an address | Milestone | Open | No | D8 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
+| Worker | M3 | Default limits of the queue of an address | Milestone | In progress | No | D8, D16 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
 | Tools | M4 | Negative-control harness outcome classification | Carry-forward | Open | No | D1 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m4---negative-control-harness-outcome-classification) |
 | Worker | M5 | Worker stop by a deadline before the send | Milestone | Open | No | D5 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
 | Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Open | No | D6 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
-| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | In progress | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
+| Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Complete | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 
 ### Decisions
 
@@ -51,6 +51,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D13 | The unit file is an iocsh file that holds the existing commands `snmp3Session` and `snmp3Subscription` of one unit, with its values as macros, and is loaded by `iocshLoad` once per unit before `iocInit`; no command that adds definitions to the published snapshot is made. The owner chose this on 2026-12-12; it settles the means that D11 left open. | 2026-12-12 |
 | D14 | M1 is retired. The `UDF` of the compatibility serial-number `lsi` record is 0 with a valid value on the real IOC, because the Base 7.0.10 library of the `EPICS-env-distribution` 1.5.0 carries the site patch `7.0.10-site03-lsi-udf`; the limitation exists only on a Base 7.0.10 without that patch, where upstream `devLsiSoft.c` does not clear `UDF` after a read from a link. The application does not change; a definition of `UDF` in its database stays with the application session, whose owner deferred it. The owner confirmed this on 2026-12-14. | 2026-12-14 |
 | D15 | The 5 ms bound of the check `drain-returns-on-completion-wake` of the record case `stop-enqueue-failed` ends where the record drain closes callback entry, not at the return of the stop. A run of 2026-12-14 showed the stop thread in the `write` of its lifecycle output line to stdout for about 11 ms after the drain had ended; the wake of the drain was not late. The product does not change; the 50 ms check of the same case keeps the return of the stop as its end. The owner decided this on 2026-12-14. | 2026-12-14 |
+| D16 | The default byte limit of the queue of an address becomes 16777216; the default count limit stays 1024, and the capacity bound of an octets value stays 1048576. The byte limit is only an account of admitted charges and reserves no storage, and the two generations of each handle already bound what an address can hold. The inventory of the PDU application holds 396 bindings per unit, whose two generations charge 4341152 bytes by the formulas of `docs/snmp-worker-reference.md`; a probe of 246 records on the fixture agent refused none with 16777216 (D7). The owner decided this on 2026-12-15. | 2026-12-15 |
 
 ### Milestone Details
 
@@ -170,17 +171,17 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M7
 Identity History: M7 -> M3 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: Open
+Status: In progress
 
 ##### Summary
 
-The queue of an address holds 1024 requests and 1048576 bytes unless `snmp3QueueLimit` sets others, and its limits must cover two generations of each record handle (`docs/snmp-rewrite-config.md`). In the checks of the release `0.1.0` the 164 input records of one unit exceeded the default bytes while the unit did not answer, and records of a subscription then showed `request not admitted`; with a limit of 16777216 bytes for the address they showed `no reply` (D7).
+Until D16 the queue of an address held 1024 requests and 1048576 bytes unless `snmp3QueueLimit` set others, and its limits must cover two generations of each record handle (`docs/snmp-rewrite-config.md`). In the checks of the release `0.1.0` the 164 input records of one unit exceeded the default bytes while the unit did not answer, and records of a subscription then showed `request not admitted`; with a limit of 16777216 bytes for the address they showed `no reply` (D7). The inventory of that application holds 396 bindings per unit on 2026-12-15.
 
 ##### Scope
 
-- Decide whether the default limits change, whether the module derives them from the records of an address, or whether the present defaults stay with the documented sizing; then the change or the text that the decision asks for.
+- Decided by D16: the default byte limit of an address becomes 16777216; the documents and the checks that state the default follow it.
 
-Out of scope: the wait of the worker in the session discovery (M6).
+Out of scope: the wait of the worker in the session discovery (M6); the default count limit and the capacity bound of an octets value; the `request not admitted` that subscription records show when the IOC exits.
 
 ##### Completion Criteria
 
@@ -188,32 +189,39 @@ Out of scope: the wait of the worker in the session discovery (M6).
 
 ##### Dependencies And Decisions
 
-- D9 places this work here, as a known limit that D8 takes up. The row is Open because its scope is not decided.
+- D9 places this work here, as a known limit that D8 takes up. D16 (2026-12-15) decides its scope; the row left Open for Not started on 2026-12-15.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-15
+Implementation Authorization: 2026-12-15
 Superseded Plan Artifacts: none
 
-1. Decide the scope with the owner; the items and the checks follow that decision.
+1. `snmp3App/src/Ipc.h`, `snmp3App/src/Scheduler.h`: a default queue byte limit of its own, 16777216, used where a queue starts; `DefaultBytes` keeps bounding the capacity of an octets value (`snmp3App/src/Ipc.cpp`).
+2. The tests that state or derive the default byte limit (`tests/rewrite/IpcTest.cpp`, `RecordTest.cpp`, `SchedulerTest.cpp`, `QualificationTest.cpp` and the scripts that read `byteLimit=`) follow the new default where they mean the queue default. Closed by T2.
+3. `docs/snmp-worker-reference.md` (the default, the examples at the default limit) and the other pages that state the queue default (`docs/snmp-rewrite-config.md`, `docs/snmp-rewrite-contract.md`, `docs/snmp-record-behavior.md`) state 16777216. Closed by a second-person review.
+4. Run T1 and T2.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Fixture | The real IOC and worker against the fixture agent, stopped, with records whose charge exceeds the default byte limit | Linux host, ordinary product | By the decision: no refusal, or the documented refusal |
+| T1 | Fixture | The real IOC and worker against the fixture agent, stopped, with records whose two generations charge more than 1048576 and less than 16777216 bytes, and no `snmp3QueueLimit` | Linux host, ordinary product | While the agent is stopped the records show `no reply` and none shows `request not admitted`; `snmp3RuntimeReport` shows `byteLimit=16777216` |
+| T2 | Unit and cell | The tests changed by item 2, on the real products | Linux host, ordinary and sanitizer products | Every check passes |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
+| T1 | 2026-12-15T03:47Z | Debian 13 host, ordinary product of the working tree | Passed: 300 passive integer records of one session were processed while the fixture agent was stopped; with no `snmp3QueueLimit` the queue held 300 requests and 1557600 bytes under `byteLimit=16777216`, and after their deadline of 3000 ms all 300 showed `no reply` and none `request not admitted`. A control with `snmp3QueueLimit` of 1048576 bytes held 201 requests and 1043592 bytes, and 99 records showed `request not admitted` | `work/m3-t1/default-2/`, `work/m3-t1/control-2/`, `work/m3-t1/run.bash` |
+| T2 | 2026-12-15T03:43Z | Debian 13 host, ordinary products and sanitizer products built from the working tree | Passed: `snmp3IpcTest` passed its 558 checks on both products; the record cases `edges` and `accounting` passed on both products, the maximum payload check still refusing its third GET for its bytes under an explicit limit of 1048576; `test_r5_operator.bash` passed with `countLimit=1024 byteLimit=16777216` | `work/m3-t1/ipc.txt`, `work/m3-t1/ipc-san.txt`, `work/m3-t1/rec-edges/`, `work/m3-t1/rec-edges-san/`, `work/m3-t1/rec-accounting/`, `work/m3-t1/rec-accounting-san/`, `work/m3-t1/operator/` |
 
 ##### Closure Evidence
 
-- none
+- T1 and T2 passed on 2026-12-15 (Verification Results). A first T1 run of periodic records with a deadline of 20000 ms (`work/m3-t1/default/`, `work/m3-t1/control/`) refused none under the new default and 109 under the control, but most records were still waiting at the read, so it did not show the expected `no reply`; the passive design above replaced it.
+- Not run: the complete test matrix. The tests that state or derive the default byte limit were found by a search of the sources; a cell that depends on the former default without naming it would not be found that way.
+- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
 
 #### M4 - Negative-control harness outcome classification
 
@@ -571,7 +579,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M10
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -624,7 +632,7 @@ Superseded Plan Artifacts: none
 
 - T1 passed on 2026-12-15 (Verification Results). The earlier runs of the same day, before the unit file began with `on error break`, are in `work/m10-t1/normal/`, `work/m10-t1/environment/` and `work/m10-t1/missing/`; the runs of T1 were repeated on one version of the script and the unit file at 2026-12-15T03:04Z.
 - Observed: the IOC shell prints each line of the unit file with its macros expanded, so the console of the IOC shows the key file paths and `keyEngineId` of every unit, as it does for an `snmp3Session` line written in the startup script; the keys themselves are not printed.
-- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
+- Landing: commit `a82940c` was observed on `origin/master` at 2026-12-15T03:13Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 ## Backlog
 
@@ -632,10 +640,61 @@ Superseded Plan Artifacts: none
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Not started | Yes | M10, D14, D16 | The `0.2.0` entry of `CHANGELOG.md` states the three changes of its detail; [detail](#m11---changelog-entry-of-the-020-release) |
 
 ### Backlog Details
 
-None.
+#### M11 - Changelog entry of the 0.2.0 release
+
+Origin: 0.2.0 / M11
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+`CHANGELOG.md` gets its `0.2.0` entry when that release is made; it has no section for unreleased changes. Three changes of the line belong in that entry and are recorded here so that they are not looked for again.
+
+##### Scope
+
+- The `lsi` `UDF` limit of the `0.1.0` entry holds only on a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf` (D14); the released `0.1.0` entry stays as it is.
+- The default byte limit of the queue of an address is 16777216 (D16).
+- The unit file `iocsh/snmp3Unit.iocsh` defines one SNMPv3 unit at `authPriv` with localized keys per `iocshLoad` (M10).
+
+Out of scope: the wording of the other parts of the entry, which follows the release.
+
+##### Completion Criteria
+
+- The `0.2.0` entry of `CHANGELOG.md` states the three changes above.
+
+##### Dependencies And Decisions
+
+- D14, D16 and M10 are the sources of the three changes. The owner placed this row in the Backlog on 2026-12-15, to be taken up with the release.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Write the three changes into the `0.2.0` entry when the release is prepared.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Document | A second-person review of the `0.2.0` entry against D14, D16 and M10 | Repository | Each change is stated and matches its source |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Repository | Pending | none |
+
+##### Closure Evidence
+
+- none
 
 ## History
 

@@ -30,7 +30,7 @@ dbLoadDatabase("dbd/snmp3Ioc.dbd")
 snmp3Ioc_registerRecordDeviceDriver(pdbbase)
 snmp3WorkerPath("<worker_path>")
 snmp3Load("<config_json>", "<native_probe>")
-snmp3QueueLimit("<address>", 1024, 1048576)
+snmp3QueueLimit("<address>", 1024, 16777216)
 iocInit
 snmp3Report
 snmp3ConfigReport
@@ -189,11 +189,11 @@ Record registration charges `sizeof(RecordContext)+128+link.capacity()+1` agains
 
 Each handle can hold two charged generations. The count and byte limits of an address must therefore cover two generations of each handle that can hold a successor. An admission that exceeds either limit is rejected and changes nothing. The count limit is at most 16384, so at most 8192 handles of one address can hold a successor at the same time.
 
-Examples at the default limit of 1048576 bytes:
+Examples at the default limit of 16777216 bytes:
 
-- A nine-arc Integer GET charges 4608 bytes, so the limit admits 227 distinct handles.
+- A nine-arc Integer GET charges 4608 bytes, so the limit admits 3640 distinct handles.
 - The ten-arc Integer GET fixture charges 4672 bytes.
-- A 128-arc Octets GET with capacity 1048576 charges 4202688 bytes, and the SET charges 8397056 bytes. Increase the byte limit before admitting either.
+- A 128-arc Octets GET with capacity 1048576 charges 4202688 bytes, and the SET charges 8397056 bytes; a record handle adds 8389120 bytes to each generation. On a component handle the limit admits two generations of the GET and one of the SET. On a record handle it admits one generation of the GET and none of the SET. Increase the byte limit before admitting more.
 
 Pending-byte limits are module-owned reservation bounds, not process RSS bounds. Vendor protocol data units (PDUs), allocator overhead, operating system socket buffers, shared Config snapshots, and dependencies are separate.
 
@@ -201,7 +201,7 @@ Pending-byte limits are module-owned reservation bounds, not process RSS bounds.
 
 | Owned storage or policy | Ceiling |
 | --- | --- |
-| Pending default per address | 1024 commands; 1048576 charged bytes |
+| Pending default per address | 1024 commands; 16777216 charged bytes |
 | Registered handles per address | 16384 |
 | IOC configuration and bootstrap ledger | 268435456 bytes; the source Config snapshot is excluded |
 | Bootstrap body and workspace, per side and address | 16777216 bytes each |

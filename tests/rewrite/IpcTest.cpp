@@ -37,7 +37,7 @@ void headers()
 void accounting()
 {
     BindingDefinition b; b.oid={1,3,6,1,4,1,53864,1,0};
-    check(ipc::charge(b)==4608); check(ipc::responseBytes(b)==56); check(ipc::DefaultBytes/ipc::charge(b)==227);
+    check(ipc::charge(b)==4608); check(ipc::responseBytes(b)==56); check(ipc::DefaultQueueBytes/ipc::charge(b)==3640);
     b.operation=Operation::Set; check(ipc::charge(b)==4672);
     b.oid.resize(128,1); b.valueType=ValueType::Octets; b.capacity=1048576;
     check(ipc::charge(b)==8397056); b.operation=Operation::Get; check(ipc::charge(b)==4202688);
