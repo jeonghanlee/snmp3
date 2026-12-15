@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M3 is in progress under D16; its change is made and T1 and T2 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10 was completed on 2026-12-15; the next step is the landing of M3. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M4 is in progress under D17; its change is made and T1 and T2 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10 and M3 were completed on 2026-12-15; the next step is the landing of M4. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -23,8 +23,8 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Records | M1 | UDF of the compatibility serial-number record | Milestone | Complete | No | D8, D14 | Retired by D14 (2026-12-14): the record reads `UDF=0` on the real IOC because its Base carries the site `lsi` patch; the limit holds only on a Base without it; [detail](#m1---udf-of-the-compatibility-serial-number-record) |
 | Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Complete | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
-| Worker | M3 | Default limits of the queue of an address | Milestone | In progress | No | D8, D16 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
-| Tools | M4 | Negative-control harness outcome classification | Carry-forward | Open | No | D1 | Scope decided and selected outcomes classified by real execution or retained by dated decision; [detail](#m4---negative-control-harness-outcome-classification) |
+| Worker | M3 | Default limits of the queue of an address | Milestone | Complete | No | D8, D16 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
+| Tools | M4 | Negative-control harness outcome classification | Carry-forward | In progress | No | D1, D17 | Under D17 the controls run from one mutation table through one Perl runner with three outcomes, T1 and T2 pass, and the test matrix runs the runner; [detail](#m4---negative-control-harness-outcome-classification) |
 | Worker | M5 | Worker stop by a deadline before the send | Milestone | Open | No | D5 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
 | Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Open | No | D6 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
@@ -52,6 +52,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D14 | M1 is retired. The `UDF` of the compatibility serial-number `lsi` record is 0 with a valid value on the real IOC, because the Base 7.0.10 library of the `EPICS-env-distribution` 1.5.0 carries the site patch `7.0.10-site03-lsi-udf`; the limitation exists only on a Base 7.0.10 without that patch, where upstream `devLsiSoft.c` does not clear `UDF` after a read from a link. The application does not change; a definition of `UDF` in its database stays with the application session, whose owner deferred it. The owner confirmed this on 2026-12-14. | 2026-12-14 |
 | D15 | The 5 ms bound of the check `drain-returns-on-completion-wake` of the record case `stop-enqueue-failed` ends where the record drain closes callback entry, not at the return of the stop. A run of 2026-12-14 showed the stop thread in the `write` of its lifecycle output line to stdout for about 11 ms after the drain had ended; the wake of the drain was not late. The product does not change; the 50 ms check of the same case keeps the return of the stop as its end. The owner decided this on 2026-12-14. | 2026-12-14 |
 | D16 | The default byte limit of the queue of an address becomes 16777216; the default count limit stays 1024, and the capacity bound of an octets value stays 1048576. The byte limit is only an account of admitted charges and reserves no storage, and the two generations of each handle already bound what an address can hold. The inventory of the PDU application holds 396 bindings per unit, whose two generations charge 4341152 bytes by the formulas of `docs/snmp-worker-reference.md`; a probe of 246 records on the fixture agent refused none with 16777216 (D7). The owner decided this on 2026-12-15. | 2026-12-15 |
+| D17 | The negative controls are redesigned in place of the classification of the outcomes of `tests/rewrite/test_record_controls.py`. Their rows move into one mutation table, `tests/rewrite/mutations/controls.json`, whose rows carry their edits in several files, their phase edits and the products they rebuild, so its form differs from the other tables of that directory, and one Perl runner applies a row, builds the defective library, runs the cell of the row and records one of three outcomes: Killed (the qualifying rule of the former harness holds: the named check failed, or the cell failed for a row without a named check, and its run is admissible; other failures are recorded and not judged), Survived (the named check passed, or the cell passed) or Incomplete (no judgment: a failed build, a cell that cannot be judged, the time bound of the row, a forced cleanup), an Incomplete row running again once alone. The rows whose files a change touches run with that change, and the whole table runs at release readiness. The conversion is checked by a comparison of every row of the table (161 controls) with the definitions of the Python harness, by about ten rows run against the retained full result of 2026-12-10, and by the whole table at the next release readiness; this defers to that run the comparison of all killed sets that the conversion rule of the test framework asks for. It ends the hold of D1. The owner decided this on 2026-12-15. | 2026-12-15 |
 
 ### Milestone Details
 
@@ -171,7 +172,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M7
 Identity History: M7 -> M3 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -221,14 +222,14 @@ Superseded Plan Artifacts: none
 
 - T1 and T2 passed on 2026-12-15 (Verification Results). A first T1 run of periodic records with a deadline of 20000 ms (`work/m3-t1/default/`, `work/m3-t1/control/`) refused none under the new default and 109 under the control, but most records were still waiting at the read, so it did not show the expected `no reply`; the passive design above replaced it.
 - Not run: the complete test matrix. The tests that state or derive the default byte limit were found by a search of the sources; a cell that depends on the former default without naming it would not be found that way.
-- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
+- Landing: commit `648a9e5` was observed on `origin/master` at 2026-12-15T09:18Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 #### M4 - Negative-control harness outcome classification
 
 Origin: 0.2.0 / M1
 Identity History: M1 -> M4 (rows numbered from the smallest work to the largest, 2026-12-11)
 GitHub Issue: none
-Status: Open
+Status: In progress
 
 ##### Summary
 
@@ -236,46 +237,51 @@ Status: Open
 
 ##### Scope
 
-- Decide whether qualification cells apply the same forced-cleanup rule as record cells.
-- Decide how to record a cell when the 900 s `run_cell` bound ends the entire control run.
-- Classify stop-queued, timeout, inconclusive, forced-kill and missing-event outcomes by execution.
-- Decide whether to surface the trial failure line and SchedulerTest check names.
+- Decided by D17: the controls move into `tests/rewrite/mutations/controls.json` and run through one Perl runner with the outcomes Killed, Survived and Incomplete. The former items of this row map onto it: a forced cleanup and the time bound of a row give Incomplete for that row alone; the outcomes reduce to three; the result of a row records the names and messages of its failed checks.
+- The test matrix (`tests/rewrite/run_matrix.py`) runs the new runner in place of `test_record_controls.py`.
 
-Out of scope: product changes and the stop-queued wait rule in `docs/snmp-worker-supervision.md`.
+Out of scope: product changes; the stop-queued wait rule in `docs/snmp-worker-supervision.md`; check names for the 47 component, qualification and lifecycle controls, which have none, so those rows are judged by the exit status of their cell as before.
 
 ##### Completion Criteria
 
-- A dated decision fixes which outcomes qualify, abort or are judged.
-- Each active outcome is classified by an executed real-path run, or its absence is recorded by decision.
+- The table and the runner replace the Python harness in the test matrix, and T1 and T2 pass. The run of the whole table and the removal of the Python harness belong to the release readiness (M12).
 
 ##### Dependencies And Decisions
 
-- D9 places this work here with its status Open. D1 kept it outside the gate of `0.1.0`; the 2026-10-04 hold remains in effect.
+- D9 places this work here with its status Open. D1 kept it outside the gate of `0.1.0` with the hold of 2026-10-04. D17 (2026-12-15) ends that hold and decides the scope; the row left Open for Not started on 2026-12-15. The whole-table run and the removal of the Python harness moved to M12 on 2026-12-15. The plan was revised on 2026-12-15 so that the runner makes its copies itself in the form of `build-mutants.py`, and accepted again that day.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-15
+Implementation Authorization: 2026-12-15
 Superseded Plan Artifacts: none
 
-1. Discuss the scope items and record the decision before changing the harness.
+1. `tests/rewrite/mutations/controls.json`: one row per control of `test_record_controls.py` (161: 8 base, 140 d7 with dtype, support, wake and repeat, 6 shutdown, 7 startup) with its id, group, cell kind, cell and mode, named check or none, and its edits in order with their files, extracted once from the Python definitions. The qualifying rules of a group (the must-pass checks of repeated detach, the completion of dtype and support, the phase records of shutdown and startup, the stop event, the loaded defective library) move into the runner. Closed by T1.
+2. `tests/rewrite/controls.pl` (Perl, core modules): for each selected row, a reference run of the unchanged products per cell first; then the edited copy of the source, made with the guards and the `mutation.json` record of `scripts/build-mutants.py` of the test framework (`old` found exactly once, the copy differing from the source, `original_sha256` and `mutated_sha256`) without calling that script, so that the repository alone runs it; the defective library built with the compiler arguments of the sanitizer build receipt, the cell runner of the row, its `results.json` read, and one result file per row with the outcome, the failed checks and their messages, the exit status and the SHA-256 of the built source. A time bound per row; an Incomplete row runs again once alone. Closed by T2.
+3. Selection: by row identifiers, by the files a change touches, or the whole table.
+4. `tests/rewrite/run_matrix.py` and `tests/rewrite/README.md` (the section on real-path negative controls) follow the new runner. Closed by a second-person review.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Negative-control harness | Run the selected outcomes through `test_record_controls.py --d7-controls` on identified sanitizer products | Linux host, sanitizer products | Each selected outcome is classified as recorded |
+| T1 | Table | Compare every row of `controls.json` with the control definitions of `test_record_controls.py` by a script that reads both | Repository | Every row equals its definition: group, kind, cell, mode, named check, expected line, products, and the edited text of every file and phase |
+| T2 | Negative-control runner | About eleven rows on identified sanitizer products: one per cell kind (record, component, qualification, lifecycle), one with edits in several files, one of each generated group (repeated detach, wake), one whose named check the edit cannot reach, one whose edit cannot build, and one whose run the former rules would not admit although it is neither a build failure nor Survived (a cell that ends with status 2) | Linux host, sanitizer products | The first rows are Killed as in the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`); the unreachable row is Survived; the unbuildable row and the inadmissible row are Incomplete |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, sanitizer products | Pending | none |
+| T1 | 2026-12-15T09:58Z | Repository | Passed: the 161 rows equal the 161 definitions in fields and in the edited text of every file, the two startup phase overrides included; a control copy of the table with two rows altered failed on exactly those two rows | `work/m4/t1.txt`, `work/m4/t1-control.txt`, `work/m4/compare.py`, `work/m4/extract.py`, `work/m4/t1.sha256` |
+| T2 | 2026-12-15T10:21Z | Debian 13 host, sanitizer products built from the working tree | Passed: of the eleven rows, the eight table rows (record with a named check, component, qualification, lifecycle, edits in two files, repeated detach, wake with the worker rebuilt, wake on a record) were Killed, each a qualifying control of the retained results with the same failed checks; the unreachable row was Survived; the unbuildable row and the row whose cell ended with status 2 were Incomplete after their second run. Four further runs took the base, shutdown and startup paths (`precision`, `nonisolated-late-entry`, `startup-ownerless-accepted` in both phases): all Killed, all qualifying in the retained results, the thread phase with its own edit | `work/m4/t2/`, `work/m4/t2b/`, `work/m4/t2-table.json`, `work/m4/t2.sha256` |
 
 ##### Closure Evidence
 
-- none
+- T1 and T2 passed on 2026-12-15 (Verification Results).
+- The runner holds the admission rules of every group of the former harness, the phase records of shutdown and startup included, and is 644 lines, more than the 300 to 400 lines first estimated.
+- Not run: the test matrix with the new runner. `tests/rewrite/run_matrix.py` was changed and compiled; its control cells were not run.
+- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
 
 #### M5 - Worker stop by a deadline before the send
 
@@ -640,6 +646,7 @@ Superseded Plan Artifacts: none
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | No | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Not started | Yes | M10, D14, D16 | The `0.2.0` entry of `CHANGELOG.md` states the three changes of its detail; [detail](#m11---changelog-entry-of-the-020-release) |
 
 ### Backlog Details
@@ -691,6 +698,59 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | Not run | Repository | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M12 - Whole negative-control table at release readiness
+
+Origin: 0.2.0 / M12
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+D17 runs the whole table of negative controls at release readiness and defers to that run the comparison of all killed sets that a change of the harness language asks for. The Python harness stays until that comparison holds.
+
+##### Scope
+
+- Run every row of `tests/rewrite/mutations/controls.json` through the runner of M4 on identified sanitizer products.
+- Compare the killed set with the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`, the groups of `tests/rewrite/control-groups.json`), and explain each difference; a control that the matrix does not run has no retained result.
+- Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
+- The commands of `tests/rewrite/README.md` that still name `test_record_controls.py` (seven places outside the section on real-path negative controls) follow `controls.pl` in the same change.
+
+Out of scope: changes of the rows or of the runner, which return to M4 or a new row.
+
+##### Completion Criteria
+
+- Every row is Killed, the killed set equals that of the retained result or each difference is explained, the Python harness is removed, and no document names it.
+
+##### Dependencies And Decisions
+
+- M4 builds the table and the runner; D17 (2026-12-15) places this run at release readiness. The owner placed this row in the Backlog on 2026-12-15.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Run the whole table at release readiness, compare, and remove the Python harness.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Negative-control runner | The whole table through the runner of M4 | Linux host, sanitizer products | Every row Killed; the killed set equal to that of the retained result, or each difference explained |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, sanitizer products | Pending | none |
 
 ##### Closure Evidence
 

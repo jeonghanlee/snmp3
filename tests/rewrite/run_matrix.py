@@ -7,7 +7,7 @@ Stages, in order:
                 records the tree state as unverified.
   ordinary      the regression set on the ordinary products
   instrumented  the ASan and UBSan build and the runners that accept --sanitizers
-  controls      every control group of test_record_controls.py (needs the instrumented build)
+  controls      every control group of control-groups.json through controls.pl (needs the instrumented build)
   load          warm-up, then the mixed sustained load of the module database tool with resource sampling
 
 Instrumented products and the controls run where the environment policy asks for them: by default on Debian 13 and
@@ -268,18 +268,19 @@ def instrumented(matrix):
 
 
 def controls(matrix, receipt):
+    # Each group of control-groups.json names rows of tests/rewrite/mutations/controls.json; controls.pl runs them.
     groups = json.loads((HERE / "control-groups.json").read_text())
     out = matrix.output
+    runner = ["perl", "tests/rewrite/controls.pl", "--build-receipt", str(receipt)]
     for option, names in groups.items():
         label = option.lstrip("-")
+        rows = [word for name in names for word in ("--id", name)]
         if option == "--startup-controls":
             for phase in ("preflight", "thread"):
-                matrix.run(f"ctl-startup-{phase}",
-                           py("tests/rewrite/test_record_controls.py", "--build-receipt", str(receipt), "--output",
-                              str(out / f"c-startup-{phase}"), option, *names, "--startup-phase", phase), timeout=7200)
+                matrix.run(f"ctl-startup-{phase}", runner + ["--output", str(out / f"c-startup-{phase}"),
+                                                             "--phase", phase, *rows], timeout=7200)
         else:
-            matrix.run(f"ctl-{label}", py("tests/rewrite/test_record_controls.py", "--build-receipt", str(receipt),
-                                          "--output", str(out / f"c-{label}"), option, *names), timeout=7200)
+            matrix.run(f"ctl-{label}", runner + ["--output", str(out / f"c-{label}"), *rows], timeout=7200)
 
 
 def load(matrix, warmup, seconds, sample):

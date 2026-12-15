@@ -1,0 +1,3367 @@
+{
+ "cell": "negative-controls",
+ "note": "One row per negative control. A row applies its edits in order (each old text occurs exactly once in its file), rebuilds its products from the sanitizer build receipt and runs its cell. Killed: the named check failed, or the cell failed for a row without one, or for the base group its expected line appears in the record diagnostics, and the run is admissible; other failures are recorded and not judged.",
+ "mutations": [
+  {
+   "id": "stale-generation",
+   "group": "base",
+   "kind": "record",
+   "cell": "stale-record",
+   "mode": null,
+   "check": null,
+   "expect_line": "stale generation retired the current record request",
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(size_t i=0;i<ids.size();++i)if(!(a.generations.at(a.active[i])->command.id==ids[i]))return false;",
+     "new": "for(size_t i=0;i<ids.size();++i) { const auto& current=a.generations.at(a.active[i])->command.id; if(current.binding!=ids[i].binding || current.admission!=ids[i].admission)return false; }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "communication-alarm",
+   "group": "base",
+   "kind": "record",
+   "cell": "alarms",
+   "mode": null,
+   "check": null,
+   "expect_line": "native timeout communication alarm mismatch: Records_TimeoutAi",
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "context.alarm=result.outcome==ipc::Outcome::NativeFailure && !transport ?",
+     "new": "context.alarm=result.outcome==ipc::Outcome::NativeFailure ?"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "precision",
+   "group": "base",
+   "kind": "record",
+   "cell": "edges",
+   "mode": null,
+   "check": null,
+   "expect_line": "record alarm outcome mismatch: Records_WideDouble",
+   "edits": [
+    {
+     "file": "snmp3App/src/Conversion.cpp",
+     "old": "require(exactInteger(number, digits));",
+     "new": "(void)digits;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "capacity",
+   "group": "base",
+   "kind": "record",
+   "cell": "edges",
+   "mode": null,
+   "check": null,
+   "expect_line": "record alarm outcome mismatch: Records_Text",
+   "edits": [
+    {
+     "file": "snmp3App/src/Conversion.cpp",
+     "old": "require(bytes.size() <= dataCapacity);",
+     "new": "(void)dataCapacity;"
+    },
+    {
+     "file": "snmp3App/src/Conversion.cpp",
+     "old": "bytes.data()), bytes.size());",
+     "new": "bytes.data()), bytes.size() > dataCapacity ? dataCapacity : bytes.size());"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "ties",
+   "group": "base",
+   "kind": "record",
+   "cell": "baseline",
+   "mode": null,
+   "check": null,
+   "expect_line": "ao binary32 wire tie did not select even neighbor",
+   "edits": [
+    {
+     "file": "snmp3App/src/Conversion.cpp",
+     "old": "(quotient & 1)",
+     "new": "((quotient + 1) & 1)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "ambient-rounding",
+   "group": "base",
+   "kind": "record",
+   "cell": "edges",
+   "mode": null,
+   "check": null,
+   "expect_line": "actual binary32 SET/GET disagreed with specified IEEE bits",
+   "edits": [
+    {
+     "file": "snmp3App/src/Conversion.cpp",
+     "old": "const float rounded = roundBinary32(number);",
+     "new": "const float rounded = static_cast<float>(number);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "callback-retry",
+   "group": "base",
+   "kind": "record",
+   "cell": "baseline",
+   "mode": null,
+   "check": null,
+   "expect_line": "full callback queue lost or prematurely consumed terminal",
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(callbackRequest(&context.callback)) {\n            context.callbackState=CallbackState::Pending;",
+     "new": "if(callbackRequest(&context.callback)) {\n            context.callbackState=CallbackState::Inert;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "terminal-release",
+   "group": "base",
+   "kind": "record",
+   "cell": "baseline",
+   "mode": null,
+   "check": null,
+   "expect_line": "native retirement did not settle: Records_Ai",
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.terminal.result)context.owner->release(context.terminal.id);",
+     "new": "(void)context.terminal.result;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "per-handle-bound",
+   "group": "d7",
+   "kind": "component",
+   "cell": "admission-behind-retirement",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "require(existing<=1 && consumed); behind.push_back(existing==1);",
+     "new": "(void)consumed; behind.push_back(existing==1);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "early-release",
+   "group": "d7",
+   "kind": "component",
+   "cell": "admission-behind-retirement",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(g.consumed && g.retired) {",
+     "new": "if(g.consumed) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "uncharged-successor",
+   "group": "d7",
+   "kind": "component",
+   "cell": "admission-behind-retirement",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "a.queue.swap(queue); a.count+=ids.size(); a.bytes+=total;",
+     "new": "a.queue.swap(queue); if(!behind[0]) { a.count+=ids.size(); a.bytes+=total; }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "binding-lookup-component",
+   "group": "d7",
+   "kind": "component",
+   "cell": "two-generation-lifecycle",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "auto id=*it; auto& g=*a.generations.at(id);",
+     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;"
+    },
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto id:a.queue) { auto& g=*a.generations.at(id); select(g,ipc::Outcome::Stopping);",
+     "new": "for(auto id:a.queue) { auto& g=*a.generations.lower_bound(Key(id.first,0))->second; select(g,ipc::Outcome::Stopping);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "binding-lookup-qualification",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "behind-retirement",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "auto id=*it; auto& g=*a.generations.at(id);",
+     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;"
+    },
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto id:a.queue) { auto& g=*a.generations.at(id); select(g,ipc::Outcome::Stopping);",
+     "new": "for(auto id:a.queue) { auto& g=*a.generations.lower_bound(Key(id.first,0))->second; select(g,ipc::Outcome::Stopping);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "binding-lookup-record",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-queued",
+   "mode": null,
+   "check": "queued-successor-completes-stopping-once",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "auto id=*it; auto& g=*a.generations.at(id);",
+     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;"
+    },
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto id:a.queue) { auto& g=*a.generations.at(id); select(g,ipc::Outcome::Stopping);",
+     "new": "for(auto id:a.queue) { auto& g=*a.generations.lower_bound(Key(id.first,0))->second; select(g,ipc::Outcome::Stopping);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "queued-deadline-restart",
+   "group": "d7",
+   "kind": "record",
+   "cell": "deadline-queue",
+   "mode": null,
+   "check": "below-threshold-queued-generation-not-sent",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(g.command.deadline>nowUs) { ++it; continue; }",
+     "new": "if(g.command.deadline>nowUs || g.behind) { ++it; continue; }"
+    },
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(initial.command.deadline<=nowUs)return d;",
+     "new": "if(initial.command.deadline<=nowUs && !initial.behind)return d;"
+    },
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(g.command.deadline<=nowUs || !compatible(first.first,id.first,initial,g)",
+     "new": "if((g.command.deadline<=nowUs && !g.behind) || !compatible(first.first,id.first,initial,g)"
+    },
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto id:a.active) { a.generations.at(id)->active=true;",
+     "new": "for(auto id:a.active) { auto& moved=*a.generations.at(id); if(moved.behind && moved.command.deadline<=nowUs)moved.command.deadline=ipc::add(nowUs,1000000); moved.active=true;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "admission-burst-gap-inclusive",
+   "group": "d7",
+   "kind": "component",
+   "cell": "admission-bursts",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "nowUs-a.lastAdmissionUs<BurstGapUs",
+     "new": "nowUs-a.lastAdmissionUs<=BurstGapUs"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "admission-burst-span-from-last",
+   "group": "d7",
+   "kind": "component",
+   "cell": "admission-bursts",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "nowUs-a.burstStartUs",
+     "new": "nowUs-a.lastAdmissionUs"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "admission-gap-keeps-last",
+   "group": "d7",
+   "kind": "component",
+   "cell": "admission-bursts",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "a.burstGapMaxUs=std::max(a.burstGapMaxUs,nowUs-a.lastAdmissionUs);",
+     "new": "a.burstGapMaxUs=nowUs-a.lastAdmissionUs;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-hold-omitted",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-hold",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(release && nowUs<release)return d;",
+     "new": "if(false && release && nowUs<release)return d;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-quiet-gap-ignored",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-hold",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "return std::min(ipc::add(latest,QuietGapUs),ipc::add(first.admittedUs,HoldBoundUs));",
+     "new": "return ipc::add(first.admittedUs,HoldBoundUs);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-bound-ignored",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-hold-bound",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "return std::min(ipc::add(latest,QuietGapUs),ipc::add(first.admittedUs,HoldBoundUs));",
+     "new": "return ipc::add(latest,QuietGapUs);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-whole-counts-records",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-caps",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "bindings.insert(handles.at(id.first).binding->definition().id);",
+     "new": "bindings.insert(std::to_string(id.first)+\"/\"+std::to_string(id.second));"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-put-back-held",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-hold",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(group.empty() || declared.at(group)<=1 || first.recovered)return 0;",
+     "new": "if(group.empty() || declared.at(group)<=1)return 0;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-other-group-joins",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-batches",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(left || right)return left && right && groupOf(first)==groupOf(following);",
+     "new": "if(left || right)return left && right;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-deadlines-must-match",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-batches",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(left || right)return left && right && groupOf(first)==groupOf(following);",
+     "new": "if(left || right)return left && right && groupOf(first)==groupOf(following) && a.command.deadline==b.command.deadline;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-deadline-not-shared",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-batches",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto& c:d.commands) { c.deadline=earliest; a.generations.at(key(c.id))->command.deadline=earliest; }",
+     "new": "(void)earliest;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "ungrouped-equal-deadlines-split",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-batches",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "    return a.command.deadline==b.command.deadline;\n}\nuint64_t Scheduler::holdLocked",
+     "new": "    return false;\n}\nuint64_t Scheduler::holdLocked"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-of-one-grouped",
+   "group": "d7",
+   "kind": "component",
+   "cell": "group-batches",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "const auto grouped=[&](uint64_t handle){ const auto& name=groupOf(handle); return !name.empty() && declared.at(name)>1; };",
+     "new": "const auto grouped=[&](uint64_t handle){ const auto& name=groupOf(handle); return !name.empty(); };"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "group-deadline-not-shared-wire",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "group-expiry",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto& c:d.commands) { c.deadline=earliest; a.generations.at(key(c.id))->command.deadline=earliest; }",
+     "new": "(void)earliest;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "group-hold-omitted-wire",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "group-batch",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(release && nowUs<release)return d;",
+     "new": "if(false && release && nowUs<release)return d;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "stop-one-generation",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-queued",
+   "mode": null,
+   "check": "queued-successor-completes-stopping-once",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto id:a.queue) { auto& g=*a.generations.at(id); select(g,ipc::Outcome::Stopping);",
+     "new": "for(auto id:a.queue) { auto& g=*a.generations.lower_bound(Key(id.first,0))->second; select(g,ipc::Outcome::Stopping);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "grace-native-failure",
+   "group": "d7",
+   "kind": "component",
+   "cell": "grace-outcomes",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure);",
+     "new": "const bool answered=g.selected && g.result.outcome==ipc::Outcome::Complete;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "grace-all-outcomes",
+   "group": "d7",
+   "kind": "component",
+   "cell": "grace-exclusion",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure);",
+     "new": "const bool answered=g.selected;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "grace-channel-failure",
+   "group": "d7",
+   "kind": "component",
+   "cell": "grace-exclusion",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure);",
+     "new": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure || g.result.outcome==ipc::Outcome::ChannelFailure);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "grace-worker-failure",
+   "group": "d7",
+   "kind": "component",
+   "cell": "grace-exclusion",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure);",
+     "new": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure || g.result.outcome==ipc::Outcome::WorkerFailure);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "grace-stopping",
+   "group": "d7",
+   "kind": "component",
+   "cell": "grace-exclusion",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure);",
+     "new": "const bool answered=g.selected && (g.result.outcome==ipc::Outcome::Complete || g.result.outcome==ipc::Outcome::NativeFailure || g.result.outcome==ipc::Outcome::Stopping);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "never-sent-overcount",
+   "group": "d7",
+   "kind": "component",
+   "cell": "behind-classification",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(!g.selected && g.behind)++a.behindNeverSent;",
+     "new": "if(!g.selected)++a.behindNeverSent;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "behind-flag-always",
+   "group": "d7",
+   "kind": "component",
+   "cell": "behind-classification",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "g->behind=behind[index];",
+     "new": "g->behind=true;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "take-without-identity",
+   "group": "d7",
+   "kind": "component",
+   "cell": "take-identity",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "if(it==a.generations.end() || !(it->second->command.id==terminal) || !it->second->selected ||",
+     "new": "if(it==a.generations.end() || !it->second->selected ||"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "never-sent-message-always",
+   "group": "d7",
+   "kind": "record",
+   "cell": "deadline-queue",
+   "mode": null,
+   "check": "sent-deadline-without-never-sent-message",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "if(result.outcome==ipc::Outcome::Deadline && !context.terminal.sent)context.message=\"deadline before send\";",
+     "new": "if(result.outcome==ipc::Outcome::Deadline)context.message=\"deadline before send\";"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "never-sent-message-any-outcome",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-queued",
+   "mode": null,
+   "check": "stopping-successor-has-no-never-sent-message",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "if(result.outcome==ipc::Outcome::Deadline && !context.terminal.sent)context.message=\"deadline before send\";",
+     "new": "if(!context.terminal.sent)context.message=\"deadline before send\";"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "never-sent-message-not-reset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "deadline-queue",
+   "mode": null,
+   "check": "followup-after-never-sent-has-no-stale-message",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "context.alarm=0; context.message=nullptr;",
+     "new": "context.alarm=0;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "report-never-sent-miscounted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "deadline-queue",
+   "mode": null,
+   "check": "queue-report-counters",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "(unsigned long long)queue.behindNeverSent);",
+     "new": "(unsigned long long)queue.behindAdmitted);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "queued-deadline-extended",
+   "group": "d7",
+   "kind": "record",
+   "cell": "deadline-queue",
+   "mode": null,
+   "check": "put-to-dispatch-within-late-application-bound",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "g->command.deadline=deadline;",
+     "new": "g->command.deadline=behind[index]?ipc::add(deadline,5000000):deadline;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "rebuild-reuses-scheduler",
+   "group": "d7",
+   "kind": "record",
+   "cell": "rebuild",
+   "mode": null,
+   "check": "rebuild-second-activation-new-worker",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "if(scheduler && scheduler->activationId()==activation && scheduler->configurationRevision()==config.revision)return;",
+     "new": "if(scheduler && scheduler->configurationRevision()==config.revision)return;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "never-sent-message-absent",
+   "group": "d7",
+   "kind": "record",
+   "cell": "deadline-queue",
+   "mode": null,
+   "check": "below-threshold-never-sent-message",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "if(result.outcome==ipc::Outcome::Deadline && !context.terminal.sent)context.message=\"deadline before send\";",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "stop-queued-not-selected",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-inflight",
+   "mode": null,
+   "check": "stop-inflight-every-record-completes-with-alarm",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(auto id:a.queue) { auto& g=*a.generations.at(id); select(g,ipc::Outcome::Stopping);",
+     "new": "for(auto id:a.queue) { auto& g=*a.generations.at(id);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "waveform-busy-held",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-inflight",
+   "mode": null,
+   "check": "stop-inflight-waveform-busy-clear",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "if(definition.kind==RecordKind::Waveform)as<waveformRecord>(context.record).busy=FALSE;",
+     "new": "if(definition.kind==RecordKind::Waveform)as<waveformRecord>(context.record).busy=TRUE;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "drain-without-retry",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-enqueue-failed",
+   "mode": null,
+   "check": "release-after-stop-bound-completes-every-record-once",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        ServiceOutcome outcome;\n        do { outcome=service(); } while(outcome.more);\n",
+     "new": "        ServiceOutcome outcome;\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "detach-always-allowed",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-while-request-in-flight",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "detach-allowed-when-idle",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-idle-and-after-operator-stop",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed && context.active)return false;\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "detach-allowed-while-pending",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-during-record-drain",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed && context.callbackState!=CallbackState::Pending)return false;\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refused-detach-raises-alarm",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "in-flight-request-completes-once-after-refusal",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool allowed=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(!allowed)recGblSetSevr(record,LINK_ALARM,INVALID_ALARM);\n    return allowed?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refused-detach-perturbs-active-handle",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-while-request-in-flight",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(context.active)++context.handle; return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "entry-reported-open-after-stop",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-idle-and-after-operator-stop",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "result.completions=completions; result.entryOpen=entryOpen;",
+     "new": "result.completions=completions; result.entryOpen=true;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "detach-reported-allowed-after-stop",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-idle-and-after-operator-stop",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "result.drainFailed=drainFailed; result.detachAllowed=detachAllowed;",
+     "new": "result.drainFailed=drainFailed; result.detachAllowed=!entryOpen;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "drain-always-failed",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-during-record-drain",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!drained)drainFailed=true;",
+     "new": "    drainFailed=true;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refused-detach-toggles-active-handle",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-during-record-drain",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(context.active)context.handle^=1; return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refused-detach-toggles-idle-handle",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-idle-and-after-operator-stop",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(!context.active)context.handle^=1; return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refused-detach-perturbs-stopped-handle",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-idle-and-after-operator-stop",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(!context.active && !entryOpen)++context.handle; return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refused-detach-perturbs-pending-handle",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-during-record-drain",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(context.callbackState==CallbackState::Pending)++context.handle; return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "completion-counted-twice",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "in-flight-request-completes-once-after-refusal",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    ++completions; ++changes; changed.notify_all();",
+     "new": "    completions+=2; ++changes; changed.notify_all();"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "retried-completion-leaves-record-active",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-during-record-drain",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "            record->rset->process(record);\n",
+     "new": "            record->rset->process(record);\n            if(self.enqueueFailures)record->pact=TRUE;\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refusal-releases-record",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-while-request-in-flight",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(context.active && context.record)context.record->pact=FALSE; return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "refusal-releases-record-with-alarm",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-during-record-drain",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;\n    if(context.record && context.record->dpvt==&context)",
+     "new": "    if(!detachAllowed){ if(context.active && context.record){ context.record->pact=FALSE; context.record->stat=COMM_ALARM; context.record->sevr=INVALID_ALARM; } return false; }\n    if(context.record && context.record->dpvt==&context)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "stop-permits-detach",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-detach",
+   "mode": null,
+   "check": "live-replacement-refused-idle-and-after-operator-stop",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "    epicsThreadMustJoin(target);\n    const bool drained=Requests::instance().drain();\n",
+     "new": "    epicsThreadMustJoin(target);\n    const bool drained=Requests::instance().drain();\n    Requests::instance().permitDetach();\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "storage-validation",
+   "group": "d7",
+   "kind": "component",
+   "cell": "forged-retirement",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "for(size_t i=0;i<ids.size();++i)if(!(a.generations.at(a.active[i])->command.id==ids[i]))return false;",
+     "new": "for(size_t i=0;i<ids.size();++i)if(!a.generations.count(key(ids[i])))return false;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3SchedulerTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ai-link",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ai-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool detached=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(detached && std::strcmp(record->name,\"Records_TimeoutAi\")==0) { dbGetDevLink(record)->value.instio.string[0]='X'; }\n    return detached?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ai-link-type",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ai-link-type",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool detached=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(detached && std::strcmp(record->name,\"Records_TimeoutAi\")==0) { dbGetDevLink(record)->type=CONSTANT; }\n    return detached?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ai-dset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ai-dset",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool detached=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(detached && std::strcmp(record->name,\"Records_TimeoutAi\")==0) { record->dset=nullptr; }\n    return detached?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ai-dpvt-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ai-dpvt-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "#include <algorithm>",
+     "new": "#include <algorithm>\n#include <cstring>"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.record && context.record->dpvt==&context)context.record->dpvt=nullptr;",
+     "new": "if(context.record && std::strcmp(context.record->name,\"Records_TimeoutAi\")!=0 && context.record->dpvt==&context)context.record->dpvt=nullptr;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ai-context-record-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ai-context-record-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "#include <algorithm>",
+     "new": "#include <algorithm>\n#include <cstring>"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    context.record=nullptr;",
+     "new": "    if(!context.record || std::strcmp(context.record->name,\"Records_TimeoutAi\")!=0)context.record=nullptr;"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-refused",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { return -1; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-link",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { dbGetDevLink(record)->value.instio.string[0]='X'; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-link-type",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-link-type",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { dbGetDevLink(record)->type=CONSTANT; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-dset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-dset",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { record->dset=nullptr; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-dpvt-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-dpvt-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { record->dpvt=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-context-record-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-context-record-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    static RecordContext* saved=nullptr;\n    if(record->dpvt && std::strcmp(record->name,\"Records_TimeoutAi\")==0)saved=static_cast<RecordContext*>(record->dpvt);\n    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { saved->record=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-1-contexts-retained",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-contexts-retained",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==1) { Requests::instance().queuesDestroyed(); } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-refused",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { return -1; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-link",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { dbGetDevLink(record)->value.instio.string[0]='X'; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-link-type",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-link-type",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { dbGetDevLink(record)->type=CONSTANT; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-dset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-dset",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { record->dset=nullptr; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-dpvt-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-dpvt-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { record->dpvt=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-context-record-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-context-record-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    static RecordContext* saved=nullptr;\n    if(record->dpvt && std::strcmp(record->name,\"Records_TimeoutAi\")==0)saved=static_cast<RecordContext*>(record->dpvt);\n    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { saved->record=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-2-contexts-retained",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-2-contexts-retained",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAi\")==0) { static unsigned calls=0; if(++calls==2) { Requests::instance().queuesDestroyed(); } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ai-empty-accepted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ai-1-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt && std::strcmp(record->name,\"Records_TimeoutAi\")==0)return 0;\n    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ao-link",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ao-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool detached=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(detached && std::strcmp(record->name,\"Records_TimeoutAo\")==0) { dbGetDevLink(record)->value.instio.string[0]='X'; }\n    return detached?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ao-link-type",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ao-link-type",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool detached=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(detached && std::strcmp(record->name,\"Records_TimeoutAo\")==0) { dbGetDevLink(record)->type=CONSTANT; }\n    return detached?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ao-dset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ao-dset",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    return Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt))?0:S_dev_badInpType;",
+     "new": "    const bool detached=Requests::instance().detach(*static_cast<RecordContext*>(record->dpvt));\n    if(detached && std::strcmp(record->name,\"Records_TimeoutAo\")==0) { record->dset=nullptr; }\n    return detached?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ao-dpvt-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ao-dpvt-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "#include <algorithm>",
+     "new": "#include <algorithm>\n#include <cstring>"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.record && context.record->dpvt==&context)context.record->dpvt=nullptr;",
+     "new": "if(context.record && std::strcmp(context.record->name,\"Records_TimeoutAo\")!=0 && context.record->dpvt==&context)context.record->dpvt=nullptr;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-first-ao-context-record-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ao-context-record-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "#include <algorithm>",
+     "new": "#include <algorithm>\n#include <cstring>"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    context.record=nullptr;",
+     "new": "    if(!context.record || std::strcmp(context.record->name,\"Records_TimeoutAo\")!=0)context.record=nullptr;"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-refused",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { return -1; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-link",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { dbGetDevLink(record)->value.instio.string[0]='X'; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-link-type",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-link-type",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { dbGetDevLink(record)->type=CONSTANT; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-dset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-dset",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { record->dset=nullptr; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-dpvt-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-dpvt-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { record->dpvt=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-context-record-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-context-record-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    static RecordContext* saved=nullptr;\n    if(record->dpvt && std::strcmp(record->name,\"Records_TimeoutAo\")==0)saved=static_cast<RecordContext*>(record->dpvt);\n    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { saved->record=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-1-contexts-retained",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-contexts-retained",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==1) { Requests::instance().queuesDestroyed(); } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-refused",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { return -1; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-link",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { dbGetDevLink(record)->value.instio.string[0]='X'; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-link-type",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-link-type",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { dbGetDevLink(record)->type=CONSTANT; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-dset",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-dset",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { record->dset=nullptr; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-dpvt-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-dpvt-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { record->dpvt=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-context-record-null",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-context-record-null",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    static RecordContext* saved=nullptr;\n    if(record->dpvt && std::strcmp(record->name,\"Records_TimeoutAo\")==0)saved=static_cast<RecordContext*>(record->dpvt);\n    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { saved->record=record; } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-2-contexts-retained",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-2-contexts-retained",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt) {\n        if(std::strcmp(record->name,\"Records_TimeoutAo\")==0) { static unsigned calls=0; if(++calls==2) { Requests::instance().queuesDestroyed(); } }\n        return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;\n    }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-ao-empty-accepted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-ao-1-link",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt && std::strcmp(record->name,\"Records_TimeoutAo\")==0)return 0;\n    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-release-after-close",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-first-ai-contexts-retained",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "    case initHookAfterStopScan:",
+     "new": "    case initHookAfterCloseLinks: snmp3::Requests::instance().queuesDestroyed(); return;\n    case initHookAfterStopScan:"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-release-after-stop-callback",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-contexts-retained-before-free",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "case initHookAfterStopCallback: name = \"AfterStopCallback\"; break;",
+     "new": "case initHookAfterStopCallback: snmp3::Requests::instance().queuesDestroyed(); name = \"AfterStopCallback\"; break;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-release-before-free",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-contexts-retained-before-free",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "case initHookBeforeFree: isolatedCleanup=true; snmp3::setStateObserver(nullptr); return;",
+     "new": "case initHookBeforeFree: snmp3::Requests::instance().queuesDestroyed(); isolatedCleanup=true; snmp3::setStateObserver(nullptr); return;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-cleanup-retains-contexts",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-cleanup-contexts-zero",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    contexts.clear(); cursor=contexts.end(); visited=0; activation.reset();",
+     "new": "    cursor=contexts.end(); visited=0; activation.reset();"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "repeat-cleanup-not-stopped",
+   "group": "d7",
+   "kind": "record",
+   "cell": "repeat-detach",
+   "mode": null,
+   "check": "repeat-detach-cleanup-stopped",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "current.state = drained && (!supervisor || supervisor->reconcile()) ? State::Stopped:State::IncompleteStopped;",
+     "new": "current.state = drained && (!supervisor || supervisor->reconcile()) ? State::IncompleteStopped:State::IncompleteStopped;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "dtype-comparison",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-dtype",
+   "mode": null,
+   "check": "dtype-idle-refusal",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": " || record->dtyp!=context.dtype",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "dtype-release",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-dtype",
+   "mode": null,
+   "check": "dtype-retirement-settled",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.terminal.result)context.owner->release(context.terminal.id);",
+     "new": "(void)context.terminal.result;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "dtype-dpvt",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-dtype",
+   "mode": null,
+   "check": "dtype-shutdown-dpvt-cleared",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.record && context.record->dpvt==&context)context.record->dpvt=nullptr;",
+     "new": "(void)context.record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "dtype-record",
+   "group": "d7",
+   "kind": "record",
+   "cell": "live-dtype",
+   "mode": null,
+   "check": "dtype-shutdown-record-cleared",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    context.record=nullptr;",
+     "new": "    (void)context.record;"
+    },
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "        require(!context->record);",
+     "new": "        (void)context->record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "support-permission",
+   "group": "d7",
+   "kind": "record",
+   "cell": "support-transition",
+   "mode": "idle",
+   "check": "support-idle-refusal",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(!detachAllowed)return false;",
+     "new": "    // Qualification fault: detach permission is ignored."
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "support-empty",
+   "group": "d7",
+   "kind": "record",
+   "cell": "support-transition",
+   "mode": "after-close",
+   "check": "support-after-close-refusal",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!record->dpvt)return Requests::instance().attachmentAllowed()?0:S_dev_badInpType;",
+     "new": "    if(!record->dpvt)return 0;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "support-add",
+   "group": "d7",
+   "kind": "record",
+   "cell": "support-transition",
+   "mode": "before-close",
+   "check": "support-return-to-snmp3-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "Requests::instance().attachmentAllowed() && !record->dpvt ? 0:S_dev_badInpType",
+     "new": "!record->dpvt ? 0:S_dev_badInpType"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "group-hold-timer-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "group-batch",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "            if(release)timer=std::min(timer,release);\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "group-hold-timer-busy",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "group-timer",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "if(a.status.pid && a.status.ready && !a.origin && !stopping && !a.status.batch) {",
+     "new": "if(a.status.pid && a.status.ready && !a.origin && !stopping) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "grace-timer-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-hold-retired",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "timer=std::min(timer,scheduler->earliestAction(a.status.address,!a.origin));",
+     "new": "timer=std::min(timer,scheduler->earliestDeadline(a.status.address));"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "grace-offered-after-containment",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-hold-retired",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "scheduler->earliestAction(a.status.address,!a.origin)",
+     "new": "scheduler->earliestAction(a.status.address,true)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "next-wake-without-poll",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "timers",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "return std::min(nextTimer(),nextPoll(now));",
+     "new": "return nextTimer();"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "partial-timer-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-partial-timeout",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "        if(a.status.pid && a.channel && a.channel->partial())\n            timer=std::min(timer,ipc::add(a.channel->partialOrigin(),a.status.ready ? 1000000u:5000000u));\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "reap-poll-uniform",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "timers",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "ipc::add(now,a.origin ? ReapPollUs:ReapBackstopUs)",
+     "new": "ipc::add(now,ReapBackstopUs)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "reap-backstop-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "timers",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "ipc::add(now,a.origin ? ReapPollUs:ReapBackstopUs)",
+     "new": "ipc::add(now,a.origin ? ReapPollUs:UINT64_MAX/4)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "write-readiness-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-full-channel",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "result.push_back({a.channel->descriptor(),a.channel->writing()});",
+     "new": "result.push_back({a.channel->descriptor(),false});"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest"
+   ]
+  },
+  {
+   "id": "worker-bootstrap-limit-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-withhold-bootstrap",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    if(!initialized)timer=ipc::add(startedAt,5000000);\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-partial-limit-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-stall-batch",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    if(channel.partial())timer=std::min(timer,ipc::add(channel.partialOrigin(),initialized ? 1000000u:5000000u));\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-deadline-timer-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-hold-close",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    if(activeBatch && !resultReady)timer=std::min(timer,deadline);\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-write-readiness-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-bulk",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "channel.descriptor(),channel.writing());",
+     "new": "channel.descriptor(),false);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-output-reentry-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-forward",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "            while(output()) {}\n",
+     "new": "            output();\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-library-timer-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "native-retransmit",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Worker.cpp",
+     "old": "            if (timer < waitUs) waitUs = timer;\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "libsnmp3Native.so",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-block-carried-over",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "native-multisession",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Worker.cpp",
+     "old": "    std::vector<std::shared_ptr<Session>> active;\n    for (auto& entry : sessions) {\n",
+     "new": "    std::vector<std::shared_ptr<Session>> active;\n    timeval timeout = {0, 0};\n    int block = 1;\n    for (auto& entry : sessions) {\n"
+    },
+    {
+     "file": "snmp3App/native/Worker.cpp",
+     "old": "        timeval timeout = {0, 0};\n        int block = 1;\n        snmp_sess_select_info2(session->handle, &count, &readable, &timeout, &block);\n        if (!block) {\n            const uint64_t timer = uint64_t(timeout.tv_sec) * 1000000 + uint64_t(timeout.tv_usec);\n            if (timer < waitUs) waitUs = timer;\n        }\n",
+     "new": "        snmp_sess_select_info2(session->handle, &count, &readable, &timeout, &block);\n"
+    },
+    {
+     "file": "snmp3App/native/Worker.cpp",
+     "old": "    if (channel >= 0) {\n        NETSNMP_LARGE_FD_SET(channel, &readable);\n",
+     "new": "    if (!block) {\n        const uint64_t timer = uint64_t(timeout.tv_sec) * 1000000 + uint64_t(timeout.tv_usec);\n        if (timer < waitUs) waitUs = timer;\n    }\n    if (channel >= 0) {\n        NETSNMP_LARGE_FD_SET(channel, &readable);\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "libsnmp3Native.so",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-idle-report-timer-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "worker-idle-iterations-within-bound",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    if(idleReportAt!=UINT64_MAX)timer=std::min(timer,idleReportAt);\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-idle-spins",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "worker-idle-iterations-within-bound",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    if(idleReportAt!=UINT64_MAX)timer=std::min(timer,idleReportAt);\n",
+     "new": "    if(idleReportAt!=UINT64_MAX)timer=0;\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "worker-channel-read-omitted",
+   "group": "d7",
+   "kind": "qualification",
+   "cell": "ipc-forward",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Worker.cpp",
+     "old": "        NETSNMP_LARGE_FD_SET(channel, &readable);\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3QualificationTest",
+    "libsnmp3Native.so",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "retry-timer-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-enqueue-failed",
+   "mode": null,
+   "check": "enqueue-retry-passes-on-timer-without-spinning",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "self.pause(std::min(self.supervisor->nextWake(after),outcome.timerUs),outcome.retry,UINT64_MAX);",
+     "new": "self.pause(std::min(self.supervisor->nextWake(after),outcome.timerUs),false,UINT64_MAX);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "stale-wake-kept",
+   "group": "d7",
+   "kind": "lifecycle",
+   "cell": "module",
+   "mode": null,
+   "check": null,
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "        ready.tryWait();\n        wake.clear();\n",
+     "new": "        ready.tryWait();\n"
+    },
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "        for(;;) {\n            self.wake.clear();\n            { epicsGuard<epicsMutex> state(self.stateMutex); if(self.current.state!=State::Running)break; }",
+     "new": "        for(;;) {\n            { epicsGuard<epicsMutex> state(self.stateMutex); if(self.current.state!=State::Running)break; }"
+    },
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "try { self.pause(UINT64_MAX,false,UINT64_MAX); } catch(...) { break; }",
+     "new": "try { self.pause(UINT64_MAX,false,UINT64_MAX); } catch(...) { break; } break;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3LifecycleTest"
+   ]
+  },
+  {
+   "id": "channel-pollin-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "single-read-completes-without-waiting-for-the-poll",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "entry.fd=channel.fd; entry.events=POLLIN|(channel.write ? POLLOUT:0); set.push_back(entry);",
+     "new": "entry.fd=channel.fd; entry.events=(channel.write ? POLLOUT:0); set.push_back(entry);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "admit-signal-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "single-read-completes-without-waiting-for-the-poll",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs()); wake.signal(); return admitted;",
+     "new": "auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs()); return admitted;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "retry-spins",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-enqueue-failed",
+   "mode": null,
+   "check": "enqueue-retry-passes-on-timer-without-spinning",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "if(retry)wait=std::min<uint64_t>(wait,ServiceRetryUs);",
+     "new": "if(retry)wait=0;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "stop-notifier-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-enqueue-failed",
+   "mode": null,
+   "check": "release-settles-stop-without-waiting-for-bound",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Scheduler.cpp",
+     "old": "notify=!accepting && notifier;",
+     "new": "notify=false;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "more-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "burst-of-contexts-handed-over-in-one-wake",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "    if(visited>=contexts.size())visited=0;\n    else outcome.more=true;",
+     "new": "    if(visited>=contexts.size())visited=0;\n    else outcome.more=false;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "channel-readiness-omitted",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "hung-up-channel-reaps-at-once-without-spinning",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "    if(supervisor)for(const auto& channel:supervisor->descriptors()) {\n        entry.fd=channel.fd; entry.events=POLLIN|(channel.write ? POLLOUT:0); set.push_back(entry);\n    }\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "poll-spins",
+   "group": "d7",
+   "kind": "record",
+   "cell": "wake-loop",
+   "mode": null,
+   "check": "idle-service-passes-within-bound",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Supervisor.cpp",
+     "old": "if(a.status.pid)timer=std::min(timer,ipc::add(now,a.origin ? ReapPollUs:ReapBackstopUs));",
+     "new": "if(a.status.pid)timer=std::min(timer,now);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "drain-ignores-wake",
+   "group": "d7",
+   "kind": "record",
+   "cell": "stop-enqueue-failed",
+   "mode": null,
+   "check": "drain-returns-on-completion-wake",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "changed.wait_for(wait,std::chrono::microseconds(outcome.retry ? ServiceRetryUs:DrainWaitUs),[&]{ return changes!=seen; });",
+     "new": "wait.unlock(); epicsThreadSleep(1.0); wait.lock();"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "nonisolated-release-after-join",
+   "group": "shutdown",
+   "kind": "shutdown",
+   "cell": "retained",
+   "mode": null,
+   "check": "retained-contexts-after-callback-join",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "} else if(state==initHookAfterShutdown && isolatedCleanup) {",
+     "new": "} else if(state==initHookAfterStopCallback || (state==initHookAfterShutdown && isolatedCleanup)) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ShutdownTest"
+   ]
+  },
+  {
+   "id": "nonisolated-release-after-shutdown",
+   "group": "shutdown",
+   "kind": "shutdown",
+   "cell": "retained",
+   "mode": null,
+   "check": "retained-contexts-after-shutdown",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "} else if(state==initHookAfterShutdown && isolatedCleanup) {",
+     "new": "} else if(state==initHookAfterShutdown) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ShutdownTest"
+   ]
+  },
+  {
+   "id": "nonisolated-detach-dpvt",
+   "group": "shutdown",
+   "kind": "shutdown",
+   "cell": "retained",
+   "mode": null,
+   "check": "retained-record-dpvt-detached",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.record && context.record->dpvt==&context)context.record->dpvt=nullptr;",
+     "new": "(void)context.record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ShutdownTest"
+   ]
+  },
+  {
+   "id": "nonisolated-detach-record",
+   "group": "shutdown",
+   "kind": "shutdown",
+   "cell": "retained",
+   "mode": null,
+   "check": "retained-context-record-detached",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "context.record=nullptr;",
+     "new": "(void)context.record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ShutdownTest"
+   ]
+  },
+  {
+   "id": "nonisolated-late-entry",
+   "group": "shutdown",
+   "kind": "shutdown",
+   "cell": "retained",
+   "mode": null,
+   "check": "retained-late-callbacks-inert",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(!self.entryOpen) {",
+     "new": "if(false && !self.entryOpen) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ShutdownTest"
+   ]
+  },
+  {
+   "id": "nonisolated-false-drain",
+   "group": "shutdown",
+   "kind": "shutdown",
+   "cell": "retained",
+   "mode": null,
+   "check": "retained-drain-expiry-recorded",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(!drained)drainFailed=true;",
+     "new": "(void)drained;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ShutdownTest"
+   ]
+  },
+  {
+   "id": "startup-failed-state-lost",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-failed-state-preserved",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Runtime.cpp",
+     "old": "if(reconciled && drained && !recordDrainFailed && current.state==State::IncompleteStopped)",
+     "new": "if(current.state==State::Failed)current.state=State::Stopped;\n        if(reconciled && drained && !recordDrainFailed && current.state==State::IncompleteStopped)"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ]
+  },
+  {
+   "id": "startup-ownerless-accepted",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-no-accepted-work",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "require(producers && entryOpen && context.owner==activation && !context.active &&",
+     "new": "if(!producers) { context.active=true; context.record->pact=TRUE; return; }\n    require(producers && entryOpen && context.owner==activation && !context.active &&"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ],
+   "phase_edits": {
+    "thread": [
+     {
+      "file": "snmp3App/src/Request.cpp",
+      "old": "require(producers && entryOpen && context.owner==activation && !context.active &&",
+      "new": "if(!Runtime::instance().snapshot().admission) { context.active=true; context.callbackState=CallbackState::Inert; context.record->pact=TRUE; return; }\n    require(producers && entryOpen && context.owner==activation && !context.active &&"
+     }
+    ]
+   }
+  },
+  {
+   "id": "startup-refusal-alarm-omitted",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-admission-refused-with-alarm",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "} catch(const NotAdmitted&) { recGblSetSevrMsg(record,error,INVALID_ALARM,\"%s\",NotAdmittedMessage); return -1; }",
+     "new": "} catch(const NotAdmitted&) { (void)error; return -1; }"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ],
+   "phase_edits": {
+    "preflight": [
+     {
+      "file": "snmp3App/src/DeviceSupport.cpp",
+      "old": "    catch(const std::exception&) { recGblSetSevr(record,error,INVALID_ALARM); return -1; }",
+      "new": "    catch(const std::exception&) { (void)error; return -1; }"
+     }
+    ]
+   }
+  },
+  {
+   "id": "startup-release-after-join",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-storage-retained-after-join",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "} else if(state==initHookAfterShutdown && isolatedCleanup) {",
+     "new": "} else if(state==initHookAfterStopCallback || (state==initHookAfterShutdown && isolatedCleanup)) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ]
+  },
+  {
+   "id": "startup-release-after-shutdown",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-storage-retained-after-shutdown",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Register.cpp",
+     "old": "} else if(state==initHookAfterShutdown && isolatedCleanup) {",
+     "new": "} else if(state==initHookAfterShutdown) {"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ]
+  },
+  {
+   "id": "startup-detach-dpvt",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-record-pointers-cleared",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "if(context.record && context.record->dpvt==&context)context.record->dpvt=nullptr;",
+     "new": "(void)context.record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ]
+  },
+  {
+   "id": "startup-detach-record",
+   "group": "startup",
+   "kind": "startup",
+   "cell": null,
+   "mode": null,
+   "check": "startup-context-pointers-cleared",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Request.cpp",
+     "old": "context.record=nullptr;",
+     "new": "(void)context.record;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3StartupTest"
+   ]
+  }
+ ]
+}

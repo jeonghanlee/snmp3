@@ -1007,18 +1007,35 @@ policy case. PINI input, Base FLNK and normal non-isolated exit also run.
 The `scan-proc` case separately qualifies periodic scan and active PROC for all eleven record types. The non-isolated outstanding-work cases are documented below.
 
 Real-path negative controls build defective copies of the production support
-in private directories. They reuse the compiler arguments from an identified
-sanitizer build, compile the unchanged shipped record test and use the same
-worker/native/agent products. Each control requires its named assertion to fail
-normally, and loader diagnostics must identify the defective library. A build
-failure, timeout, forced kill or unrelated failure does not qualify a control.
+in private directories. Each row of `tests/rewrite/mutations/controls.json`
+names its edits (each old text exactly once in its file), the products it
+rebuilds, its cell and its named check (or none, or for the base group the
+line its record diagnostics must show). `tests/rewrite/controls.pl` applies a
+row, records the hashes of each source before and after in `mutation.json`,
+rebuilds the products with the compiler arguments of an identified sanitizer
+build, runs the row's cell and writes one `result.json` per row with one
+outcome:
+
+| Outcome | Condition |
+| --- | --- |
+| Killed | The run is admissible and its named check failed, or its cell failed for a row without a check, or for a base row its line is in the record diagnostics |
+| Survived | The run is admissible and that detection does not hold |
+| Incomplete | A build failure, a time bound, a reference that does not pass the row's check, a defective library that is not the one loaded, or a run that its group does not admit (an abort, a forced cleanup, a missing stop event, an incomplete lifecycle, a cell status other than 0 or 1 for a row with a named check, or that check failed in a cell that ended with status 0) |
+
+An Incomplete row runs again once, alone, with its reference run again. Other
+failures of an admissible run are recorded and not judged. The runner selects
+rows by `--id`, `--group`, `--changed FILE` (the rows whose edits touch that
+file, named relative to the repository root or absolute inside it) or `--all`;
+startup rows run in both phases unless `--phase` names one. It exits 0 when
+every selected row is Killed or when `--changed` touches no row, 1 otherwise
+and 2 on a usage, table or receipt error.
 
 ```bash
 BUILD_RECEIPT=work/r6-sanitizer-build/sanitizer-build.json
-python3 tests/rewrite/test_record_controls.py --build-receipt "$BUILD_RECEIPT" --output work/r6-controls
+perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" --group base --output work/r6-controls
 ```
 
-The `--d7-controls` cases alter one shipped support source (`Scheduler.cpp`; `DeviceSupport.cpp` or `Request.cpp` for the never-sent message, waveform BUSY, drain retry and detach controls; `Runtime.cpp` for the report, restart and operator-stop detach controls) and run their named
+The d7 rows alter one shipped support source (`Scheduler.cpp`; `DeviceSupport.cpp` or `Request.cpp` for the never-sent message, waveform BUSY, drain retry and detach controls; `Runtime.cpp` for the report, restart and operator-stop detach controls) and run their named
 component, qualification or record cell against the same build. Each control
 directory keeps `cell/cell.stdout` and `cell/cell.stderr`; qualification and
 record cells also keep their run output under `cell/run/`. A record cell whose
@@ -1042,10 +1059,10 @@ D7="$D7 group-hold-omitted group-quiet-gap-ignored group-bound-ignored group-who
 D7="$D7 group-other-group-joins group-deadlines-must-match group-deadline-not-shared ungrouped-equal-deadlines-split"
 D7="$D7 group-of-one-grouped group-hold-omitted-wire group-hold-timer-omitted group-hold-timer-busy"
 D7="$D7 group-deadline-not-shared-wire"
-python3 tests/rewrite/test_record_controls.py --build-receipt "$BUILD_RECEIPT" --d7-controls $D7 --output work/r6-d7-controls
+perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" $(printf -- "--id %s " $D7) --output work/r6-d7-controls
 ```
 
-Each `--d7-controls` case runs its named component, qualification or record case, which
+Each d7 row runs its named component, qualification or record case, which
 must pass on the unmodified products and fail on the control. The controls fall
 into these groups:
 
