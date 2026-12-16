@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: The release `0.2.0` is planned by D20 (2026-12-16); the plans of M13 and M14 were accepted on 2026-12-16 and M13 is authorized; G1 (a Rocky Linux 8.10 test host) is open and its guest was asked of the provider session on 2026-12-16. M1 to M6 and M10 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog. The next step is the planning commit of this register, then M13. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
+Next session entry point: The release `0.2.0` is planned by D20 (2026-12-16); the plans of M13 and M14 were accepted on 2026-12-16 and M13 is authorized; G1 (a Rocky Linux 8.10 test host) is open and its guest was asked of the provider session on 2026-12-16. M1 to M6 and M10 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog. The planning commit `ff16c30` landed on 2026-12-16; M13 is in progress: T1 and T2 passed, and its corrected pages wait for their second-person review and commit. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
 
 ## Scope
 
@@ -30,7 +30,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Complete | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
 | Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | Yes | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
-| Documents | M13 | Documents of the 0.2.0 changes | Milestone | Not started | Yes | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
+| Documents | M13 | Documents of the 0.2.0 changes | Milestone | In progress | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Open | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
 | Release | M14 | Release 0.2.0 | Milestone | Blocked | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
@@ -601,7 +601,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M13
 Identity History: none
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -643,8 +643,8 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Repository | Pending | none |
-| T2 | Not run | Linux host | Pending | none |
+| T1 | 2026-12-16T08:55Z | Repository at `ff16c30` | Passed: the statements of D14 to D19 and M10 in `docs/`, `README.md` and `tests/rewrite/README.md` were read against the code; three differed and were corrected: the queue limit of the case `rebuild-maximum` (set to 4 MiB, below the default of D16), the measure of the second process of the case `stop-enqueue-failed` (`last_completion_to_drain_end_us`, ending where the drain closes callback entry, D15), and the bound of `Worker::open` and its discovery wait in `docs/snmp-native-transport.md` (D19) | `work/m13/t1.md` |
+| T2 | 2026-12-16T08:57Z | Debian 13 host, ordinary products of `ff16c30`, the installed `iocsh/snmp3Unit.iocsh` | Passed: the two `iocshLoad` lines of the unit file example of `docs/snmp-rewrite-config.md`, with the values of two fixture agents in place of the placeholders, and the line `snmp3QueueLimit("127.0.0.1", 1024, 16777216)` of `docs/snmp-worker-reference.md` ran in one IOC under `on error break`; the sessions `PDU1` and `PDU2` and the subscriptions `PDU1Read` and `PDU2Read` were defined, the report line printed after the second load, one record of each unit read without alarm, and the queue showed `countLimit=1024 byteLimit=16777216`. The commands of `controls.pl` in `tests/rewrite/README.md` are run by M12. | `work/m13/t2.bash`, `work/m13/t2-run/` |
 
 ##### Closure Evidence
 
