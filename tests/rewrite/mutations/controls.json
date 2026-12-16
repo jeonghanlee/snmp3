@@ -3382,6 +3382,32 @@
     "libsnmp3.so",
     "snmp3Ioc"
    ]
+  },
+  {
+   "id": "discovery-wait-unbounded",
+   "group": "d7",
+   "kind": "recovery",
+   "cell": "discovery",
+   "mode": null,
+   "check": "discovery:v3k-unit:discovery-worker-present",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "    boundWait(probe.timeout, probe.retries, waitBoundUs);",
+     "new": "    (void)waitBoundUs;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3Ioc",
+    "libsnmp3Native.so",
+    "snmp3Worker",
+    "snmp3NativeProbe"
+   ],
+   "require": [
+    "discovery:v3k-unit:discovery-before-normal"
+   ]
   }
  ]
 }

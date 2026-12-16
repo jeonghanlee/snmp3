@@ -230,9 +230,17 @@ sub build_defective {
     mkdir $products, 0700 or die "cannot create $products: $!\n";
     my %rebuilt = map { $_ => 1 } @{$row->{products}};
     opendir(my $directory, $context->{original}) or die "cannot read $context->{original}: $!\n";
+    # A shared library is copied, not linked: the supervisor gives its worker the directories of the real paths of
+    # the worker's libraries, so a link would put the directory of the unchanged products, with its own copy of a
+    # rebuilt library, on the library path of the worker.
     for my $entry (sort grep { !/^\.\.?$/ } readdir $directory) {
         next if $rebuilt{$entry};
-        symlink("$context->{original}/$entry", "$products/$entry") or die "cannot link $entry: $!\n";
+        if ($entry =~ /\.so(?:\.|$)/) {
+            write_file("$products/$entry", read_file("$context->{original}/$entry"));
+            chmod((stat "$context->{original}/$entry")[2] & 07777, "$products/$entry") or die "cannot chmod $entry: $!\n";
+        } else {
+            symlink("$context->{original}/$entry", "$products/$entry") or die "cannot link $entry: $!\n";
+        }
     }
     closedir $directory;
     for my $product (@{$row->{products}}) {

@@ -1013,7 +1013,8 @@ rebuilds, its cell and its named check (or none, or for the base group the
 line its record diagnostics must show). `tests/rewrite/controls.pl` applies a
 row, records the hashes of each source before and after in `mutation.json`,
 rebuilds the products with the compiler arguments of an identified sanitizer
-build, runs the row's cell and writes one `result.json` per row with one
+build (the other products are linked, and the other shared libraries copied so
+that a worker loads the rebuilt ones), runs the row's cell and writes one `result.json` per row with one
 outcome:
 
 | Outcome | Condition |
@@ -1036,7 +1037,7 @@ BUILD_RECEIPT=work/r6-sanitizer-build/sanitizer-build.json
 perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" --group base --output work/r6-controls
 ```
 
-The d7 rows alter one shipped support source (`Scheduler.cpp`; `DeviceSupport.cpp` or `Request.cpp` for the never-sent message, waveform BUSY, drain retry and detach controls; `Runtime.cpp` for the report, restart and operator-stop detach controls; `Supervisor.cpp` for the withdrawal of an unsent batch) and run their named
+The d7 rows alter one shipped support source (`Scheduler.cpp`; `DeviceSupport.cpp` or `Request.cpp` for the never-sent message, waveform BUSY, drain retry and detach controls; `Runtime.cpp` for the report, restart and operator-stop detach controls; `Supervisor.cpp` for the withdrawal of an unsent batch; `Native.cpp` for the bound of the discovery wait) and run their named
 component, qualification, record or recovery cell against the same build. A recovery cell runs its one scenario, and its IOC starts under `stdbuf`, so the runner gives it `verify_asan_link_order=0` with the sanitizer products. Each control
 directory keeps `cell/cell.stdout` and `cell/cell.stderr`; qualification and
 record cells also keep their run output under `cell/run/`. A record cell whose
@@ -1079,6 +1080,7 @@ into these groups:
 | Restart | rebuild-reuses-scheduler |
 | Stop in flight | stop-queued-not-selected, waveform-busy-held, drain-without-retry |
 | Unsent batch | unsent-batch-contained (recovery scenario `unsent`) |
+| Discovery wait | discovery-wait-unbounded (recovery scenario `discovery`) |
 | Live detach | detach-always-allowed, detach-allowed-when-idle, detach-allowed-while-pending, stop-permits-detach, refused-detach-raises-alarm, refused-detach-perturbs-active-handle, entry-reported-open-after-stop, detach-reported-allowed-after-stop, drain-always-failed, refused-detach-toggles-active-handle, refused-detach-toggles-idle-handle, refused-detach-perturbs-stopped-handle, refused-detach-perturbs-pending-handle, completion-counted-twice, retried-completion-leaves-record-active, refusal-releases-record, refusal-releases-record-with-alarm |
 
 The shipped controls cover communication-alarm classification, integer

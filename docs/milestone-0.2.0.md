@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M6 is in progress under D19; its change is made and T1, T2 and T3 passed (2026-12-16); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10, M3, M4 and M5 were completed on 2026-12-15; the next step is the landing of M6. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M6 is in progress under D19; its product change landed in `5554812`, and its negative-control row and the runner fix of item 4 passed T4 (2026-12-16) and wait for the record of their landing. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10, M3, M4 and M5 were completed on 2026-12-15; the next step is the landing of M6. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
 
 ## Scope
 
@@ -386,7 +386,8 @@ Superseded Plan Artifacts: none
 1. `snmp3App/native/WorkerMain.cpp`, `Worker.cpp`, `Worker.h`, `NativeInternal.h`, `Native.cpp`: the batch passes the time left to its earliest deadline to the engine discovery, alone or inside the open; its timeout and retries are reduced so that the wait ends within that time, and a discovery with less than 10 ms left ends as an unanswered request without asking. An open that does not wait for the unit is not bounded. The profile values stay the upper bound.
 2. `tests/rewrite/test_recovery.bash`, `recovery.pl`: a scenario with a session of localized keys (`timeoutMs=2000`, `retries=1`, deadline 11000 ms) and the agent stopped for 120 s; its checks: the address has a worker in every sample of the loss, its worker started once, the inputs show `no reply` in the loss and are normal after the return. Closed by T1 and T2.
 3. `tests/rewrite/QualificationTest.cpp`: the case `discovery-expiry`, which required the worker still blocked in the discovery after the deadline, requires instead that the worker retires the expired batch itself and is not contained. Closed by T2 and T3.
-4. The documents that state the wait of the discovery and the open (`docs/snmp-worker-supervision.md`, `docs/snmp-record-behavior.md`, found by a search when the change is made). Closed by a second-person review.
+4. `tests/rewrite/mutations/controls.json`, `control-groups.json`, `controls.pl`: a row that removes the bound at its call site, with `discovery-before-normal` required; the runner copies the shared libraries it does not rebuild into the defective product directory. Closed by T4.
+5. The documents that state the wait of the discovery and the open (`docs/snmp-worker-supervision.md`, `docs/snmp-record-behavior.md`, found by a search when the change is made). Closed by a second-person review.
 
 ##### Test Plan
 
@@ -395,6 +396,7 @@ Superseded Plan Artifacts: none
 | T1 | Fixture | The scenario of item 2 on the unchanged product, then on the changed product | Linux host, ordinary product | Unchanged: the worker checks fail, as observed on 2026-12-15 (`work/m6/before/`); changed: every check of the scenario passes |
 | T2 | Fixture and unit | On the changed products: the native tests, the whole qualification cell and the record cases that use deadlines, each on the ordinary and the sanitizer products, and the whole recovery cell on the ordinary products | Linux host, ordinary and sanitizer products | Every check passes |
 | T3 | Fixture (unfixed code) | The qualification case `discovery-expiry` of item 3 on the products of `HEAD` before the change, three runs | Linux host, ordinary products | Every run fails the check `bounded discovery contained the worker` |
+| T4 | Negative-control runner | The row of item 4 and a row of the same edit on `discovery-expiry` through `controls.pl`, in an output directory whose name sorts after the product directory; the sample rows of M4 / T2 again with the changed runner | Linux host, sanitizer products | The two rows Killed on the checks written before the run; the sample rows as in M4 / T2 |
 
 ##### Verification Results
 
@@ -403,14 +405,15 @@ Superseded Plan Artifacts: none
 | T1 | 2026-12-15T21:25Z | Debian 13 host, ordinary products of `HEAD` and then of the working tree | Passed: the scenario `discovery` on the unchanged products failed `discovery-worker-present` (1 of 10 samples without a worker) and `discovery-one-start` (`launches=10`); on the changed products all five checks passed, in the whole recovery cell of T2 | `work/m6/t1-before.txt`, `work/m6/t1-before/`, `work/m6/t2b/recovery/` |
 | T2 | 2026-12-15T21:36Z | Debian 13 host, ordinary products and sanitizer products built from the working tree | Passed: the native adapter cell and the record cases `deadline-queue`, `near-deadline` and `wake-loop` on both products and the whole recovery cell (14 scenarios) on the ordinary products (`work/m6/t2b/`); the whole qualification cell on both products with the changed `discovery-expiry` (`work/m6/t2c-qualification/`, `work/m6/t2c-qualification-san/`) | `work/m6/t2b/`, `work/m6/t2c-qualification/`, `work/m6/t2c-qualification-san/`, `work/m6/final.sha256` |
 | T3 | 2026-12-16T00:14Z | Debian 13 host, ordinary products of `e0781a6` built in a worktree with the changed `QualificationTest.cpp` | Passed: all three runs failed `bounded discovery contained the worker` after 31 checks | `work/m6/head-qde-1/` to `work/m6/head-qde-3/`, `work/m6/head-commit.txt` |
+| T4 | 2026-12-16T05:12Z | Debian 13 host, sanitizer products built from the working tree | Passed: in `work/m6/zz-t3f/`, a name that sorts after the product directory, `discovery-wait-unbounded` was Killed with `discovery-before-normal` passed and `discovery-worker-present` (1 of 10 samples without a worker) and `discovery-one-start` (`launches=10`) failed, and the row on `discovery-expiry` was Killed at `bounded discovery contained the worker`, both as written before the run; the eleven sample rows of M4 / T2 gave the same outcomes and reasons as there | `work/m6/zz-t3f/`, `work/m6/zz-t3f-predictions.txt`, `work/m6/zz-t2reg/` |
 
 ##### Closure Evidence
 
 - T1, T2 and T3 passed on 2026-12-15 and 2026-12-16 (Verification Results). The plan was revised with the owner's acceptance: item 3 changes the qualification case in place of a negative-control row, and T3 shows the changed case failing on the unchanged code.
 - A first change also bounded the open itself; the whole recovery cell then failed `unsent-short-deadline` (`no reply` on a request of 1 ms whose session was opened), because an open that does not wait for the unit was refused below 10 ms. The bound was moved to the discovery alone (`work/m6/t2/`).
-- Not established: why a sanitizer copy of the native library whose discovery wait is not bounded, made by `controls.pl` from the row of the bound (as a guard edit and as a call-site edit), has its workers refused at their Ready frame before any request on both addresses, while a copy with only a comment changed and the earlier native rows run normally (`work/m6/t3d/`, `work/m6/t3e/`, `work/m6/noop/`, `work/m6/noop-q/`, `work/m6/native-ref/`). For that reason the negative-control row of the bound was left out of the table.
+- Found on 2026-12-16: the defective copies of the native library had their workers refused at their Ready frame because the worker loaded the unchanged `libsnmp3Native.so`. `controls.pl` linked the products it did not rebuild, the supervisor gives a worker the directories of the real paths of its libraries in their sorted order, so the directory of the unchanged products came first whenever its name sorted before that of the defective copy (`work/m6/t3d/`, `work/m6/t3e/` failed; `work/m6/noop/`, `work/m6/noop-q/`, `work/m6/native-ref/` sorted before it and ran). The worker's Ready frame named `.../san3/products/libsnmp3Native.so` (`work/m6/diag3/`). The runner now copies the shared libraries it does not rebuild, and the row of the bound returned to the table. The former Python harness links the same way.
 - `controls.pl` takes an optional `require` list of a row, checks that must pass for the run to be admitted; the row of the bound came out Incomplete under it rather than Killed for the wrong reason.
-- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
+- Landing: commit `5554812` was observed on `origin/master` at 2026-12-16T04:51Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both). The change of items 4 and T4 is not yet landed; the row becomes Complete when it is observed on the upstream and recorded here.
 
 #### M7 - Localized keys with the stronger algorithm sets
 
@@ -745,7 +748,8 @@ D17 runs the whole table of negative controls at release readiness and defers to
 - Compare the killed set with the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`, the groups of `tests/rewrite/control-groups.json`), and explain each difference; a control that the matrix does not run has no retained result.
 - Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
 - The commands of `tests/rewrite/README.md` that still name `test_record_controls.py` (seven places outside the section on real-path negative controls) follow `controls.pl` in the same change.
-- A row that the Python harness does not define (`unsent-batch-contained`, added on 2026-12-15) has no retained result; its outcome is judged on its own.
+- Rows that the Python harness does not define (`unsent-batch-contained` and `discovery-wait-unbounded`, added on 2026-12-15 and 2026-12-16) have no retained result; their outcome is judged on their own.
+- The Python harness linked the products it did not rebuild, so a native-library row of the retained results loaded the rebuilt library only when its output directory sorted before the product directory (M6, 2026-12-16); a difference on such a row is checked against that first.
 
 Out of scope: changes of the rows or of the runner, which return to M4 or a new row.
 

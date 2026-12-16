@@ -149,7 +149,8 @@
   "group-hold-omitted-wire",
   "group-hold-timer-omitted",
   "group-hold-timer-busy",
-  "unsent-batch-contained"
+  "unsent-batch-contained",
+  "discovery-wait-unbounded"
  ],
  "--shutdown-controls": [
   "nonisolated-release-after-join",
