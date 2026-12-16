@@ -9,11 +9,11 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M6 is in progress under D19; its product change landed in `5554812`, and its negative-control row and the runner fix of item 4 passed T4 (2026-12-16) and wait for the record of their landing. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10, M3, M4 and M5 were completed on 2026-12-15; the next step is the landing of M6. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
+Next session entry point: The release `0.2.0` is planned by D20 (2026-12-16); the plans of M13 and M14 were accepted on 2026-12-16 and M13 is authorized; G1 (a Rocky Linux 8.10 test host) is open and its guest was asked of the provider session on 2026-12-16. M1 to M6 and M10 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog. The next step is the planning commit of this register, then M13. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
 
 ## Scope
 
-The release line `0.2.0` takes up what `0.1.0` left unfinished and the known limits of its `CHANGELOG.md` entry that are named as rows here (D8, D9). The earlier register is [`docs/milestone-0.1.0.md` at its release records](https://github.com/jeonghanlee/snmp3/blob/2382babcde862d1d6b7a85514911d6244a1ed7e2/docs/milestone-0.1.0.md). Planning of the release itself, its order, its criteria and its release unit, has not started.
+The release line `0.2.0` takes up what `0.1.0` left unfinished and the known limits of its `CHANGELOG.md` entry that are named as rows here (D8, D9). The earlier register is [`docs/milestone-0.1.0.md` at its release records](https://github.com/jeonghanlee/snmp3/blob/2382babcde862d1d6b7a85514911d6244a1ed7e2/docs/milestone-0.1.0.md). The release is planned by D20 (2026-12-16): the documents (M13), the changelog (M11), the whole negative-control table (M12) and the release `0.2.0` (M14), which repeats the device runs of `0.1.0`.
 
 ## Milestone
 
@@ -26,11 +26,13 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Worker | M3 | Default limits of the queue of an address | Milestone | Complete | No | D8, D16 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
 | Tools | M4 | Negative-control harness outcome classification | Carry-forward | Complete | No | D1, D17 | Under D17 the controls run from one mutation table through one Perl runner with three outcomes, T1 and T2 pass, and the test matrix runs the runner; [detail](#m4---negative-control-harness-outcome-classification) |
 | Worker | M5 | Worker stop by a deadline before the send | Milestone | Complete | No | D5, D18 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
-| Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | In progress | No | D6, D19 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
-| Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
-| Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
-| Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
+| Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Complete | No | D6, D19 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Complete | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
+| Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
+| Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | Yes | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
+| Documents | M13 | Documents of the 0.2.0 changes | Milestone | Not started | Yes | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
+| Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Open | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
+| Release | M14 | Release 0.2.0 | Milestone | Blocked | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
 ### Decisions
 
@@ -55,6 +57,18 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D17 | The negative controls are redesigned in place of the classification of the outcomes of `tests/rewrite/test_record_controls.py`. Their rows move into one mutation table, `tests/rewrite/mutations/controls.json`, whose rows carry their edits in several files, their phase edits and the products they rebuild, so its form differs from the other tables of that directory, and one Perl runner applies a row, builds the defective library, runs the cell of the row and records one of three outcomes: Killed (the qualifying rule of the former harness holds: the named check failed, or the cell failed for a row without a named check, and its run is admissible; other failures are recorded and not judged), Survived (the named check passed, or the cell passed) or Incomplete (no judgment: a failed build, a cell that cannot be judged, the time bound of the row, a forced cleanup), an Incomplete row running again once alone. The rows whose files a change touches run with that change, and the whole table runs at release readiness. The conversion is checked by a comparison of every row of the table (161 controls) with the definitions of the Python harness, by about ten rows run against the retained full result of 2026-12-10, and by the whole table at the next release readiness; this defers to that run the comparison of all killed sets that the conversion rule of the test framework asks for. It ends the hold of D1. The owner decided this on 2026-12-15. | 2026-12-15 |
 | D18 | A batch dispatched to the worker of an address of which no byte has entered the channel when a deadline of one of its requests passes is withdrawn, and the worker keeps running: the frame is taken back from the channel and its frame sequence number with it, the requests past their deadline end with `deadline before send`, and the other requests return to the front of the queue in their order, as the recovery of zero-byte requests at a reap already does. A run of 2026-12-15 on the unchanged product showed a record of a deadline of 11000 ms with `deadline before send` for about 40 s after four such stops within 60 s, with 24 records of a deadline of 1 ms on the same address. The limit of four starts of a worker in 60 s stays. The owner decided this on 2026-12-15. | 2026-12-15 |
 | D19 | The waits of a worker in the engine discovery and in the open of an SNMPv3 session are bounded by the earliest deadline of the batch it holds, so that the wait ends at the deadline at the latest and the worker returns to its channel and ends that batch within the grace after the deadline when the unit does not answer; a batch whose remaining time cannot hold the wait ends as an unanswered request would. Runs of 2026-12-15 on the unchanged product, with a session of localized keys (`timeoutMs=2000`, `retries=1`, deadline 11000 ms) and the agent stopped for 120 s, showed the worker stopped about every 12 s and twice no worker for about 26 s, and the restarted worker blocked in `Worker::discoverEngine` within `snmp_sess_synch_response`. An asynchronous open is not made. The owner decided this on 2026-12-15. | 2026-12-15 |
+| D20 | The release line is released as `0.2.0`, and later releases go up by the last number (`0.2.1`, `0.2.2`). M7, M8 and M9 move to the Backlog; M11 and M12 move to the Milestone; a unit checks the documents of the line's changes (M13); the release (M14) repeats the device runs of `0.1.0` with the same tools and criteria and states what changed from the `0.1.0` results; a Rocky Linux 8.10 test host is an external gate (G1). The owner decided this on 2026-12-16. | 2026-12-16 |
+| D21 | M11 is retired into item 2 of M14: the `0.2.0` entry of `CHANGELOG.md`, with the three changes recorded in M11, is written with the version change of the release, so that the first heading of `CHANGELOG.md` on the candidate is still `0.1.0` (Release Verification 1) and the entry is checked after the change (Release Verification 8). | 2026-12-16 |
+
+### Assignment History
+
+| Work Identity | From Canonical | To Canonical | Target Commit | Authority Moved At |
+| --- | --- | --- | --- | --- |
+| 0.2.0 / M7 | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | this synchronization commit | this synchronization commit |
+| 0.2.0 / M8 | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | this synchronization commit | this synchronization commit |
+| 0.2.0 / M9 | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | this synchronization commit | this synchronization commit |
+| 0.2.0 / M11 | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | this synchronization commit | this synchronization commit |
+| 0.2.0 / M12 | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | this synchronization commit | this synchronization commit |
 
 ### Milestone Details
 
@@ -354,7 +368,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M6
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -413,7 +427,367 @@ Superseded Plan Artifacts: none
 - A first change also bounded the open itself; the whole recovery cell then failed `unsent-short-deadline` (`no reply` on a request of 1 ms whose session was opened), because an open that does not wait for the unit was refused below 10 ms. The bound was moved to the discovery alone (`work/m6/t2/`).
 - Found on 2026-12-16: the defective copies of the native library had their workers refused at their Ready frame because the worker loaded the unchanged `libsnmp3Native.so`. `controls.pl` linked the products it did not rebuild, the supervisor gives a worker the directories of the real paths of its libraries in their sorted order, so the directory of the unchanged products came first whenever its name sorted before that of the defective copy (`work/m6/t3d/`, `work/m6/t3e/` failed; `work/m6/noop/`, `work/m6/noop-q/`, `work/m6/native-ref/` sorted before it and ran). The worker's Ready frame named `.../san3/products/libsnmp3Native.so` (`work/m6/diag3/`). The runner now copies the shared libraries it does not rebuild, and the row of the bound returned to the table. The former Python harness links the same way.
 - `controls.pl` takes an optional `require` list of a row, checks that must pass for the run to be admitted; the row of the bound came out Incomplete under it rather than Killed for the wrong reason.
-- Landing: commit `5554812` was observed on `origin/master` at 2026-12-16T04:51Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both). The change of items 4 and T4 is not yet landed; the row becomes Complete when it is observed on the upstream and recorded here.
+- Landing: commit `5554812` was observed on `origin/master` at 2026-12-16T04:51Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both). The change of items 4 and T4 landed in commit `ace2cd2`, observed on `origin/master` at 2026-12-16T07:57Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
+
+#### M10 - Per-unit startup file for several units of one IOC
+
+Origin: 0.2.0 / M10
+Identity History: none
+GitHub Issue: none
+Status: Complete
+
+##### Summary
+
+An IOC that serves several PDU units asks to load one file per unit, so that a unit is added without merging the units by hand. `snmp3Load` replaces all definitions and never merges them (`docs/snmp-rewrite-config.md`, publication and freeze conditions), so a second load drops the first unit. The command `snmp3Session` defines one unit, with the key file fields and `keyEngineId` among its options; `snmp3Options` sets options of sessions that already exist. The owner asked on 2026-12-11 for one startup file per unit, loaded once per unit with its values as macros (D11).
+
+##### Scope
+
+- The means is an iocsh file of the existing commands, one file per unit (D13); no command that adds definitions to the published snapshot is made.
+- Units are added only before `iocInit`, as the present freeze allows (D12); no unit is added while the IOC runs.
+- The report line of the unit file (`snmp3ConfigReport`, which shows the revision, the frozen flag and the definition counts) is switched by a macro, off by default, and only the load of the last unit switches it on; the other optional lines of the unit file follow the same form.
+- The files, their macros and the documentation follow D13.
+
+Out of scope: the localized key files of a unit and the read of its engine ID, which the owner of the units decides for each unit.
+
+##### Completion Criteria
+
+- Two units defined by two loads of one unit file run in one IOC against the fixture agent, each with its own profile, and the records of both read; the second load does not drop the first unit.
+- Or a dated decision records why the present commands and `snmp3Load` stay as they are.
+
+##### Dependencies And Decisions
+
+- D11 records the owner's request; D12 records that units are added only before `iocInit`; D13 records the means.
+- An option of `snmp3Session` with an empty value is rejected, so one line cannot leave out the fields a unit does not use. The owner decided on 2026-12-14 that the unit file serves one form, an SNMPv3 unit at `authPriv` with localized keys; a unit of another form is defined by `snmp3Session` directly. The plan was revised for this and accepted again on 2026-12-14.
+- A run of 2026-12-15 showed that a line of the unit file with a macro that is not given is not run, and that a failure inside the load did not stop a startup script that begins with `on error break`: the IOC started without that unit. The owner decided on 2026-12-15 that the unit file begins with `on error break`, so that such a load fails and stops that startup script.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-14
+Implementation Authorization: 2026-12-14
+Superseded Plan Artifacts: none
+
+1. Write the unit file with the commands `snmp3Session` and `snmp3Subscription` for an SNMPv3 unit at `authPriv` with localized keys, the macros that differ between units (name, address, user, algorithms, key files, `keyEngineId`, read period, subscription name), and the macro that switches the report line. The source is `snmp3App/iocsh/snmp3Unit.iocsh`, installed as `iocsh/snmp3Unit.iocsh` by a rule of the form of `snmp3App/mibs`; Base has no install rule for iocsh files.
+2. Describe the unit file and a startup example with two loads in `docs/snmp-rewrite-config.md`.
+3. Run T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The real IOC and worker; load the unit file twice with the values of two units of the fixture agent; read the records of both units | Linux host, ordinary product | Both units read; the second load leaves the first unit defined |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-15T03:04Z | Debian 13 host, ordinary product of the working tree, the installed `iocsh/snmp3Unit.iocsh` | Passed: two loads of the unit file defined the sessions `PDU1` and `PDU2` and the subscriptions `PDU1Read` and `PDU2Read`, each on its own fixture agent with its own engine ID and localized keys; one `I/O Intr` record of each subscription read its value without alarm; the report of the unit file printed once, after the second load, with two profiles and two endpoints. A run that left `SNMP_USER` out of the first load and set it in the environment of the IOC gave the same result. A run that left `SNMP_USER` out of the first load with no such environment variable ended at that load: the line was not run, the startup script failed before `iocInit`, and the IOC exited with status 1. A run whose startup script did not begin with `on error break` loaded both units and then ran a command that fails: the next line ran and `iocInit` completed, so the `on error break` of the unit file did not reach that script | `work/m10-t1/normal-4/`, `work/m10-t1/environment-4/`, `work/m10-t1/missing-4/`, `work/m10-t1/leak-4/`, `work/m10-t1/run.bash` with its SHA-256 and those of the unit file in `work/m10-t1/run-4.sha256` |
+
+##### Closure Evidence
+
+- T1 passed on 2026-12-15 (Verification Results). The earlier runs of the same day, before the unit file began with `on error break`, are in `work/m10-t1/normal/`, `work/m10-t1/environment/` and `work/m10-t1/missing/`; the runs of T1 were repeated on one version of the script and the unit file at 2026-12-15T03:04Z.
+- Observed: the IOC shell prints each line of the unit file with its macros expanded, so the console of the IOC shows the key file paths and `keyEngineId` of every unit, as it does for an `snmp3Session` line written in the startup script; the keys themselves are not printed.
+- Landing: commit `a82940c` was observed on `origin/master` at 2026-12-15T03:13Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
+
+#### M11 - Changelog entry of the 0.2.0 release
+
+Origin: 0.2.0 / M11
+Identity History: none
+GitHub Issue: none
+Status: Complete
+
+##### Summary
+
+`CHANGELOG.md` gets its `0.2.0` entry when that release is made; it has no section for unreleased changes. Three changes of the line belong in that entry and are recorded here so that they are not looked for again.
+
+##### Scope
+
+- The `lsi` `UDF` limit of the `0.1.0` entry holds only on a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf` (D14); the released `0.1.0` entry stays as it is.
+- The default byte limit of the queue of an address is 16777216 (D16).
+- The unit file `iocsh/snmp3Unit.iocsh` defines one SNMPv3 unit at `authPriv` with localized keys per `iocshLoad` (M10).
+
+Out of scope: the wording of the other parts of the entry, which follows the release.
+
+##### Completion Criteria
+
+- The `0.2.0` entry of `CHANGELOG.md` states the three changes above.
+
+##### Dependencies And Decisions
+
+- D14, D16 and M10 are the sources of the three changes. The owner placed this row in the Backlog on 2026-12-15, and D20 moved it to the Milestone on 2026-12-16.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Write the three changes into the `0.2.0` entry when the release is prepared.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Document | A second-person review of the `0.2.0` entry against D14, D16 and M10 | Repository | Each change is stated and matches its source |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Repository | Pending | none |
+
+##### Closure Evidence
+
+- Retired by D21 on 2026-12-16: the entry is written with the version change of the release, item 2 of M14, and checked by Release Verification 8 of M14.
+
+#### M12 - Whole negative-control table at release readiness
+
+Origin: 0.2.0 / M12
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+D17 runs the whole table of negative controls at release readiness and defers to that run the comparison of all killed sets that a change of the harness language asks for. The Python harness stays until that comparison holds.
+
+##### Scope
+
+- Run every row of `tests/rewrite/mutations/controls.json` through the runner of M4 on identified sanitizer products.
+- Compare the killed set with the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`, the groups of `tests/rewrite/control-groups.json`), and explain each difference; a control that the matrix does not run has no retained result.
+- Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
+- The commands of `tests/rewrite/README.md` that still name `test_record_controls.py` (seven places outside the section on real-path negative controls) follow `controls.pl` in the same change.
+- Rows that the Python harness does not define (`unsent-batch-contained` and `discovery-wait-unbounded`, added on 2026-12-15 and 2026-12-16) have no retained result; their outcome is judged on their own.
+- The Python harness linked the products it did not rebuild, so a native-library row of the retained results loaded the rebuilt library only when its output directory sorted before the product directory (M6, 2026-12-16); a difference on such a row is checked against that first.
+
+Out of scope: changes of the rows or of the runner, which return to M4 or a new row.
+
+##### Completion Criteria
+
+- Every row is Killed, the killed set equals that of the retained result or each difference is explained, the Python harness is removed, and no document names it.
+
+##### Dependencies And Decisions
+
+- M4 builds the table and the runner; D17 (2026-12-15) places this run at release readiness. The owner placed this row in the Backlog on 2026-12-15, and D20 moved it to the Milestone on 2026-12-16.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Run the whole table at release readiness, compare, and remove the Python harness.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Negative-control runner | The whole table through the runner of M4 | Linux host, sanitizer products | Every row Killed; the killed set equal to that of the retained result, or each difference explained |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Linux host, sanitizer products | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M13 - Documents of the 0.2.0 changes
+
+Origin: 0.2.0 / M13
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+The release line changed behavior that users and operators read about: the condition of the `lsi` `UDF` limit (D14), the drain bound of a test (D15), the default byte limit of an address queue (D16), the withdrawal of an unsent batch (D18), the bounded discovery wait (D19), the per-unit startup file (M10) and the negative-control runner (D17). Each change updated the pages it touched; this unit checks the whole set of pages once against the code before the release.
+
+##### Scope
+
+- Every page of `docs/`, `README.md` and `tests/rewrite/README.md` that states one of the changes above, found by a search of its terms, read against the code and corrected where it differs.
+- The commands that those pages show for the changed behavior run as shown.
+
+Out of scope: the `CHANGELOG.md` entry (M11); pages that state none of the changes.
+
+##### Completion Criteria
+
+- T1 and T2 pass and the corrected pages pass a second-person review.
+
+##### Dependencies And Decisions
+
+- D20 (2026-12-16) places this unit in the release.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-16
+Implementation Authorization: authorized by the owner on 2026-12-16
+Superseded Plan Artifacts: none
+
+1. List the pages that state each change, by a search of its terms, and read each against the code.
+2. Correct what differs, and run the commands that the changed passages show.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Document | The list of item 1 with, for each page and change, the code it was read against | Repository | Every listed statement matches the code |
+| T2 | Document | The commands of the changed passages run as written on a checkout of the candidate | Linux host | Each command does what its page states |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | Repository | Pending | none |
+| T2 | Not run | Linux host | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### G1 - Rocky Linux 8.10 test host for the release checks
+
+Origin: 0.2.0 / G1
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+The matrix of the release runs on Debian 13 and on Rocky Linux 8.10. The Rocky Linux 8.10 guests of `0.1.0` were removed on 2026-12-16; a new guest is asked of the provider session, whose owner decides it. This gate covers the guest of the matrix only; the clean host of the installation check after the tag is asked in item 3 of M14.
+
+##### Completion Criteria
+
+- A Rocky Linux 8.10 guest is provided and reachable for the matrix of M14 (Release Verification 3).
+
+##### Verification Results
+
+| Observed At | Result | Evidence |
+| --- | --- | --- |
+| Not run | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M14 - Release 0.2.0
+
+Origin: 0.2.0 / M14
+Identity History: none
+GitHub Issue: none
+Status: Blocked
+
+##### Summary
+
+The release `0.2.0` of the line. After it, releases go up by the last number (`0.2.1`, `0.2.2`) (D20). The candidate repeats the device runs of `0.1.0` with the same tools and criteria and states, next to the `0.1.0` results, what changed in stability and in use.
+
+##### Scope
+
+- The final candidate: the matrix of `tests/rewrite/run_matrix.py` with every stage on Debian 13 and on Rocky Linux 8.10; the whole negative-control table (M12).
+- The device runs of `0.1.0` repeated on the laboratory IOC with both units: the acceptance with one link cut (its Release Verification 6) and the comparison with the earlier module (its Release Verification 11, M20 of `0.1.0`), with `measure_run.pl`, `link_check.pl` and `outlet_set_time.pl`.
+- The `0.2.0` entry of `CHANGELOG.md` with the three changes recorded in M11 (D21), which is the version change; tag and GitHub release.
+
+Out of scope: M7, M8 and M9 (Backlog, D20); new criteria for the device runs.
+
+##### Completion Criteria
+
+- Every Release Verification row passes, the tag `0.2.0` and its GitHub release exist on the released commit, and the release results are recorded.
+
+##### Dependencies And Decisions
+
+- D20 and D21 (2026-12-16). M12 and M13 come first; the entry of M11 is written in item 2. G1 blocks the matrix on Rocky Linux 8.10; resume as Not started when G1 is Complete. The clean host of Release Verification 10 is asked of the provider session after the tag `0.2.0` exists (item 3).
+- The device runs use the laboratory units under the authority of their owner; each SET of outlet 8 is confirmed by the owner, and the link cut is done by the owner.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-16; revised by D21 and accepted again the same day
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. After M12 and M13: the candidate commit; Release Verification 1 to 7 on it.
+2. The version change: the `0.2.0` entry of `CHANGELOG.md` with the three changes recorded in M11 (D21), with its commit and push (Release Execution 1), then Release Verification 8.
+3. The tag (Release Execution 2 and Release Execution 3) and the GitHub release (Release Execution 4), each under its own authority, then Release Verification 9; a clean Rocky Linux 8.10 guest asked of the provider session, then Release Verification 10.
+4. The canonical document of the next line `0.2.1` (Release Execution 5).
+
+##### Integrated Verification
+
+| Source Check | Re-run Trigger | Shared Surface | Release Verification Label | Expected Result | Result Evidence |
+| --- | --- | --- | --- | --- | --- |
+| M5 / T1 | Later changes of the worker and its supervision | Supervisor, scheduler and worker | Release Verification 2 | The recovery cell, with `unsent`, passes | pending |
+| M6 / T1 | Later changes of the worker and its supervision | Supervisor, scheduler and worker | Release Verification 2 | The recovery cell, with `discovery`, passes | pending |
+| M3 / T2 | Later changes of the queue | Scheduler | Release Verification 2 | The record and operator cells pass | pending |
+| M10 / T1 | Later changes of the session commands | Configuration commands | Release Verification 2 | M10 / T1 repeated on the candidate: both units read, and the second load leaves the first unit defined | pending |
+
+##### Production Environment Tests
+
+| Release Verification Label | Timing | System | Version | Architecture | Deployment Path | Method | Expected Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Release Verification 6 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 6 of `0.1.0`: every input of both units filled, then a link cut by the owner and restored, judged by `link_check.pl` | All inputs filled; `no reply` on the cut unit only; without alarm after the restore with the IOC left running | pending |
+| Release Verification 7 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 11 of `0.1.0`: three matched pairs of 300 s with `measure_run.pl` and the three SETs of outlet 8, results set beside those of `0.1.0` | The criteria of M20 of `0.1.0` are met; the change from `0.1.0` is stated | pending |
+| Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.0 | x86_64 | the installation procedure page, from the tag `0.2.0` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | pending |
+
+##### Version Changes
+
+| Field | File | Before | Planned After | Pre-check | Pre-check Label | Post-check | Post-check Label |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| First release heading | `CHANGELOG.md` | `0.1.0` | `0.2.0` | Read the first heading | Release Verification 1 | Read the first heading; `git diff --stat` from the candidate | Release Verification 8 |
+
+##### Release Execution
+
+| Step | Action | Authorization | Expected Result | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | Commit the version change and push it | Commit and Push scopes | The release commit on `origin/master` | pending |
+| 2 | Create the annotated tag `0.2.0` on the release commit | Tag create scope | The tag exists locally | pending |
+| 3 | Push the tag `0.2.0` | Tag push scope | The tag exists on `origin` | pending |
+| 4 | Create the GitHub release `0.2.0` | Release scope | The release object exists | pending |
+| 5 | Open the canonical document of the next line `0.2.1` (conditional, D20) | Commit and Push scopes | `docs/milestone-0.2.1.md` on `origin/master` | pending |
+
+##### Release Verification Plan
+
+| Label | Layer | Timing | Method | Environment | Expected Result | Evidence Target |
+| --- | --- | --- | --- | --- | --- | --- |
+| Release Verification 1 | Version | pre-change | Read the first heading of `CHANGELOG.md` | repository | `0.1.0` | command output |
+| Release Verification 2 | Whole product | pre-change | `tests/rewrite/run_matrix.py` with every stage on the candidate, and M10 / T1 repeated on the candidate | Debian 13 host | Every cell passes; M10 / T1 as in its Test Plan | `cells.tsv`, and the run record of M10 / T1 under `work/` |
+| Release Verification 3 | Whole product | pre-change | The same on Rocky Linux 8.10 | Rocky Linux 8.10 host (G1) | Every cell that its policy runs passes | `cells.tsv` |
+| Release Verification 4 | Negative controls | pre-change | M12 / T1 on the candidate | Debian 13 host, sanitizer products | As M12 / T1 | `results.json` of the runner |
+| Release Verification 5 | Documents | pre-change | M13 / T1 and M13 / T2 on the candidate | repository | As M13 | the M13 results |
+| Release Verification 6 | Device acceptance | pre-change | As in Production Environment Tests | Laboratory IOC | As there | run record under `work/` summarized here |
+| Release Verification 7 | Device comparison | pre-change | As in Production Environment Tests | Laboratory IOC | As there | run record under `work/` summarized here |
+| Release Verification 8 | Version | post-change | Read the first heading; `git diff --stat` from the candidate | repository | `0.2.0`, an entry that states the three changes recorded in M11; only `CHANGELOG.md` and this register differ | command output |
+| Release Verification 9 | Release objects | post-release | `git ls-remote --tags origin refs/tags/0.2.0 'refs/tags/0.2.0^{}'` and `gh release view 0.2.0` | repository and GitHub | Tag and release on the release commit | command output |
+| Release Verification 10 | Installation | post-release | As in Production Environment Tests | Clean Rocky Linux 8.10 guest (item 3) | As there | installation record |
+
+##### Release Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| Release Verification 1 | Not run | repository | Pending | none |
+| Release Verification 2 | Not run | Debian 13 host | Pending | none |
+| Release Verification 3 | Not run | Rocky Linux 8.10 host | Pending | none |
+| Release Verification 4 | Not run | Debian 13 host | Pending | none |
+| Release Verification 5 | Not run | repository | Pending | none |
+| Release Verification 6 | Not run | Laboratory IOC | Pending | none |
+| Release Verification 7 | Not run | Laboratory IOC | Pending | none |
+| Release Verification 8 | Not run | repository | Pending | none |
+| Release Verification 9 | Not run | repository and GitHub | Pending | none |
+| Release Verification 10 | Not run | Rocky Linux 8.10 host | Pending | none |
+
+## Backlog
+
+### Work
+
+| Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
+| Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
+| Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
+
+### Backlog Details
 
 #### M7 - Localized keys with the stronger algorithm sets
 
@@ -607,184 +981,6 @@ Superseded Plan Artifacts: none
 ##### Closure Evidence
 
 - none; D2 is a deferral, not completion or a performance exception.
-
-#### M10 - Per-unit startup file for several units of one IOC
-
-Origin: 0.2.0 / M10
-Identity History: none
-GitHub Issue: none
-Status: Complete
-
-##### Summary
-
-An IOC that serves several PDU units asks to load one file per unit, so that a unit is added without merging the units by hand. `snmp3Load` replaces all definitions and never merges them (`docs/snmp-rewrite-config.md`, publication and freeze conditions), so a second load drops the first unit. The command `snmp3Session` defines one unit, with the key file fields and `keyEngineId` among its options; `snmp3Options` sets options of sessions that already exist. The owner asked on 2026-12-11 for one startup file per unit, loaded once per unit with its values as macros (D11).
-
-##### Scope
-
-- The means is an iocsh file of the existing commands, one file per unit (D13); no command that adds definitions to the published snapshot is made.
-- Units are added only before `iocInit`, as the present freeze allows (D12); no unit is added while the IOC runs.
-- The report line of the unit file (`snmp3ConfigReport`, which shows the revision, the frozen flag and the definition counts) is switched by a macro, off by default, and only the load of the last unit switches it on; the other optional lines of the unit file follow the same form.
-- The files, their macros and the documentation follow D13.
-
-Out of scope: the localized key files of a unit and the read of its engine ID, which the owner of the units decides for each unit.
-
-##### Completion Criteria
-
-- Two units defined by two loads of one unit file run in one IOC against the fixture agent, each with its own profile, and the records of both read; the second load does not drop the first unit.
-- Or a dated decision records why the present commands and `snmp3Load` stay as they are.
-
-##### Dependencies And Decisions
-
-- D11 records the owner's request; D12 records that units are added only before `iocInit`; D13 records the means.
-- An option of `snmp3Session` with an empty value is rejected, so one line cannot leave out the fields a unit does not use. The owner decided on 2026-12-14 that the unit file serves one form, an SNMPv3 unit at `authPriv` with localized keys; a unit of another form is defined by `snmp3Session` directly. The plan was revised for this and accepted again on 2026-12-14.
-- A run of 2026-12-15 showed that a line of the unit file with a macro that is not given is not run, and that a failure inside the load did not stop a startup script that begins with `on error break`: the IOC started without that unit. The owner decided on 2026-12-15 that the unit file begins with `on error break`, so that such a load fails and stops that startup script.
-
-##### Implementation Plan
-
-Plan Status: accepted
-Plan Acceptance: 2026-12-14
-Implementation Authorization: 2026-12-14
-Superseded Plan Artifacts: none
-
-1. Write the unit file with the commands `snmp3Session` and `snmp3Subscription` for an SNMPv3 unit at `authPriv` with localized keys, the macros that differ between units (name, address, user, algorithms, key files, `keyEngineId`, read period, subscription name), and the macro that switches the report line. The source is `snmp3App/iocsh/snmp3Unit.iocsh`, installed as `iocsh/snmp3Unit.iocsh` by a rule of the form of `snmp3App/mibs`; Base has no install rule for iocsh files.
-2. Describe the unit file and a startup example with two loads in `docs/snmp-rewrite-config.md`.
-3. Run T1.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Fixture | The real IOC and worker; load the unit file twice with the values of two units of the fixture agent; read the records of both units | Linux host, ordinary product | Both units read; the second load leaves the first unit defined |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | 2026-12-15T03:04Z | Debian 13 host, ordinary product of the working tree, the installed `iocsh/snmp3Unit.iocsh` | Passed: two loads of the unit file defined the sessions `PDU1` and `PDU2` and the subscriptions `PDU1Read` and `PDU2Read`, each on its own fixture agent with its own engine ID and localized keys; one `I/O Intr` record of each subscription read its value without alarm; the report of the unit file printed once, after the second load, with two profiles and two endpoints. A run that left `SNMP_USER` out of the first load and set it in the environment of the IOC gave the same result. A run that left `SNMP_USER` out of the first load with no such environment variable ended at that load: the line was not run, the startup script failed before `iocInit`, and the IOC exited with status 1. A run whose startup script did not begin with `on error break` loaded both units and then ran a command that fails: the next line ran and `iocInit` completed, so the `on error break` of the unit file did not reach that script | `work/m10-t1/normal-4/`, `work/m10-t1/environment-4/`, `work/m10-t1/missing-4/`, `work/m10-t1/leak-4/`, `work/m10-t1/run.bash` with its SHA-256 and those of the unit file in `work/m10-t1/run-4.sha256` |
-
-##### Closure Evidence
-
-- T1 passed on 2026-12-15 (Verification Results). The earlier runs of the same day, before the unit file began with `on error break`, are in `work/m10-t1/normal/`, `work/m10-t1/environment/` and `work/m10-t1/missing/`; the runs of T1 were repeated on one version of the script and the unit file at 2026-12-15T03:04Z.
-- Observed: the IOC shell prints each line of the unit file with its macros expanded, so the console of the IOC shows the key file paths and `keyEngineId` of every unit, as it does for an `snmp3Session` line written in the startup script; the keys themselves are not printed.
-- Landing: commit `a82940c` was observed on `origin/master` at 2026-12-15T03:13Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
-
-## Backlog
-
-### Work
-
-| Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | Yes | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
-| Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Not started | Yes | M10, D14, D16 | The `0.2.0` entry of `CHANGELOG.md` states the three changes of its detail; [detail](#m11---changelog-entry-of-the-020-release) |
-
-### Backlog Details
-
-#### M11 - Changelog entry of the 0.2.0 release
-
-Origin: 0.2.0 / M11
-Identity History: none
-GitHub Issue: none
-Status: Not started
-
-##### Summary
-
-`CHANGELOG.md` gets its `0.2.0` entry when that release is made; it has no section for unreleased changes. Three changes of the line belong in that entry and are recorded here so that they are not looked for again.
-
-##### Scope
-
-- The `lsi` `UDF` limit of the `0.1.0` entry holds only on a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf` (D14); the released `0.1.0` entry stays as it is.
-- The default byte limit of the queue of an address is 16777216 (D16).
-- The unit file `iocsh/snmp3Unit.iocsh` defines one SNMPv3 unit at `authPriv` with localized keys per `iocshLoad` (M10).
-
-Out of scope: the wording of the other parts of the entry, which follows the release.
-
-##### Completion Criteria
-
-- The `0.2.0` entry of `CHANGELOG.md` states the three changes above.
-
-##### Dependencies And Decisions
-
-- D14, D16 and M10 are the sources of the three changes. The owner placed this row in the Backlog on 2026-12-15, to be taken up with the release.
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. Write the three changes into the `0.2.0` entry when the release is prepared.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Document | A second-person review of the `0.2.0` entry against D14, D16 and M10 | Repository | Each change is stated and matches its source |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | Not run | Repository | Pending | none |
-
-##### Closure Evidence
-
-- none
-
-#### M12 - Whole negative-control table at release readiness
-
-Origin: 0.2.0 / M12
-Identity History: none
-GitHub Issue: none
-Status: Not started
-
-##### Summary
-
-D17 runs the whole table of negative controls at release readiness and defers to that run the comparison of all killed sets that a change of the harness language asks for. The Python harness stays until that comparison holds.
-
-##### Scope
-
-- Run every row of `tests/rewrite/mutations/controls.json` through the runner of M4 on identified sanitizer products.
-- Compare the killed set with the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`, the groups of `tests/rewrite/control-groups.json`), and explain each difference; a control that the matrix does not run has no retained result.
-- Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
-- The commands of `tests/rewrite/README.md` that still name `test_record_controls.py` (seven places outside the section on real-path negative controls) follow `controls.pl` in the same change.
-- Rows that the Python harness does not define (`unsent-batch-contained` and `discovery-wait-unbounded`, added on 2026-12-15 and 2026-12-16) have no retained result; their outcome is judged on their own.
-- The Python harness linked the products it did not rebuild, so a native-library row of the retained results loaded the rebuilt library only when its output directory sorted before the product directory (M6, 2026-12-16); a difference on such a row is checked against that first.
-
-Out of scope: changes of the rows or of the runner, which return to M4 or a new row.
-
-##### Completion Criteria
-
-- Every row is Killed, the killed set equals that of the retained result or each difference is explained, the Python harness is removed, and no document names it.
-
-##### Dependencies And Decisions
-
-- M4 builds the table and the runner; D17 (2026-12-15) places this run at release readiness. The owner placed this row in the Backlog on 2026-12-15.
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. Run the whole table at release readiness, compare, and remove the Python harness.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Negative-control runner | The whole table through the runner of M4 | Linux host, sanitizer products | Every row Killed; the killed set equal to that of the retained result, or each difference explained |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, sanitizer products | Pending | none |
-
-##### Closure Evidence
-
-- none
 
 ## History
 
