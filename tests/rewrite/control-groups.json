@@ -146,6 +146,7 @@
   "group-deadline-not-shared",
   "ungrouped-equal-deadlines-split",
   "group-of-one-grouped",
+  "group-deadline-not-shared-wire",
   "group-hold-omitted-wire",
   "group-hold-timer-omitted",
   "group-hold-timer-busy",

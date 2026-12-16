@@ -675,14 +675,12 @@ python3 "$ST_RUNNER" --case support-transition --output work/support-ordinary-2
 python3 "$ST_RUNNER" --case support-transition --output work/support-ordinary-3
 python3 "$ST_RUNNER" --case support-transition --products "$ST_PRODUCTS" --sanitizers --output work/support-asan
 ST_RECEIPT=work/support-sanitizers/sanitizer-build.json
-ST_CONTROLS=tests/rewrite/test_record_controls.py
-python3 "$ST_CONTROLS" --build-receipt "$ST_RECEIPT" --support-controls --output work/support-controls
-python3 "$ST_CONTROLS" --build-receipt "$ST_RECEIPT" --dtype-controls --output work/support-dtype-controls
+perl tests/rewrite/controls.pl --build-receipt "$ST_RECEIPT" --id support-permission --id support-empty --id support-add --output work/support-controls
+perl tests/rewrite/controls.pl --build-receipt "$ST_RECEIPT" --id dtype-comparison --id dtype-release --id dtype-dpvt --id dtype-record --output work/support-dtype-controls
 ```
 
-`--support-controls` is mutually exclusive with other control groups. It
-compiles three isolated defective libraries and runs each with a passing
-instrumented reference of the same restricted mode:
+The three support controls compile three isolated defective libraries and run
+each with a passing instrumented reference of the same restricted mode:
 
 | Control | Mode | Required named failure |
 | --- | --- | --- |
@@ -773,12 +771,10 @@ python3 "$DT_RUNNER" --case live-dtype --output work/dtype-ordinary-2
 python3 "$DT_RUNNER" --case live-dtype --output work/dtype-ordinary-3
 python3 "$DT_RUNNER" --case live-dtype --products "$DT_PRODUCTS" --sanitizers --output work/dtype-asan
 DT_RECEIPT=work/dtype-sanitizers/sanitizer-build.json
-DT_CONTROLS=tests/rewrite/test_record_controls.py
-python3 "$DT_CONTROLS" --build-receipt "$DT_RECEIPT" --dtype-controls --output work/dtype-controls
+perl tests/rewrite/controls.pl --build-receipt "$DT_RECEIPT" --id dtype-comparison --id dtype-release --id dtype-dpvt --id dtype-record --output work/dtype-controls
 ```
 
-`--dtype-controls` is mutually exclusive with every other control group and
-selects all four controls when no names follow it. The source/product hashes
+The command runs the four dtype controls. The source/product hashes
 in the build receipt must match. Each defective library is separately compiled
 and loaded by the unchanged real runner and driver; the original products and
 installed Base remain unchanged.
@@ -1095,7 +1091,7 @@ cleanup observations without credentials.
 
 ### Wake And Timer Controls
 
-These 27 controls each remove one rule of the readiness-driven servicing loop or of the worker's wait. They run with `--d7-controls` against an instrumented build made after the last source change; the build receipt lists 18 products, including `snmp3LifecycleTest`. Each control must pass its named case on the unmodified products and fail on its defective copy:
+These 27 controls each remove one rule of the readiness-driven servicing loop or of the worker's wait. They run through `controls.pl` against an instrumented build made after the last source change; the build receipt lists 18 products, including `snmp3LifecycleTest`. Each control must pass its named case on the unmodified products and fail on its defective copy:
 
 ```bash
 WAKE="grace-timer-omitted grace-offered-after-containment partial-timer-omitted reap-poll-uniform reap-backstop-omitted write-readiness-omitted next-wake-without-poll"
@@ -1104,10 +1100,10 @@ WAKE="$WAKE channel-readiness-omitted channel-pollin-omitted admit-signal-omitte
 WAKE="$WAKE worker-bootstrap-limit-omitted worker-partial-limit-omitted worker-deadline-timer-omitted worker-write-readiness-omitted"
 WAKE="$WAKE worker-output-reentry-omitted worker-library-timer-omitted worker-channel-read-omitted worker-block-carried-over"
 WAKE="$WAKE worker-idle-report-timer-omitted worker-idle-spins"
-python3 tests/rewrite/test_record_controls.py --build-receipt "$BUILD_RECEIPT" --d7-controls $WAKE --output work/r6-wake-controls
+perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" $(printf -- "--id %s " $WAKE) --output work/r6-wake-controls
 ```
 
-The first seven rows and `stale-wake-kept` are qualification or lifecycle cells without a named check. The harness counts a non-zero exit as detection, and the driver's stderr message names the condition: `cell/run/<case>-4/qualification.stderr` for qualification cells, `cell/cell.stderr` for `stale-wake-kept`. The runner also reports `qualification:return`, `real-qualification-complete` and `every-worker-exact-reap` as failed in the seven qualification cells because the driver ends early; `stale-wake-kept` has no `results.json`, only `cell/cell.stderr`. `write-readiness-omitted` and `worker-write-readiness-omitted` report the generic "actual progress deadline exceeded" of the driver's wait helper; the other qualification messages of the first seven rows name the condition. For record cells the table lists every check that fails on the defective copy; the first is the named check and the others fail together with it. The 2 ms check of the Result frame (`result-frame-accepted-within-2ms-of-completion`) belongs to `channel-readiness-omitted` and `channel-pollin-omitted`. The rows beginning with `worker-` are qualification cells with a named check, except `worker-block-carried-over`; their checks are read from `cell/run/<case>-4/results.json`; the harness itself requires only the non-zero exit, so a defective copy that fails for another reason would also count as detected. When the defective worker leaves the driver waiting, the harness kills the driver at its 8 s limit (return code -9, no stderr message) and the runner also fails `qualification:return` and `real-qualification-complete`; the table lists the checks as results.json reports them.
+The first seven rows and `stale-wake-kept` are qualification or lifecycle cells without a named check. `controls.pl` counts a failed cell as detection, and the driver's stderr message names the condition: `cell/run/<case>-4/qualification.stderr` for qualification cells, `cell/cell.stderr` for `stale-wake-kept`. The runner also reports `qualification:return`, `real-qualification-complete` and `every-worker-exact-reap` as failed in the seven qualification cells because the driver ends early; `stale-wake-kept` has no `results.json`, only `cell/cell.stderr`. `write-readiness-omitted` and `worker-write-readiness-omitted` report the generic "actual progress deadline exceeded" of the driver's wait helper; the other qualification messages of the first seven rows name the condition. For record cells the table lists every check that fails on the defective copy; the first is the named check and the others fail together with it. The 2 ms check of the Result frame (`result-frame-accepted-within-2ms-of-completion`) belongs to `channel-readiness-omitted` and `channel-pollin-omitted`. The rows beginning with `worker-` are qualification cells with a named check, except `worker-block-carried-over`; their checks are read from `cell/run/<case>-4/results.json`; `controls.pl` itself requires only a failed cell, so a defective copy that fails for another reason would also count as detected. When the defective worker leaves the driver waiting, the harness kills the driver at its 8 s limit (return code -9, no stderr message) and the runner also fails `qualification:return` and `real-qualification-complete`; the table lists the checks as results.json reports them.
 
 | Control | Case | Failing check or message | What is removed |
 | --- | --- | --- | --- |
@@ -1188,7 +1184,7 @@ agent and UDP proxy. Their `normal-stop` checks must also be present and pass;
 an abnormal external exit fails qualification even without forced cleanup.
 Its actual loader receipt must identify the defective library and its hash.
 All required event counts/order must still pass. These stricter reference and
-control conditions are scoped to repeat-detach; other `--d7-controls` cases keep their
+control conditions are scoped to repeat-detach; other d7 controls keep their
 existing rules.
 
 Use the fresh sanitizer receipt above and an unused control output directory.
@@ -1198,10 +1194,8 @@ its own product and run directory. A single named control can replace
 
 ```bash
 RD_RECEIPT="$RD_BUILD/sanitizer-build.json"
-RD_CONTROL_DRIVER=tests/rewrite/test_record_controls.py
-RD_LIST='import test_record_controls as c; print(" ".join(c.REPEAT_CONTROLS))'
-RD_CONTROLS=$(PYTHONPATH=tests/rewrite python3 -B -c "$RD_LIST")
-python3 -B "$RD_CONTROL_DRIVER" --build-receipt "$RD_RECEIPT" --d7-controls $RD_CONTROLS --output "$RD_RUN-controls"
+RD_CONTROLS=$(jq -r '.mutations[].id | select(startswith("repeat-"))' tests/rewrite/mutations/controls.json)
+perl tests/rewrite/controls.pl --build-receipt "$RD_RECEIPT" $(printf -- "--id %s " $RD_CONTROLS) --output "$RD_RUN-controls"
 ```
 
 ### Non-isolated shutdown with outstanding records
@@ -1285,8 +1279,7 @@ bash "$NS_CA" --output "$NS_RUN-reg-ca"
 bash "$NS_CA" --products "$NS_PRODUCTS" --sanitizers --output "$NS_RUN-reg-ca-asan"
 ```
 
-The separate `--shutdown-controls` group uses all six controls when given
-without names. Each compiles a declared defective support copy and the unchanged
+The shutdown group (`--group shutdown`) has six controls. Each compiles a declared defective support copy and the unchanged
 companion sources using the fresh sanitizer receipt. The receipt's source and
 product hashes must still match. A shared positive reference must pass the whole
 case and contain exactly one passing occurrence of each named check. A defective
@@ -1297,8 +1290,7 @@ Other control groups retain their existing behavior.
 
 ```bash
 NS_RECEIPT="$NS_BUILD/sanitizer-build.json"
-NS_CONTROLS=tests/rewrite/test_record_controls.py
-python3 "$NS_CONTROLS" --build-receipt "$NS_RECEIPT" --shutdown-controls --output "$NS_RUN-controls"
+perl tests/rewrite/controls.pl --build-receipt "$NS_RECEIPT" --group shutdown --output "$NS_RUN-controls"
 ```
 
 | Defective support control | Independently targeted check |
@@ -1460,14 +1452,12 @@ fixture and normal Base shutdown. Controls do not qualify from an abnormal exit 
 
 ```bash
 receipt=work/startup-sanitizers/sanitizer-build.json
-runner=tests/rewrite/test_record_controls.py
-python3 "$runner" --build-receipt "$receipt" --startup-controls --output work/startup-controls
-python3 "$runner" --build-receipt "$receipt" --startup-controls --startup-phase thread --output work/thread-controls
+perl tests/rewrite/controls.pl --build-receipt "$receipt" --group startup --phase preflight --output work/startup-controls
+perl tests/rewrite/controls.pl --build-receipt "$receipt" --group startup --phase thread --output work/thread-controls
 ```
 
-`--startup-phase` accepts `preflight` (default) or `thread` and requires the
-startup-control group. Each phase runs all seven controls unless names are
-supplied. The thread group also requires a real kernel refusal, restored child
+`--phase` names `preflight` or `thread`; without it the startup rows run in
+both phases. Each command runs all seven controls. The thread group also requires a real kernel refusal, restored child
 limits, unchanged parent limits and successful trace/reaping evidence in every
 reference and defective execution.
 
@@ -1964,8 +1954,7 @@ SG_PRODUCTS=work/stale-sanitizers/products
 SG_RUNNER=tests/rewrite/test_records.py
 python3 -B "$SG_RUNNER" --case stale-record --products "$SG_PRODUCTS" --sanitizers --output work/stale-asan
 SG_RECEIPT=work/stale-sanitizers/sanitizer-build.json
-SG_CONTROLS=tests/rewrite/test_record_controls.py
-python3 -B "$SG_CONTROLS" --build-receipt "$SG_RECEIPT" --controls stale-generation --output work/stale-control
+perl tests/rewrite/controls.pl --build-receipt "$SG_RECEIPT" --id stale-generation --output work/stale-control
 ```
 
 Use fresh output directories. Qualify the unmodified case before the control.

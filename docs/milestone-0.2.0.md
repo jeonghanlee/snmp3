@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: The release `0.2.0` is planned by D20 (2026-12-16); the plans of M13 and M14 were accepted on 2026-12-16 and M13 is authorized; G1 (a Rocky Linux 8.10 test host) is open and its guest was asked of the provider session on 2026-12-16. M1 to M6 and M10 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog. The planning commit `ff16c30` landed on 2026-12-16; M13 is in progress: T1 and T2 passed, and its corrected pages wait for their second-person review and commit. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
+Next session entry point: The release `0.2.0` is planned by D20 (2026-12-16); the plans of M13 and M14 were accepted on 2026-12-16 and M13 is authorized; G1 (a Rocky Linux 8.10 test host) is open and its guest was asked of the provider session on 2026-12-16. M1 to M6 and M10 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog. The planning commit `ff16c30` landed on 2026-12-16; M13 is complete (`25bb285`); M12 is in progress: T1 to T5 passed, the Python harness is removed, and its change waits for its second-person review and commit. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
 
 ## Scope
 
@@ -29,8 +29,8 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Complete | No | D6, D19 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Complete | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
-| Release | M12 | Whole negative-control table at release readiness | Milestone | Not started | Yes | M4 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
-| Documents | M13 | Documents of the 0.2.0 changes | Milestone | In progress | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
+| Release | M12 | Whole negative-control table at release readiness | Milestone | In progress | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
+| Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Open | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
 | Release | M14 | Release 0.2.0 | Milestone | Blocked | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
@@ -59,6 +59,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D19 | The waits of a worker in the engine discovery and in the open of an SNMPv3 session are bounded by the earliest deadline of the batch it holds, so that the wait ends at the deadline at the latest and the worker returns to its channel and ends that batch within the grace after the deadline when the unit does not answer; a batch whose remaining time cannot hold the wait ends as an unanswered request would. Runs of 2026-12-15 on the unchanged product, with a session of localized keys (`timeoutMs=2000`, `retries=1`, deadline 11000 ms) and the agent stopped for 120 s, showed the worker stopped about every 12 s and twice no worker for about 26 s, and the restarted worker blocked in `Worker::discoverEngine` within `snmp_sess_synch_response`. An asynchronous open is not made. The owner decided this on 2026-12-15. | 2026-12-15 |
 | D20 | The release line is released as `0.2.0`, and later releases go up by the last number (`0.2.1`, `0.2.2`). M7, M8 and M9 move to the Backlog; M11 and M12 move to the Milestone; a unit checks the documents of the line's changes (M13); the release (M14) repeats the device runs of `0.1.0` with the same tools and criteria and states what changed from the `0.1.0` results; a Rocky Linux 8.10 test host is an external gate (G1). The owner decided this on 2026-12-16. | 2026-12-16 |
 | D21 | M11 is retired into item 2 of M14: the `0.2.0` entry of `CHANGELOG.md`, with the three changes recorded in M11, is written with the version change of the release, so that the first heading of `CHANGELOG.md` on the candidate is still `0.1.0` (Release Verification 1) and the entry is checked after the change (Release Verification 8). | 2026-12-16 |
+| D22 | M12 compares the killed sets of the Python harness and of the runner on one sanitizer build of the same commit, each harness run over the whole table once, in place of the retained results of 2026-12-10, which came from products of an earlier commit. | 2026-12-16 |
 
 ### Assignment History
 
@@ -546,7 +547,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M12
 Identity History: none
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -555,42 +556,55 @@ D17 runs the whole table of negative controls at release readiness and defers to
 ##### Scope
 
 - Run every row of `tests/rewrite/mutations/controls.json` through the runner of M4 on identified sanitizer products.
-- Compare the killed set with the retained results of 2026-12-10 (`work/m11-evidence/item4b/matrix-debian-3/c-*`, the groups of `tests/rewrite/control-groups.json`), and explain each difference; a control that the matrix does not run has no retained result.
+- Run the Python harness `tests/rewrite/test_record_controls.py` with each group option of `tests/rewrite/control-groups.json` on the same sanitizer products, and compare the killed sets of the two harnesses row by row (D22). A row killed by the Python harness and not by the runner is a defect of the conversion and is resolved before the removal; a row that survives in both is recorded as a weakness both harnesses share and is not changed here.
+- The row `group-deadline-not-shared-wire` was in the table and in no group of `tests/rewrite/control-groups.json`, so the matrix did not run it; Killed by both harnesses in T2 and T3, it joins the group `--d7-controls`, as in the d7 list of the Python harness (2026-12-16).
 - Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
-- The commands of `tests/rewrite/README.md` that still name `test_record_controls.py` (seven places outside the section on real-path negative controls) follow `controls.pl` in the same change.
-- Rows that the Python harness does not define (`unsent-batch-contained` and `discovery-wait-unbounded`, added on 2026-12-15 and 2026-12-16) have no retained result; their outcome is judged on their own.
-- The Python harness linked the products it did not rebuild, so a native-library row of the retained results loaded the rebuilt library only when its output directory sorted before the product directory (M6, 2026-12-16); a difference on such a row is checked against that first.
+- Every place of the documents that names `test_record_controls.py` or its group options follows `controls.pl` in the same change: the seven commands of `tests/rewrite/README.md` with the sentences that describe those options, and the three sentences of `docs/snmp-worker-reference.md` on the output of the d7 controls; the changed commands run as written (T5).
+- Rows that the Python harness does not define (`unsent-batch-contained` and `discovery-wait-unbounded`, added on 2026-12-15 and 2026-12-16) are judged on the result of the runner alone.
+- The Python harness links the products it does not rebuild, so a native-library row loads the rebuilt library only when its output directory sorts before the product directory (M6, 2026-12-16); its output directory is chosen to sort before the product directory, and a difference on such a row is checked against that first.
 
 Out of scope: changes of the rows or of the runner, which return to M4 or a new row.
 
 ##### Completion Criteria
 
-- Every row is Killed, the killed set equals that of the retained result or each difference is explained, the Python harness is removed, and no document names it.
+- Every row is Killed by the runner, no row is killed by the Python harness alone, the Python harness is removed, and no document names it.
 
 ##### Dependencies And Decisions
 
-- M4 builds the table and the runner; D17 (2026-12-15) places this run at release readiness. The owner placed this row in the Backlog on 2026-12-15, and D20 moved it to the Milestone on 2026-12-16.
+- M4 builds the table and the runner; D17 (2026-12-15) places this run at release readiness. The owner placed this row in the Backlog on 2026-12-15, and D20 moved it to the Milestone on 2026-12-16. D22 (2026-12-16) sets the comparison on one build.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-16; item 5 widened to every place that names the Python harness or its options, with T5, and accepted again the same day
+Implementation Authorization: authorized by the owner on 2026-12-16
+Superseded Plan Artifacts: the one-item draft of 2026-12-15, which compared with the retained results of 2026-12-10
 
-1. Run the whole table at release readiness, compare, and remove the Python harness.
+1. Build the sanitizer products of `HEAD` and keep their build receipt; record the SHA-256 of `controls.pl`, `controls.json`, `control-groups.json` and `test_record_controls.py`. Closed by T1, T2 and T3.
+2. Run one row of each kind (base, component, record, recovery, shutdown, startup) through both harnesses, rows known to be Killed, before the series (T1).
+3. Run the whole table through the runner with `--all` (T2) and every group of `control-groups.json` through the Python harness (T3), each once; an Incomplete row runs again once, alone, by its harness.
+4. Compare the killed sets row by row (T4).
+5. When T2 and T4 pass: remove `tests/rewrite/test_record_controls.py` with `git rm`, change every place of the documents that names it or its group options to `controls.pl` and run the changed commands (T5); a second-person review of the changed text before the commit.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Negative-control runner | The whole table through the runner of M4 | Linux host, sanitizer products | Every row Killed; the killed set equal to that of the retained result, or each difference explained |
+| T1 | Known-positive control | One row of each kind through both harnesses on the products of item 1 | Debian 13 host, sanitizer products | Each row Killed by both, failing its named check |
+| T2 | Negative-control runner | `controls.pl --all` on the products of item 1 | Debian 13 host, sanitizer products | Every row Killed, failing its named check |
+| T3 | Python harness | `test_record_controls.py` with each group option of `control-groups.json` on the same products | Debian 13 host, sanitizer products | The killed set of the Python harness, recorded |
+| T4 | Comparison | The outcomes of T2 and T3 compared row by row | Repository | No row Killed by T3 and not by T2; each row that survives in both, and each row of one harness only, listed |
+| T5 | Document | The `controls.pl` commands of `tests/rewrite/README.md` changed by item 5, copied from the page, with the receipt variables set to the products of item 1 | Debian 13 host, sanitizer products | Each command exits 0 and every row it selects is Killed |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, sanitizer products | Pending | none |
+| T1 | 2026-12-16T17:42Z | Debian 13 host, sanitizer products of `25bb285` | Passed: `precision` (base), `per-handle-bound` (component), `binding-lookup-record` (record), `nonisolated-late-entry` (shutdown) and `startup-ownerless-accepted` (startup, both phases) were Killed by both harnesses, each failing its named check or showing its expected line, with the defective library loaded; `unsent-batch-contained` (recovery), which the Python harness does not define, was Killed by the runner failing `unsent:v2c:unsent-long-read` | `work/m12/t1-new/`, `work/m12/a-t1-old-*/`, `work/m12/sources.sha256`, `work/m12/head.txt` |
+| T2 | 2026-12-16T19:23Z | Debian 13 host, sanitizer products of `25bb285` | Passed: `controls.pl --all` ran the 163 rows, the seven startup rows in both phases, 170 runs from 17:42Z to 19:23Z; all 170 were Killed and none ran again: each row with a named check failed that check, the eight base rows showed their expected line, and each of the 47 rows without a check failed its cell (46 with status 1, `stale-wake-kept` of the lifecycle cell with status 2 and its failure line) | `work/m12/t2/results.json`, `work/m12/t2.log` |
+| T3 | 2026-12-16T21:08Z | Debian 13 host, sanitizer products of `25bb285` | Passed: `test_record_controls.py` ran each group option of `control-groups.json` (the d7 option without `unsent-batch-contained` and `discovery-wait-unbounded`, which it does not define, and with `group-deadline-not-shared-wire`), the startup option in both phases, from 19:32Z to 21:08Z; every group reported `passed`, and each of the 168 distinct row and phase pairs was detected with its defective library loaded; the rows of the dtype and support options ran in the d7 option and in their own option with the same result | `work/m12/a-t3-*/`, `work/m12/t3-outcomes.tsv` |
+| T4 | 2026-12-16T21:08Z | Repository | Passed: of the 170 row and phase pairs of T2, the 168 that the Python harness defines were Killed by both harnesses; `unsent-batch-contained` and `discovery-wait-unbounded` were Killed by the runner and are not defined by the Python harness; no row was killed by the Python harness alone and no row survived in both | `work/m12/t4.tsv`, `work/m12/t2-outcomes.tsv`, `work/m12/t3-outcomes.tsv` |
+| T5 | 2026-12-16T22:18Z | Debian 13 host, sanitizer products of `25bb285` | Passed: the nine `controls.pl` commands of `tests/rewrite/README.md`, copied from the page with every receipt variable set to the products of item 1 in place of the build of each section, ran from 21:20Z to 22:18Z; each exited 0 and all 104 selected runs were Killed (support 3, dtype 4 twice, wake 27, repeat detach 45, shutdown 6, startup 7 in each phase, stale generation 1) | `work/m12/t5.bash`, `work/m12/t5.log` |
 
 ##### Closure Evidence
 
@@ -601,7 +615,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M13
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -648,7 +662,8 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- T1 and T2 passed (Verification Results); the corrected pages passed a second-person review on 2026-12-16.
+- Landing: commit `25bb285` was observed on `origin/master` at 2026-12-16T17:16Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 #### G1 - Rocky Linux 8.10 test host for the release checks
 

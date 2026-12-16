@@ -269,20 +269,20 @@ The `stop-queued` cell therefore counts FLNK of `Records_QueueCompleted` from be
 
 Otherwise the cell records `timeout`.
 
-A run writes its `stop_queued` event to `record-observations.json` and its trial output to `records.stderr` in the output directory of the run. Under a `--d7-controls` output, these files are in `<control>/cell/run/` and `reference-record-stop-queued/run/`. The event carries `wait_exit` and the record state when the wait ended: `wait_rpro`, `wait_pact`, `wait_generation`, and `wait_flnk_delta`. A passing run shows `queued`, 0, 1, 2, and 1. The `pact` and `generation` fields are read after the stop has drained the record, so they do not describe the wait.
+A run writes its `stop_queued` event to `record-observations.json` and its trial output to `records.stderr` in the output directory of the run. Under an output of the negative-control runner `controls.pl`, these files are in `<control>/cell/run/` and `reference-record-stop-queued/run/`. The event carries `wait_exit` and the record state when the wait ended: `wait_rpro`, `wait_pact`, `wait_generation`, and `wait_flnk_delta`. A passing run shows `queued`, 0, 1, 2, and 1. The `pact` and `generation` fields are read after the stop has drained the record, so they do not describe the wait.
 
 A run is inconclusive in either of two cases:
 
 - Its event shows `timeout`.
 - It has no event, and its `records.stderr` has a `record test failed after N checks` line. That trial stopped before the wait, and the line names the failed step.
 
-For such a run, the runner writes the events, skips the product checks, and reports `aborted`. The runner is `test_records.bash`; the `--d7-controls` cases and the thread sanitizer cell run `test_records.py`, which does the same. The `--d7-controls` cases count it neither as a passing reference nor as a detected defect. Rerun it. If a timeout recurs, the `wait_` fields show which of three states applies:
+For such a run, the runner writes the events, skips the product checks, and reports `aborted`. The runner is `test_records.bash`; the controls of `controls.pl` and the thread sanitizer cell run `test_records.py`, which does the same. `controls.pl` counts it neither as a passing reference nor as a detected defect. Rerun it. If a timeout recurs, the `wait_` fields show which of three states applies:
 
 - The reprocess was never scheduled (RPRO is set).
 - The reprocess is pending (neither PACT nor RPRO).
 - The record held PACT without a new generation.
 
-A run without the event and without the failure line ended without its failure report, such as inside the stop under test. The file `records.stderr` and the exit status show where it ended; the status is in `records.rc` (`test_records.bash`) or `records.receipt.json` (`test_records.py`). The product checks of that run are judged and fail. A trial that exceeds the 180 s child bound is killed, shows 1 as the second value in `records.rc` (`test_records.bash`) or `forced_cleanup` in `records.receipt.json` (`test_records.py`), and is judged the same way. The `--d7-controls` cases count neither kind of run as a detected defect.
+A run without the event and without the failure line ended without its failure report, such as inside the stop under test. The file `records.stderr` and the exit status show where it ended; the status is in `records.rc` (`test_records.bash`) or `records.receipt.json` (`test_records.py`). The product checks of that run are judged and fail. A trial that exceeds the 180 s child bound is killed, shows 1 as the second value in `records.rc` (`test_records.bash`) or `forced_cleanup` in `records.receipt.json` (`test_records.py`), and is judged the same way. `controls.pl` counts neither kind of run as a detected defect.
 
 ### Receipts of the verification runs
 
