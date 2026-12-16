@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M5 is in progress under D18; its change is made and T1, T2 and T3 passed (2026-12-15); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10, M3 and M4 were completed on 2026-12-15; the next step is the landing of M5. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
+Next session entry point: M6 is in progress under D19; its change is made and T1, T2 and T3 passed (2026-12-16); it waits for the record of its landing on the upstream. The rows M1 to M9 are numbered from the smallest work to the largest (2026-12-11); M10 was added after that numbering and its size is not placed; M1 was retired by D14 (2026-12-14); M2 was completed under D15 (2026-12-14); M10, M3, M4 and M5 were completed on 2026-12-15; the next step is the landing of M6. One open matter comes from `0.1.0`: the Rocky Linux 8.10 test guest of its runs is shut off after its finished notice of 2026-12-11, and its removal waits for the decision of the owner of its provider session.
 
 ## Scope
 
@@ -25,8 +25,8 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Tests | M2 | Drain bound failure of the cell ctl-d7-controls | Milestone | Complete | No | D8, D15 | The cause is shown by a run and corrected, or a dated decision records how the failure is treated; D15 (2026-12-14) ends the 5 ms interval where the drain closes callback entry; [detail](#m2---drain-bound-failure-of-the-cell-ctl-d7-controls) |
 | Worker | M3 | Default limits of the queue of an address | Milestone | Complete | No | D8, D16 | A dated decision fixes the default limits or their documented sizing, and the product or the page follows it; [detail](#m3---default-limits-of-the-queue-of-an-address) |
 | Tools | M4 | Negative-control harness outcome classification | Carry-forward | Complete | No | D1, D17 | Under D17 the controls run from one mutation table through one Perl runner with three outcomes, T1 and T2 pass, and the test matrix runs the runner; [detail](#m4---negative-control-harness-outcome-classification) |
-| Worker | M5 | Worker stop by a deadline before the send | Milestone | In progress | No | D5, D18 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
-| Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Open | No | D6 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
+| Worker | M5 | Worker stop by a deadline before the send | Milestone | Complete | No | D5, D18 | A request that reaches its deadline dispatched and unsent does not leave its address without a worker for up to 60 s, or the limit is documented by a dated decision; [detail](#m5---worker-stop-by-a-deadline-before-the-send) |
+| Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | In progress | No | D6, D19 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
@@ -54,6 +54,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D16 | The default byte limit of the queue of an address becomes 16777216; the default count limit stays 1024, and the capacity bound of an octets value stays 1048576. The byte limit is only an account of admitted charges and reserves no storage, and the two generations of each handle already bound what an address can hold. The inventory of the PDU application holds 396 bindings per unit, whose two generations charge 4341152 bytes by the formulas of `docs/snmp-worker-reference.md`; a probe of 246 records on the fixture agent refused none with 16777216 (D7). The owner decided this on 2026-12-15. | 2026-12-15 |
 | D17 | The negative controls are redesigned in place of the classification of the outcomes of `tests/rewrite/test_record_controls.py`. Their rows move into one mutation table, `tests/rewrite/mutations/controls.json`, whose rows carry their edits in several files, their phase edits and the products they rebuild, so its form differs from the other tables of that directory, and one Perl runner applies a row, builds the defective library, runs the cell of the row and records one of three outcomes: Killed (the qualifying rule of the former harness holds: the named check failed, or the cell failed for a row without a named check, and its run is admissible; other failures are recorded and not judged), Survived (the named check passed, or the cell passed) or Incomplete (no judgment: a failed build, a cell that cannot be judged, the time bound of the row, a forced cleanup), an Incomplete row running again once alone. The rows whose files a change touches run with that change, and the whole table runs at release readiness. The conversion is checked by a comparison of every row of the table (161 controls) with the definitions of the Python harness, by about ten rows run against the retained full result of 2026-12-10, and by the whole table at the next release readiness; this defers to that run the comparison of all killed sets that the conversion rule of the test framework asks for. It ends the hold of D1. The owner decided this on 2026-12-15. | 2026-12-15 |
 | D18 | A batch dispatched to the worker of an address of which no byte has entered the channel when a deadline of one of its requests passes is withdrawn, and the worker keeps running: the frame is taken back from the channel and its frame sequence number with it, the requests past their deadline end with `deadline before send`, and the other requests return to the front of the queue in their order, as the recovery of zero-byte requests at a reap already does. A run of 2026-12-15 on the unchanged product showed a record of a deadline of 11000 ms with `deadline before send` for about 40 s after four such stops within 60 s, with 24 records of a deadline of 1 ms on the same address. The limit of four starts of a worker in 60 s stays. The owner decided this on 2026-12-15. | 2026-12-15 |
+| D19 | The waits of a worker in the engine discovery and in the open of an SNMPv3 session are bounded by the earliest deadline of the batch it holds, so that the wait ends at the deadline at the latest and the worker returns to its channel and ends that batch within the grace after the deadline when the unit does not answer; a batch whose remaining time cannot hold the wait ends as an unanswered request would. Runs of 2026-12-15 on the unchanged product, with a session of localized keys (`timeoutMs=2000`, `retries=1`, deadline 11000 ms) and the agent stopped for 120 s, showed the worker stopped about every 12 s and twice no worker for about 26 s, and the restarted worker blocked in `Worker::discoverEngine` within `snmp_sess_synch_response`. An asynchronous open is not made. The owner decided this on 2026-12-15. | 2026-12-15 |
 
 ### Milestone Details
 
@@ -289,7 +290,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M5
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -346,14 +347,14 @@ Superseded Plan Artifacts: none
 - T1, T2 and T3 passed on 2026-12-15 (Verification Results). The plan was widened that day, with the owner's acceptance, in T2 (the qualification cell, the scheduler test and `wake-loop`), in item 5 (a recovery kind of the runner and a judge of the selected scenarios) and in item 6 (the supervision document and the comment).
 - Not established: how often the changed product withdrew a batch in T1; the supervision event of a withdrawal is not printed by the IOC. The same load stopped the worker seven times on the unchanged product, and the changed product kept one worker.
 - The first run of T3 (`work/m5/t3/`) was Incomplete: the recovery cell starts its IOC under `stdbuf`, ahead of the ASan runtime, and the runner now gives that cell `verify_asan_link_order=0`. The recovery cell has no sanitizer mode of its own; T2 ran it on the ordinary products.
-- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
+- Landing: commit `e0781a6` was observed on `origin/master` at 2026-12-15T19:46Z after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 #### M6 - Worker wait in the session discovery beyond the request deadline
 
 Origin: 0.2.0 / M6
 Identity History: none
 GitHub Issue: none
-Status: Open
+Status: In progress
 
 ##### Summary
 
@@ -361,10 +362,10 @@ While a unit does not answer, the worker of its address opens the SNMPv3 session
 
 ##### Scope
 
-- Decide whether the discovery and the open are bounded by the deadline of the requests that the worker holds, whether the worker retires those requests while it waits, or whether the present behavior stays and is documented; and whether this work joins M5.
-- The change or the text that the decision asks for, with a check that reaches the case on the real path.
+- Decided by D19: the engine discovery and the open of a session are bounded by the earliest deadline of the batch the worker holds.
+- A check of the recovery cell that reaches the case on the real path and fails on the unchanged product, the qualification case `discovery-expiry` changed to the bounded wait and shown failing on the unchanged product, and the text of the documents that state the wait.
 
-Out of scope: the record messages of a unit that does not answer, the queue limits of D7, and the restart interval of the session.
+Out of scope: the record messages of a unit that does not answer, the queue limits of D7, the restart interval of the session, an asynchronous open, and the limit of four worker starts in 60 s.
 
 ##### Completion Criteria
 
@@ -372,33 +373,44 @@ Out of scope: the record messages of a unit that does not answer, the queue limi
 
 ##### Dependencies And Decisions
 
-- D9 places this work here with its status Open. D6 makes it a unit of its own, whose scope is decided when the row is taken up.
-- That the wait in the discovery and the open leads to the stops of the worker and to the limit of its starts is a hypothesis from reading the code and the relay log, not yet checked by a run; the probes of D7 do not record the starts of the worker by cause.
+- D9 places this work here with its status Open. D6 makes it a unit of its own; D19 (2026-12-15) decides its scope, and the row left Open for Not started on 2026-12-15. M5 is complete and does not touch this path, which concerns sent requests.
+- Shown by runs of 2026-12-15 (`work/m6/before/`, `work/m6/stacks/`): with the agent stopped, the first worker waited in `Service::poll`, and every restarted worker waited in `Worker::discoverEngine`, which a profile with `keyEngineId` calls before it opens a session (`snmp3App/native/WorkerMain.cpp`), inside the synchronous `snmp_sess_synch_response` of Net-SNMP; the worker was stopped about every 12 s (deadline and grace) and the address had no worker twice for about 26 s.
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: 2026-12-15
+Implementation Authorization: 2026-12-15
 Superseded Plan Artifacts: none
 
-1. Decide the scope with the owner from the three outcomes under Scope; the items follow that decision.
+1. `snmp3App/native/WorkerMain.cpp`, `Worker.cpp`, `Worker.h`, `NativeInternal.h`, `Native.cpp`: the batch passes the time left to its earliest deadline to the engine discovery, alone or inside the open; its timeout and retries are reduced so that the wait ends within that time, and a discovery with less than 10 ms left ends as an unanswered request without asking. An open that does not wait for the unit is not bounded. The profile values stay the upper bound.
+2. `tests/rewrite/test_recovery.bash`, `recovery.pl`: a scenario with a session of localized keys (`timeoutMs=2000`, `retries=1`, deadline 11000 ms) and the agent stopped for 120 s; its checks: the address has a worker in every sample of the loss, its worker started once, the inputs show `no reply` in the loss and are normal after the return. Closed by T1 and T2.
+3. `tests/rewrite/QualificationTest.cpp`: the case `discovery-expiry`, which required the worker still blocked in the discovery after the deadline, requires instead that the worker retires the expired batch itself and is not contained. Closed by T2 and T3.
+4. The documents that state the wait of the discovery and the open (`docs/snmp-worker-supervision.md`, `docs/snmp-record-behavior.md`, found by a search when the change is made). Closed by a second-person review.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Fixture | The real IOC and worker against the fixture agent, stopped, with an SNMPv3 endpoint whose discovery and open take longer than the deadline of its requests | Linux host, ordinary product | By the decision of item 1: the address keeps a worker, or the documented behavior is shown |
+| T1 | Fixture | The scenario of item 2 on the unchanged product, then on the changed product | Linux host, ordinary product | Unchanged: the worker checks fail, as observed on 2026-12-15 (`work/m6/before/`); changed: every check of the scenario passes |
+| T2 | Fixture and unit | On the changed products: the native tests, the whole qualification cell and the record cases that use deadlines, each on the ordinary and the sanitizer products, and the whole recovery cell on the ordinary products | Linux host, ordinary and sanitizer products | Every check passes |
+| T3 | Fixture (unfixed code) | The qualification case `discovery-expiry` of item 3 on the products of `HEAD` before the change, three runs | Linux host, ordinary products | Every run fails the check `bounded discovery contained the worker` |
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | Linux host, ordinary product | Pending | none |
+| T1 | 2026-12-15T21:25Z | Debian 13 host, ordinary products of `HEAD` and then of the working tree | Passed: the scenario `discovery` on the unchanged products failed `discovery-worker-present` (1 of 10 samples without a worker) and `discovery-one-start` (`launches=10`); on the changed products all five checks passed, in the whole recovery cell of T2 | `work/m6/t1-before.txt`, `work/m6/t1-before/`, `work/m6/t2b/recovery/` |
+| T2 | 2026-12-15T21:36Z | Debian 13 host, ordinary products and sanitizer products built from the working tree | Passed: the native adapter cell and the record cases `deadline-queue`, `near-deadline` and `wake-loop` on both products and the whole recovery cell (14 scenarios) on the ordinary products (`work/m6/t2b/`); the whole qualification cell on both products with the changed `discovery-expiry` (`work/m6/t2c-qualification/`, `work/m6/t2c-qualification-san/`) | `work/m6/t2b/`, `work/m6/t2c-qualification/`, `work/m6/t2c-qualification-san/`, `work/m6/final.sha256` |
+| T3 | 2026-12-16T00:14Z | Debian 13 host, ordinary products of `e0781a6` built in a worktree with the changed `QualificationTest.cpp` | Passed: all three runs failed `bounded discovery contained the worker` after 31 checks | `work/m6/head-qde-1/` to `work/m6/head-qde-3/`, `work/m6/head-commit.txt` |
 
 ##### Closure Evidence
 
-- none
+- T1, T2 and T3 passed on 2026-12-15 and 2026-12-16 (Verification Results). The plan was revised with the owner's acceptance: item 3 changes the qualification case in place of a negative-control row, and T3 shows the changed case failing on the unchanged code.
+- A first change also bounded the open itself; the whole recovery cell then failed `unsent-short-deadline` (`no reply` on a request of 1 ms whose session was opened), because an open that does not wait for the unit was refused below 10 ms. The bound was moved to the discovery alone (`work/m6/t2/`).
+- Not established: why a sanitizer copy of the native library whose discovery wait is not bounded, made by `controls.pl` from the row of the bound (as a guard edit and as a call-site edit), has its workers refused at their Ready frame before any request on both addresses, while a copy with only a comment changed and the earlier native rows run normally (`work/m6/t3d/`, `work/m6/t3e/`, `work/m6/noop/`, `work/m6/noop-q/`, `work/m6/native-ref/`). For that reason the negative-control row of the bound was left out of the table.
+- `controls.pl` takes an optional `require` list of a row, checks that must pass for the run to be admitted; the row of the bound came out Incomplete under it rather than Killed for the wrong reason.
+- Landing: not recorded. The row becomes Complete when the change is observed on the upstream and that observation is recorded here.
 
 #### M7 - Localized keys with the stronger algorithm sets
 

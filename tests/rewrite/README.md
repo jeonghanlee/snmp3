@@ -1023,7 +1023,8 @@ outcome:
 | Incomplete | A build failure, a time bound, a reference that does not pass the row's check, a defective library that is not the one loaded, or a run that its group does not admit (an abort, a forced cleanup, a missing stop event, an incomplete lifecycle, a cell status other than 0 or 1 for a row with a named check, or that check failed in a cell that ended with status 0) |
 
 An Incomplete row runs again once, alone, with its reference run again. Other
-failures of an admissible run are recorded and not judged. The runner selects
+failures of an admissible run are recorded and not judged, except the checks a
+row names under `require`, which must pass or the row is Incomplete. The runner selects
 rows by `--id`, `--group`, `--changed FILE` (the rows whose edits touch that
 file, named relative to the repository root or absolute inside it) or `--all`;
 startup rows run in both phases unless `--phase` names one. It exits 0 when

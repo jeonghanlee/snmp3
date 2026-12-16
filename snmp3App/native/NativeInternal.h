@@ -34,7 +34,8 @@ struct Request {
     std::vector<Value> payload;
     Native::Completion completion;
 };
-std::vector<uint8_t> discoverEngine(Service& owner, const Profile& profile, const Endpoint& endpoint);
+std::vector<uint8_t> discoverEngine(Service& owner, const Profile& profile, const Endpoint& endpoint,
+                                   uint64_t waitBoundUs);
 struct SecurityMaterial {
     SecurityLevel level;
     Algorithm authentication, privacy;
@@ -70,7 +71,7 @@ struct Service {
     void release(uint64_t bytes);
 };
 std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endpoint& endpoint,
-                              const Capabilities& expected);
+                              const Capabilities& expected, uint64_t waitBoundUs);
 uint64_t submit(Session& session, const std::vector<std::shared_ptr<const Binding>>& bindings,
                 const std::vector<Value>& payload, Native::Completion completion);
 }}

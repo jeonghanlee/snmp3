@@ -350,8 +350,12 @@ void nativeDeadline(Fixture& f)
     check(f.scheduler->snapshot(1).count==2,"unconsumed deadline released Q");
     f.read(a[0],ipc::Outcome::Deadline); f.read(a[1],ipc::Outcome::Deadline);
     const auto config=f.scheduler->configuration();
-    if(config->profiles.at(config->endpoints.at("Address4").profile).version==Version::V3)
-        check(f.scheduler->snapshot(1).count==2 && f.scheduler->snapshot(1).retirementPending==2 && f.worker(1).pid>0,"blocked discovery released consumed Q");
+    // The engine discovery of the worker waits no longer than the deadline of the batch it holds, so the worker
+    // retires the expired batch itself and is not contained.
+    if(config->profiles.at(config->endpoints.at("Address4").profile).version==Version::V3) {
+        f.until([&]{return f.scheduler->snapshot(1).retirementPending==0 && f.scheduler->snapshot(1).count==0;},3000);
+        check(f.worker(1).pid>0 && f.worker(1).epoch==1 && f.worker(1).forced==0,"bounded discovery contained the worker");
+    }
     f.read(b[0],ipc::Outcome::Complete,-123); f.read(b[1],ipc::Outcome::Complete,-123); f.settle();
     check(std::count_if(f.observed.begin(),f.observed.end(),[](const SupervisionEvent& e){return e.code==13 && e.address==1;})==1,"expired queued batch dispatched");
 }

@@ -22,6 +22,8 @@ readonly QUEUE_DELAY_MS=120
 readonly UNSENT_SHORT_DEADLINE_MS=1
 readonly UNSENT_LONG_DEADLINE_MS=11000
 readonly UNSENT_SECONDS=75
+readonly DISCOVERY_DEADLINE_MS=11000
+readonly DISCOVERY_AWAY_SECONDS=120
 readonly DELAY_PROXY="${HERE}/helpers/udp_delay.pl"
 readonly AGENT_USER="fixtureUser"
 readonly AGENT_VIEW=".1.3.6.1.4.1.53864"
@@ -173,9 +175,11 @@ function start_ioc {
 # Makes the localized keys of the secrets of a directory for an engine ID with the key program of the products, in
 # a new directory that also holds the profile fields the program prints.
 function make_keys {
-    local directory="$1" secrets="$2" engine="$3"
+    local directory="$1" secrets="$2" engine="$3" program="${PRODUCTS}/snmp3LocalizedKey.pl"
+    # A product directory of a sanitizer build holds no scripts; the key program then comes from its source.
+    [[ -f "${program}" ]] || program="${ROOT}/snmp3App/tools/snmp3LocalizedKey.pl"
     mkdir -m 700 "${directory}" || return 1
-    perl "${PRODUCTS}/snmp3LocalizedKey.pl" --auth-algorithm SHA --auth-passphrase-file "${secrets}/auth" \
+    perl "${program}" --auth-algorithm SHA --auth-passphrase-file "${secrets}/auth" \
         --priv-algorithm AES --priv-passphrase-file "${secrets}/privacy" --engine-id "${engine}" \
         --output-directory "${directory}" > "${directory}/profile.json"
 }
@@ -405,6 +409,31 @@ function scenario_unsent {
     : > "${base}/complete"
 }
 
+# Discovery scenario: a session of localized keys with the timeout and retry of the units loses its agent for
+# DISCOVERY_AWAY_SECONDS. A worker that is started again asks the unit for its engine ID before it opens the session;
+# the address keeps its worker only when that wait ends within the deadline of the requests the worker holds.
+function scenario_discovery {
+    local base="${OUTPUT}/discovery" port directory agent
+    new_secrets "${base}/secrets" || return 2
+    make_keys "${base}/keys" "${base}/secrets" "${FIRST_ENGINE}" || return 2
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${base}/agent-1" "${port}" 4 "${base}/secrets/agent.conf" "" || return 2
+    agent="${AGENT_PID}"
+    directory="${base}/v3k-unit"
+    mkdir "${directory}" || return 2
+    perl "${TOOL}" config v3k-unit 0 "${directory}/configuration.json" "${base}/keys" "${port}" || return 2
+    start_ioc "${directory}" "${directory}/configuration.json" "A:${DISCOVERY_DEADLINE_MS}" || return 2
+    sample_for 10 before "A_:queue" "${directory}" || return 2
+    kill -STOP "${agent}" || return 2
+    perl "${TOOL}" mark "${directory}" lost || return 2
+    sample_for "${DISCOVERY_AWAY_SECONDS}" away "A_:queue" "${directory}" || return 2
+    kill -CONT "${agent}" || return 2
+    perl "${TOOL}" mark "${directory}" returned || return 2
+    sample_for 30 back "A_:queue" "${directory}" || return 2
+    finish_iocs "${directory}"
+    : > "${base}/complete"
+}
+
 # Access scenarios of localized keys against one agent that stays: "keyed-one" keys of one passphrase for both
 # secrets, "keyed-wrong" keys of other passphrases, and "keyed-engine" keys made for another engine ID.
 function scenario_access {
@@ -442,6 +471,7 @@ function run_scenario {
         two) scenario_two || status=$? ;;
         queue) scenario_queue || status=$? ;;
         unsent) scenario_unsent || status=$? ;;
+        discovery) scenario_discovery || status=$? ;;
         *) status=2 ;;
     esac
     stop_children

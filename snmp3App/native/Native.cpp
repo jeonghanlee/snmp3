@@ -140,7 +140,17 @@ uint32_t sessionMessageSize(uint32_t unit, uint32_t configured)
 {
     return unit ? std::min(std::max(unit, MinimumMessageSize), configured) : configured;
 }
-Bytes discover(Service& owner, const Profile& profile, std::string& address)
+// Bounds one wait of the library for the unit, timeout x (retries + 1), by boundUs: the retries go first, then the
+// timeout. A bound below MinimumWaitUs leaves no time to ask, which is a unit that does not reply.
+constexpr uint64_t MinimumWaitUs = 10000;
+void boundWait(long& timeoutUs, int& retries, uint64_t boundUs)
+{
+    if (boundUs == UINT64_MAX) return;
+    if (boundUs < MinimumWaitUs) throw NativeError(NativeOutcome::Timeout, "native wait bound exhausted");
+    while (retries > 0 && static_cast<uint64_t>(timeoutUs) * static_cast<uint64_t>(retries + 1) > boundUs) --retries;
+    if (static_cast<uint64_t>(timeoutUs) > boundUs) timeoutUs = static_cast<long>(boundUs);
+}
+Bytes discover(Service& owner, const Profile& profile, std::string& address, uint64_t waitBoundUs)
 {
     netsnmp_session probe;
     snmp_sess_init(&probe);
@@ -149,6 +159,7 @@ Bytes discover(Service& owner, const Profile& profile, std::string& address)
     probe.version = SNMP_VERSION_3;
     probe.timeout = static_cast<long>(profile.timeoutMs) * 1000;
     probe.retries = profile.retries;
+    boundWait(probe.timeout, probe.retries, waitBoundUs);
     probe.securityModel = SNMP_SEC_MODEL_USM;
     probe.securityLevel = SNMP_SEC_LEVEL_NOAUTH;
     probe.securityName = const_cast<char*>("");
@@ -431,13 +442,14 @@ Session::~Session()
 {
     if(owner && reservation) { owner->release(reservation); --owner->liveCount; }
 }
-std::vector<uint8_t> discoverEngine(Service& owner, const Profile& profile, const Endpoint& endpoint)
+std::vector<uint8_t> discoverEngine(Service& owner, const Profile& profile, const Endpoint& endpoint,
+                                   uint64_t waitBoundUs)
 {
     std::string address = peer(endpoint);
-    return discover(owner, profile, address);
+    return discover(owner, profile, address, waitBoundUs);
 }
 std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endpoint& endpoint,
-                              const Capabilities& expected)
+                              const Capabilities& expected, uint64_t waitBoundUs)
 {
     constexpr uint64_t SessionCharge=32768, AssociationCharge=32768;
     struct Reservation {
@@ -496,7 +508,7 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
             requireAlgorithm(profile.authentication, observed.authentication);
         if (profile.securityLevel == SecurityLevel::AuthPriv)
             requireAlgorithm(profile.privacy, observed.privacy);
-        identity.securityEngineId = fixedEngine.empty() ? discover(owner, profile, address) : fixedEngine;
+        identity.securityEngineId = fixedEngine.empty() ? discover(owner, profile, address, waitBoundUs) : fixedEngine;
         identity.contextEngineId = profile.contextEngineId.empty() ? identity.securityEngineId : profile.contextEngineId;
         const SecurityTuple tuple(identity.securityEngineId, profile.user);
         material.level = profile.securityLevel;

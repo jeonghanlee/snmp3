@@ -180,11 +180,11 @@ Worker::Worker() : state(new detail::Service) {}
 Worker::Worker(bool bounded) : state(new detail::Service(bounded)) {}
 Worker::~Worker() = default;
 std::shared_ptr<Native> Worker::open(const Profile& profile, const Endpoint& endpoint,
-                                    const Capabilities& expected)
+                                    const Capabilities& expected, uint64_t waitBoundUs)
 {
     state->check();
     if (!state->accepting) throw std::logic_error("native owner is shutting down");
-    return std::shared_ptr<Native>(new Native(detail::open(*state, profile, endpoint, expected)));
+    return std::shared_ptr<Native>(new Native(detail::open(*state, profile, endpoint, expected, waitBoundUs)));
 }
 void Worker::service(unsigned maximumWaitMs) { state->poll(maximumWaitMs); }
 void Worker::service(uint64_t maximumWaitUs, int channel, bool channelWrite)
@@ -197,10 +197,10 @@ void Worker::forgetEngineTime(const std::vector<uint8_t>& engine)
     free_enginetime(copy.data(), copy.size());
     state->event("engine_time_forgotten", 0, 0, 0, static_cast<long>(copy.size()));
 }
-std::vector<uint8_t> Worker::discoverEngine(const Profile& profile, const Endpoint& endpoint)
+std::vector<uint8_t> Worker::discoverEngine(const Profile& profile, const Endpoint& endpoint, uint64_t waitBoundUs)
 {
     state->check();
-    return detail::discoverEngine(*state, profile, endpoint);
+    return detail::discoverEngine(*state, profile, endpoint, waitBoundUs);
 }
 std::vector<NativeEvent> Worker::takeEvents()
 {

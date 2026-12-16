@@ -66,6 +66,14 @@
 #                                                                                                seen, "no reply" never
 #   unsent-one-worker      last sample                             "snmp3 worker:" line          launches=1
 #
+# Discovery (24 inputs of endpoint A, localized keys, timeout 2000 ms, one retry, deadline 11000 ms; the agent
+# answers, is stopped for 120 s and returns):
+#   discovery-before-normal   last sample before the loss          SEVR, AMSG of the inputs      NO_ALARM, ""
+#   discovery-away-no-reply   every sample of the loss             SEVR, AMSG of the inputs      INVALID, "no reply"
+#   discovery-worker-present  every sample of the loss             "snmp3 worker:" line          a pid in each
+#   discovery-one-start       last sample                          "snmp3 worker:" line          launches=1
+#   discovery-back-normal     last sample after the return         SEVR, AMSG of the inputs      NO_ALARM, ""
+#
 # Language level: Perl 5.26 (postfix dereference is the newest construct used).
 use strict;
 use warnings;
@@ -101,6 +109,7 @@ my %SCENARIOS = (
     two        => { iocs => [qw(v3d)],         kind => 'two' },
     queue      => { iocs => [qw(v2c v3d)],     kind => 'queue' },
     unsent     => { iocs => [qw(v2c)],         kind => 'unsent' },
+    discovery  => { iocs => [qw(v3k-unit)],    kind => 'discovery' },
     keyed     => { iocs => [qw(v3k)],         kind => 'state', state => 'unverified', keyed => 1 },
     'keyed-one'    => { iocs => [qw(v3k)],     kind => 'access', expect => 'normal' },
     'keyed-wrong'  => { iocs => [qw(v3k)],     kind => 'access', expect => 'rejected' },
@@ -147,14 +156,16 @@ sub command_port {
     return 0;
 }
 
-# Writes the configuration of one IOC: profile v2c, v3d (engine discovery), v3e (engine ID set) or v3k (localized
-# keys, with SECRETS the directory of the key program's output and its profile fields); one endpoint A on
+# Writes the configuration of one IOC: profile v2c, v3d (engine discovery), v3e (engine ID set), v3k (localized
+# keys, with SECRETS the directory of the key program's output and its profile fields) or v3k-unit (v3k with the
+# timeout of 2000 ms and the one retry of the units); one endpoint A on
 # 127.0.0.1, and a second endpoint B on ::1 when a second port is given. With SYSTEM 1 the Sys bindings are marked
 # as system information.
 sub command_config {
     my ($profile_kind, $system, $path, $secrets, $port_a, $port_b) = @_;
     my %profile = (id => 'Device', timeoutMs => 300, retries => 0);
-    if ($profile_kind eq 'v3k') {
+    %profile = (%profile, timeoutMs => 2000, retries => 1) if $profile_kind eq 'v3k-unit';
+    if ($profile_kind eq 'v3k' || $profile_kind eq 'v3k-unit') {
         my $fields = decode_json(read_file("$secrets/profile.json"));
         ref $fields eq 'HASH' or die "profile fields of the key program are not an object\n";
         %profile = (%profile, version => '3', user => $USER, securityLevel => 'authPriv',
@@ -465,6 +476,27 @@ sub judge_unsent {
     return;
 }
 
+# Discovery: while the agent is stopped the address keeps one worker, whose waits in the engine discovery and the
+# open end within the deadline of the requests it holds; the inputs show "no reply" and are normal after the return.
+sub judge_discovery {
+    my ($tag, $dir) = @_;
+    my @all = samples($dir);
+    my @before = grep { $_->{phase} eq 'before' } @all;
+    my @away = grep { $_->{phase} eq 'away' } @all;
+    my @back = grep { $_->{phase} eq 'back' } @all;
+    check("$tag:discovery-before-normal", @before ? inputs_state($before[-1], 'A_', @QUEUE_INPUTS) : 'no sample', 'normal');
+    my %away = map { inputs_state($_, 'A_', @QUEUE_INPUTS) => 1 } @away;
+    check("$tag:discovery-away-no-reply", @away ? join(' | ', sort keys %away) : 'no sample', 'INVALID [no reply]');
+    my $without = grep { my ($w) = grep { /^snmp3 worker: / } $_->{report}->@*; !defined $w || $w =~ / pid=0 / } @away;
+    check("$tag:discovery-worker-present", @away ? "$without of " . scalar(@away) . ' samples without a worker' : 'no sample',
+          '0 of ' . scalar(@away) . ' samples without a worker');
+    my ($worker) = @all ? grep { /^snmp3 worker: / } $all[-1]{report}->@* : ();
+    check("$tag:discovery-one-start", defined $worker && $worker =~ / launches=(\d+) / ? "launches=$1" : 'no worker line',
+          'launches=1');
+    check("$tag:discovery-back-normal", @back ? inputs_state($back[-1], 'A_', @QUEUE_INPUTS) : 'no sample', 'normal');
+    return;
+}
+
 # Whether the queue inputs of a prefix showed "deadline before send" and "no reply" in any of the samples.
 sub never_sent {
     my ($samples, $prefix) = @_;
@@ -546,6 +578,7 @@ sub command_judge {
             judge_two($tag, $dir, $scenario_dir, %marks) if $spec->{kind} eq 'two';
             judge_queue($tag, $dir) if $spec->{kind} eq 'queue';
             judge_unsent($tag, $dir) if $spec->{kind} eq 'unsent';
+            judge_discovery($tag, $dir) if $spec->{kind} eq 'discovery';
             judge_access($tag, $spec, $dir, $scenario_dir) if $spec->{kind} eq 'access';
         }
         judge_agent($scenario, $spec, $scenario_dir)

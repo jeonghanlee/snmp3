@@ -19,6 +19,8 @@
 #             for a row without a check), without abort, forced cleanup or a missing stop event; the defective
 #             library is the one the test program resolves; the run is not aborted or force-cleaned and shows its
 #             stop event; repeat-detach, live-dtype and support-transition add their completion rules.
+#   require   a row may name checks of its cell that must pass in its run (the parts of the cell before the
+#             removed rule acts); a run in which one does not pass is Incomplete.
 #   shutdown, startup
 #             the reference passes, loads the shipped library, completes its phases and passes the row's check; the
 #             run loads the defective library and completes its phases; Killed needs exit status 1 and the row's
@@ -321,6 +323,9 @@ sub judge_d7 {
     return ['Incomplete', 'the reference does not pass the check of the row'] if !$reference_ok;
     return ['Incomplete', 'the defective library was not the one loaded'] if !$loaded;
     return ['Incomplete', 'the cell aborted, was force-cleaned or showed no stop event'] if !admissible_cell($outcome);
+    for my $name (@{$row->{require} // []}) {
+        unique_check($outcome->{checks}, $name, 1) or return ['Incomplete', "the required check $name did not pass"];
+    }
     if ($cell eq 'repeat-detach') {
         all_passed($outcome->{checks}, @REPEAT_REQUIRED)
             or return ['Incomplete', 'a required check of repeat-detach did not pass'];

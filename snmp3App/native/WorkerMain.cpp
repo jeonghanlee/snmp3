@@ -39,6 +39,8 @@ private:
     void local(ipc::Outcome outcome,uint16_t native=0,int64_t status=0,int64_t index=0);
     bool output();
     uint64_t nextTimer() const;
+    // The time left to the deadline of the active batch, which bounds a wait of the library for its unit.
+    uint64_t waitBound() const { const auto now=nowUs(); return now<deadline ? deadline-now:0; }
     void closeNative();
     void events();
     void count(const char* reason);
@@ -184,7 +186,7 @@ void AddressWorker::batch()
             // is asked here.
             if(!binding->profile().securityEngineId.empty() && !replaced.count(activeEndpoint)) {
                 try {
-                    const auto asked=native->discoverEngine(binding->profile(),binding->endpoint());
+                    const auto asked=native->discoverEngine(binding->profile(),binding->endpoint(),waitBound());
                     if(asked!=binding->profile().securityEngineId)
                         replaced[activeEndpoint]=std::make_pair(binding->profile().securityEngineId,asked);
                 } catch(const NativeError&) {}
@@ -196,12 +198,12 @@ void AddressWorker::batch()
             // for its engine ID first and no session is opened under keys made for another one.
             const auto& keyEngine=binding->profile().keyEngineId;
             if(!keyEngine.empty() && !replaced.count(activeEndpoint)) {
-                const auto asked=native->discoverEngine(binding->profile(),binding->endpoint());
+                const auto asked=native->discoverEngine(binding->profile(),binding->endpoint(),waitBound());
                 events();
                 if(asked!=keyEngine)replaced[activeEndpoint]=std::make_pair(keyEngine,asked);
             }
             if(replaced.count(activeEndpoint) && (!binding->profile().securityEngineId.empty() || !keyEngine.empty())) { engineChanged(); return; }
-            session=native->open(binding->profile(),binding->endpoint(),config->capabilities);
+            session=native->open(binding->profile(),binding->endpoint(),config->capabilities,waitBound());
             sessions.emplace(binding->endpoint().id,session);
             if(binding->profile().version==Version::V3) {
                 const auto& engine=session->identity().securityEngineId;

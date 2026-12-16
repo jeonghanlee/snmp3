@@ -19,8 +19,10 @@ public:
     ~Worker();
     Worker(const Worker&) = delete;
     Worker& operator=(const Worker&) = delete;
+    // waitBoundUs bounds the one wait of the open for the unit, the engine discovery of an SNMPv3 session without a
+    // fixed engine ID: the retries of the profile go first, then its timeout. UINT64_MAX leaves the profile's values.
     std::shared_ptr<Native> open(const Profile& profile, const Endpoint& endpoint,
-                                 const Capabilities& expected);
+                                 const Capabilities& expected, uint64_t waitBoundUs = UINT64_MAX);
     void service(unsigned maximumWaitMs);
     // As service(), and also returns when the channel descriptor is readable, or writable while
     // channelWrite is set. A maximumWaitUs of UINT64_MAX waits for readiness or a library timer only.
@@ -30,8 +32,10 @@ public:
     // by the library until then.
     void forgetEngineTime(const std::vector<uint8_t>& engine);
     // Asks the unit of an SNMPv3 endpoint for its engine ID without authentication. Throws a NativeError with
-    // the outcome Timeout when the unit does not answer.
-    std::vector<uint8_t> discoverEngine(const Profile& profile, const Endpoint& endpoint);
+    // the outcome Timeout when the unit does not answer, or when waitBoundUs leaves no time for the question; the
+    // wait is bounded as for open().
+    std::vector<uint8_t> discoverEngine(const Profile& profile, const Endpoint& endpoint,
+                                        uint64_t waitBoundUs = UINT64_MAX);
     std::vector<NativeEvent> takeEvents();
     uint64_t droppedEvents() const;
 private:
