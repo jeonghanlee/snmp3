@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is the nearest Ready row: its plan is accepted and its Implementation Authorization is none, so item 1 (the candidate commit and Release Verification 1 to 7) waits for the authorization of the owner. The Rocky Linux 8.10 guest of the matrix (G1) is provided until 2026-12-19T08:00Z. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
+Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2, the `0.2.0` entry of `CHANGELOG.md`, is next. Items 2 to 4 are not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session; Release Verification 10 needs a clean guest. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
 
 ## Scope
 
@@ -32,7 +32,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Release | M12 | Whole negative-control table at release readiness | Milestone | Complete | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
-| Release | M14 | Release 0.2.0 | Milestone | Not started | Yes | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
+| Release | M14 | Release 0.2.0 | Milestone | In progress | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
 ### Decisions
 
@@ -691,14 +691,14 @@ The matrix of the release runs on Debian 13 and on Rocky Linux 8.10. The Rocky L
 
 ##### Closure Evidence
 
-- The guest is provided and reachable (Verification Results); it is provided until 2026-12-19T08:00Z.
+- The guest is provided and reachable (Verification Results); it was provided until 2026-12-19T08:00Z, and its use ended on 2026-12-17 with Release Verification 3.
 
 #### M14 - Release 0.2.0
 
 Origin: 0.2.0 / M14
 Identity History: none
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
@@ -725,7 +725,7 @@ Out of scope: M7, M8 and M9 (Backlog, D20); new criteria for the device runs.
 
 Plan Status: accepted
 Plan Acceptance: accepted by the owner on 2026-12-16; revised by D21 and accepted again the same day
-Implementation Authorization: none
+Implementation Authorization: item 1 authorized by the owner on 2026-12-17; items 2 to 4 none
 Superseded Plan Artifacts: none
 
 1. After M12 and M13: the candidate commit; Release Verification 1 to 7 on it.
@@ -737,17 +737,17 @@ Superseded Plan Artifacts: none
 
 | Source Check | Re-run Trigger | Shared Surface | Release Verification Label | Expected Result | Result Evidence |
 | --- | --- | --- | --- | --- | --- |
-| M5 / T1 | Later changes of the worker and its supervision | Supervisor, scheduler and worker | Release Verification 2 | The recovery cell, with `unsent`, passes | pending |
-| M6 / T1 | Later changes of the worker and its supervision | Supervisor, scheduler and worker | Release Verification 2 | The recovery cell, with `discovery`, passes | pending |
-| M3 / T2 | Later changes of the queue | Scheduler | Release Verification 2 | The record and operator cells pass | pending |
-| M10 / T1 | Later changes of the session commands | Configuration commands | Release Verification 2 | M10 / T1 repeated on the candidate: both units read, and the second load leaves the first unit defined | pending |
+| M5 / T1 | Later changes of the worker and its supervision | Supervisor, scheduler and worker | Release Verification 2 | The recovery cell, with `unsent`, passes | passed: cell `recovery`, 2026-12-17T13:00Z |
+| M6 / T1 | Later changes of the worker and its supervision | Supervisor, scheduler and worker | Release Verification 2 | The recovery cell, with `discovery`, passes | passed: cell `recovery`, 2026-12-17T13:00Z |
+| M3 / T2 | Later changes of the queue | Scheduler | Release Verification 2 | The record and operator cells pass | passed: the record and operator cells, 2026-12-17T13:00Z |
+| M10 / T1 | Later changes of the session commands | Configuration commands | Release Verification 2 | M10 / T1 repeated on the candidate: both units read, and the second load leaves the first unit defined | passed: `work/rv/m10-t1/`, 2026-12-17T09:40Z |
 
 ##### Production Environment Tests
 
 | Release Verification Label | Timing | System | Version | Architecture | Deployment Path | Method | Expected Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Release Verification 6 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 6 of `0.1.0`: every input of both units filled, then a link cut by the owner and restored, judged by `link_check.pl` | All inputs filled; `no reply` on the cut unit only; without alarm after the restore with the IOC left running | pending |
-| Release Verification 7 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 11 of `0.1.0`: three matched pairs of 300 s with `measure_run.pl` and the three SETs of outlet 8, results set beside those of `0.1.0` | The criteria of M20 of `0.1.0` are met; the change from `0.1.0` is stated | pending |
+| Release Verification 6 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 6 of `0.1.0`: every input of both units filled, then a link cut by the owner and restored, judged by `link_check.pl` | All inputs filled; `no reply` on the cut unit only; without alarm after the restore with the IOC left running | passed: `work/rv/rv6/rv6-20261217T205043Z`, 2026-12-17T21:10Z |
+| Release Verification 7 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 11 of `0.1.0`: three matched pairs of 300 s with `measure_run.pl` and the three SETs of outlet 8, results set beside those of `0.1.0` | The criteria of M20 of `0.1.0` are met; the change from `0.1.0` is stated | passed: `work/rv/rv7`, 2026-12-17T21:59Z |
 | Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.0 | x86_64 | the installation procedure page, from the tag `0.2.0` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | pending |
 
 ##### Version Changes
@@ -785,13 +785,13 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| Release Verification 1 | Not run | repository | Pending | none |
-| Release Verification 2 | Not run | Debian 13 host | Pending | none |
-| Release Verification 3 | Not run | Rocky Linux 8.10 host | Pending | none |
-| Release Verification 4 | Not run | Debian 13 host | Pending | none |
-| Release Verification 5 | Not run | repository | Pending | none |
-| Release Verification 6 | Not run | Laboratory IOC | Pending | none |
-| Release Verification 7 | Not run | Laboratory IOC | Pending | none |
+| Release Verification 1 | 2026-12-17T09:35Z | repository at `0354849` | Pass | `work/rv/rv1.txt`: the first heading of `CHANGELOG.md` is `0.1.0` |
+| Release Verification 2 | 2026-12-17T13:00Z | Debian 13 host, a clean clone at `0354849` | Pass | `work/rv/candidate/work/matrix-debian13/cells.tsv`, `work/rv/m10-t1/`, `work/rv/deviations.txt`: `run_matrix.py` with every stage ran from 09:38Z to 13:00Z with exit status 0, all 98 cells PASS; the d7 control group ran with `group-deadline-not-shared-wire`, Killed. M10 / T1 repeated at 09:40Z: both units read without alarm in the cases normal, environment and leak, and in the case missing the IOC exited with status 1 before `iocInit`. The clone needed the directory `work` made by hand before the first `--output work/<name>` |
+| Release Verification 3 | 2026-12-17T19:51Z | Rocky Linux 8.10 guest (G1), an archive copy of `0354849`, EPICS Base 7.0.10, Net-SNMP 5.8, Python 3.9.25 | Pass | `work/rv/rocky8/candidate/work/matrix-rocky8/cells.tsv` and `environment.json` there: `run_matrix.py` with every stage ran from 16:12Z to 19:51Z with exit status 0, 97 cells PASS and `mib-tools` NOT APPLICABLE, because the MIB files it reads are not on the guest; the control groups gave the same rows, all Killed, as on Debian 13. M10 / T1 was not repeated on the guest: it reads the laboratory units and belongs to Release Verification 2 (Integrated Verification) |
+| Release Verification 4 | 2026-12-17T13:06Z | Debian 13 host, sanitizer products of the matrix of `0354849` | Pass | `work/rv/candidate/work/rv4/results.json`: with the runner alone, as the Python harness that M12 / T1 also ran is removed (M12): the six rows of M12 / T1, the startup row in both phases, were Killed in 7 runs |
+| Release Verification 5 | 2026-12-17T09:40Z | repository at `0354849`, ordinary products of the clone | Pass | `work/rv/rv5/t1.md`, `work/rv/rv5/t2-run/`: `snmp3App` and `configure` equal those of `ff16c30`, against which M13 / T1 read the pages, and the listed statements were read again and match; the commands of M13 / T2 gave the results of M13 / T2 |
+| Release Verification 6 | 2026-12-17T20:50Z to 21:10Z | Laboratory IOC, candidate `0354849` (the products of the Debian 13 matrix), startup with the queue limits of D88 of `0.1.0` | Pass | `work/rv/rv6/rv6-20261217T205043Z` (`judge.json`): the four checks of `link_check.pl` passed, with the same tools, settle time and back time (60 s) as in `0.1.0`. All 328 input records were without alarm before the cut. The link of PDU2 was cut as in `0.1.0`, by the outlet that feeds the switch in front of it, with the approval of the owner: off by a command at 20:52:06.068Z, on at 20:57:06.650Z. The first `no reply` came at 20:52:20Z; from 60 s after the cut to the restore the 164 records of PDU2 showed `no reply` alone, and those of PDU1 stayed without alarm. The records of PDU2 were without alarm again from 20:57:27Z, 21 s after the command (22 s in `0.1.0`), with the IOC left running. The records `Bulks` of both units stayed 0, as in the run of `0.1.0`: no request held consecutive instances of one column |
+| Release Verification 7 | 2026-12-17T21:16Z to 21:59Z | Laboratory IOC, candidate `0354849` (the products of the Debian 13 matrix), startup as in Release Verification 6 | Pass | `work/rv/rv7` (`judge.out`, `*.count.json`, `t3-compare.txt`, `*.set.json`), with the tools and the rules of `0.1.0`. Three matched pairs, all six runs complete: alarm events of the 164 input records of each unit 0 and records not read 0 in every run of both modules; error lines of the IOC log 0 in the three runs of the candidate and 0, 0 and 1 in those of the earlier module (`error parsing ScopedPDU`). Median interval of new `EngineTime` values, the three runs and their median: PDU1 earlier module 1955, 1970, 2013 ms (1970), candidate 1487, 1486, 1496 ms (1487); PDU2 earlier module 1248, 1247, 1286 ms (1248), candidate 1000, 1000, 1000 ms (1000). Of the 315 records whose value did not change, 300 are equal as shown, 10 without the quotes and 5 with the `ESLO` applied, as in `0.1.0`. The three SETs of outlet 8, off then on, each allowed by the owner, with no alarm and the original state restored: earlier module on PDU1 3209 ms and 1959 ms; candidate on PDU1 1935 ms and 1695 ms; candidate on PDU2 502 ms and 406 ms. Change from `0.1.0`: the median of the candidate is 1487 ms against 1472 ms on PDU1 and 1000 ms in both on PDU2; the errors and the values read are the same; the SETs of `0.1.0` took 4206 ms and 2785 ms on PDU1 and 162 ms and 447 ms on PDU2, one SET each, so no change of the SET time is concluded |
 | Release Verification 8 | Not run | repository | Pending | none |
 | Release Verification 9 | Not run | repository and GitHub | Pending | none |
 | Release Verification 10 | Not run | Rocky Linux 8.10 host | Pending | none |
