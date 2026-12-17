@@ -269,7 +269,7 @@ The `stop-queued` cell therefore counts FLNK of `Records_QueueCompleted` from be
 
 Otherwise the cell records `timeout`.
 
-A run writes its `stop_queued` event to `record-observations.json` and its trial output to `records.stderr` in the output directory of the run. Under an output of the negative-control runner `controls.pl`, these files are in `<control>/cell/run/` and `reference-record-stop-queued/run/`. The event carries `wait_exit` and the record state when the wait ended: `wait_rpro`, `wait_pact`, `wait_generation`, and `wait_flnk_delta`. A passing run shows `queued`, 0, 1, 2, and 1. The `pact` and `generation` fields are read after the stop has drained the record, so they do not describe the wait.
+A run writes its `stop_queued` event to `record-observations.json` and its trial output to `records.stderr` in the output directory of the run. Under an output of the negative-control runner `controls.pl`, these files are in `<control>/cell/run/` and `reference-record-stop-queued/run/`; when `controls.pl` runs an Incomplete control again, the files of that second run, which decides the outcome, are in `<control>-attempt2/cell/run/` and `reference-record-stop-queued-attempt2/run/`. The event carries `wait_exit` and the record state when the wait ended: `wait_rpro`, `wait_pact`, `wait_generation`, and `wait_flnk_delta`. A passing run shows `queued`, 0, 1, 2, and 1. The `pact` and `generation` fields are read after the stop has drained the record, so they do not describe the wait.
 
 A run is inconclusive in either of two cases:
 

@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: The release `0.2.0` is planned by D20 (2026-12-16); the plans of M13 and M14 were accepted on 2026-12-16 and M13 is authorized; G1 (a Rocky Linux 8.10 test host) is open and its guest was asked of the provider session on 2026-12-16. M1 to M6 and M10 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog. The planning commit `ff16c30` landed on 2026-12-16; M13 is complete (`25bb285`); M12 is in progress: T1 to T5 passed, the Python harness is removed, and its change waits for its second-person review and commit. The Rocky Linux 8.10 test guests of the `0.1.0` runs were removed by their provider session with the approval of its owner on 2026-12-16.
+Next session entry point: M12 is in progress: T1 to T5 passed and its change landed in `04f8b2b`; the corrections of its second-person review of 2026-12-17 wait for their landing, after which M12 is set Complete with that record. M14, the release `0.2.0` (D20), follows: its plan is accepted and its Implementation Authorization is none, so item 1 (the candidate commit and Release Verification 1 to 7) waits for M12 and for the authorization of the owner. The Rocky Linux 8.10 guest of the matrix (G1) is provided until 2026-12-19T08:00Z. M1 to M6, M10 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
 
 ## Scope
 
@@ -29,10 +29,10 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Complete | No | D6, D19 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Complete | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
-| Release | M12 | Whole negative-control table at release readiness | Milestone | In progress | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with the retained full result, and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
+| Release | M12 | Whole negative-control table at release readiness | Milestone | In progress | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
-| Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Open | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
-| Release | M14 | Release 0.2.0 | Milestone | Blocked | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
+| Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
+| Release | M14 | Release 0.2.0 | Milestone | Not started | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
 ### Decisions
 
@@ -559,7 +559,7 @@ D17 runs the whole table of negative controls at release readiness and defers to
 - Run the Python harness `tests/rewrite/test_record_controls.py` with each group option of `tests/rewrite/control-groups.json` on the same sanitizer products, and compare the killed sets of the two harnesses row by row (D22). A row killed by the Python harness and not by the runner is a defect of the conversion and is resolved before the removal; a row that survives in both is recorded as a weakness both harnesses share and is not changed here.
 - The row `group-deadline-not-shared-wire` was in the table and in no group of `tests/rewrite/control-groups.json`, so the matrix did not run it; Killed by both harnesses in T2 and T3, it joins the group `--d7-controls`, as in the d7 list of the Python harness (2026-12-16).
 - Remove `tests/rewrite/test_record_controls.py` with `git rm` when the comparison holds.
-- Every place of the documents that names `test_record_controls.py` or its group options follows `controls.pl` in the same change: the seven commands of `tests/rewrite/README.md` with the sentences that describe those options, and the three sentences of `docs/snmp-worker-reference.md` on the output of the d7 controls; the changed commands run as written (T5).
+- Every place of the documents that names `test_record_controls.py` or its group options follows `controls.pl` in the same change: the nine commands of `tests/rewrite/README.md` with the sentences that describe those options, and the four sentences of `docs/snmp-worker-reference.md` on the output of the d7 controls; the changed commands run as written (T5).
 - Rows that the Python harness does not define (`unsent-batch-contained` and `discovery-wait-unbounded`, added on 2026-12-15 and 2026-12-16) are judged on the result of the runner alone.
 - The Python harness links the products it does not rebuild, so a native-library row loads the rebuilt library only when its output directory sorts before the product directory (M6, 2026-12-16); its output directory is chosen to sort before the product directory, and a difference on such a row is checked against that first.
 
@@ -669,7 +669,7 @@ Superseded Plan Artifacts: none
 
 Origin: 0.2.0 / G1
 GitHub Issue: none
-Status: Open
+Status: Complete
 
 ##### Summary
 
@@ -683,18 +683,18 @@ The matrix of the release runs on Debian 13 and on Rocky Linux 8.10. The Rocky L
 
 | Observed At | Result | Evidence |
 | --- | --- | --- |
-| Not run | Pending | none |
+| 2026-12-17T02:21Z | Passed: the guest is running, accepts SSH with a key and finished its first-boot setup; it reports Rocky Linux 8.10, kernel 4.18.0-553.el8_10 and 2 CPUs | the status command of the provider tool (exit 0), and `cat /etc/rocky-release; nproc; uname -r` over SSH |
 
 ##### Closure Evidence
 
-- none
+- The guest is provided and reachable (Verification Results); it is provided until 2026-12-19T08:00Z.
 
 #### M14 - Release 0.2.0
 
 Origin: 0.2.0 / M14
 Identity History: none
 GitHub Issue: none
-Status: Blocked
+Status: Not started
 
 ##### Summary
 
@@ -714,7 +714,7 @@ Out of scope: M7, M8 and M9 (Backlog, D20); new criteria for the device runs.
 
 ##### Dependencies And Decisions
 
-- D20 and D21 (2026-12-16). M12 and M13 come first; the entry of M11 is written in item 2. G1 blocks the matrix on Rocky Linux 8.10; resume as Not started when G1 is Complete. The clean host of Release Verification 10 is asked of the provider session after the tag `0.2.0` exists (item 3).
+- D20 and D21 (2026-12-16). M12 and M13 come first; the entry of M11 is written in item 2. G1 blocked the matrix on Rocky Linux 8.10 until 2026-12-17, when it was Complete and this row returned to Not started. The clean host of Release Verification 10 is asked of the provider session after the tag `0.2.0` exists (item 3).
 - The device runs use the laboratory units under the authority of their owner; each SET of outlet 8 is confirmed by the owner, and the link cut is done by the owner.
 
 ##### Implementation Plan

@@ -1103,7 +1103,7 @@ WAKE="$WAKE worker-idle-report-timer-omitted worker-idle-spins"
 perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" $(printf -- "--id %s " $WAKE) --output work/r6-wake-controls
 ```
 
-The first seven rows and `stale-wake-kept` are qualification or lifecycle cells without a named check. `controls.pl` counts a failed cell as detection, and the driver's stderr message names the condition: `cell/run/<case>-4/qualification.stderr` for qualification cells, `cell/cell.stderr` for `stale-wake-kept`. The runner also reports `qualification:return`, `real-qualification-complete` and `every-worker-exact-reap` as failed in the seven qualification cells because the driver ends early; `stale-wake-kept` has no `results.json`, only `cell/cell.stderr`. `write-readiness-omitted` and `worker-write-readiness-omitted` report the generic "actual progress deadline exceeded" of the driver's wait helper; the other qualification messages of the first seven rows name the condition. For record cells the table lists every check that fails on the defective copy; the first is the named check and the others fail together with it. The 2 ms check of the Result frame (`result-frame-accepted-within-2ms-of-completion`) belongs to `channel-readiness-omitted` and `channel-pollin-omitted`. The rows beginning with `worker-` are qualification cells with a named check, except `worker-block-carried-over`; their checks are read from `cell/run/<case>-4/results.json`; `controls.pl` itself requires only a failed cell, so a defective copy that fails for another reason would also count as detected. When the defective worker leaves the driver waiting, the harness kills the driver at its 8 s limit (return code -9, no stderr message) and the runner also fails `qualification:return` and `real-qualification-complete`; the table lists the checks as results.json reports them.
+The first seven rows and `stale-wake-kept` are qualification or lifecycle cells without a named check. `controls.pl` counts a failed cell as detection, and the driver's stderr message names the condition: `cell/run/<case>-4/qualification.stderr` for qualification cells, `cell/cell.stderr` for `stale-wake-kept`. The runner also reports `qualification:return`, `real-qualification-complete` and `every-worker-exact-reap` as failed in the seven qualification cells because the driver ends early; `stale-wake-kept` has no `results.json`, only `cell/cell.stderr`. `write-readiness-omitted` reports the generic "actual progress deadline exceeded" of the driver's wait helper; the other qualification messages of the first seven rows name the condition. For record cells the table lists every check that fails on the defective copy; the first is the named check and the others fail together with it. The 2 ms check of the Result frame (`result-frame-accepted-within-2ms-of-completion`) belongs to `channel-readiness-omitted` and `channel-pollin-omitted`. The rows beginning with `worker-` are qualification cells with a named check, except `worker-block-carried-over`, which has no named check, and `worker-idle-report-timer-omitted` and `worker-idle-spins`, which are record cells; the checks of the qualification cells are read from `cell/run/<case>-4/results.json`; for these cells `controls.pl` itself requires only a failed cell, so a defective copy that fails for another reason would also count as detected. When the defective worker leaves the driver waiting, the qualification runner `test_qualification.py` kills the driver at its 8 s limit (return code -9, no stderr message) and the runner also fails `qualification:return` and `real-qualification-complete`; the table lists the checks as results.json reports them.
 
 | Control | Case | Failing check or message | What is removed |
 | --- | --- | --- | --- |
@@ -1122,12 +1122,12 @@ The first seven rows and `stale-wake-kept` are qualification or lifecycle cells 
 | channel-readiness-omitted | record `wake-loop` | `hung-up-channel-reaps-at-once-without-spinning`, also `single-read-completes-without-waiting-for-the-poll` and `result-frame-accepted-within-2ms-of-completion` | The worker channels in the loop's wait set. |
 | channel-pollin-omitted | record `wake-loop` | `single-read-completes-without-waiting-for-the-poll`, also `result-frame-accepted-within-2ms-of-completion` | Read readiness of the worker channels (write readiness and hang-up remain). |
 | admit-signal-omitted | record `wake-loop` | `single-read-completes-without-waiting-for-the-poll` alone | The wake raised by an admission. |
-| poll-spins | record `wake-loop` | `idle-service-passes-within-bound`, also `hung-up-channel-reaps-at-once-without-spinning` | The wait of the exit poll (it is always due). |
+| poll-spins | record `wake-loop` | `idle-service-passes-within-bound`, also `hung-up-channel-reaps-at-once-without-spinning` and, in some runs, `burst-of-contexts-handed-over-in-one-wake` | The wait of the exit poll (it is always due). |
 | stale-wake-kept | lifecycle `snmp3LifecycleTest module` | "runtime thread left before any stop request" | The clearing of a wake left from the previous activation, at the start of an activation and in the loop of a runtime without an address, and the rule that this loop goes on after a wake. |
 | worker-bootstrap-limit-omitted | qualification `ipc-withhold-bootstrap` | `worker-bootstrap-limit-ends-worker-at-5s` | The worker's own 5 s bootstrap limit as a wake time (the proxy withholds Bootstrap and Close, so only that timer ends the worker before the supervisor's SIGTERM). |
 | worker-partial-limit-omitted | qualification `ipc-stall-batch` | `worker-partial-frame-limit-acts-at-1s`, also `qualification:return` and `real-qualification-complete` | The worker's 1 s partial-frame limit as a wake time (one byte of a Batch arrives and nothing follows). |
 | worker-deadline-timer-omitted | qualification `ipc-hold-close` | `worker-batch-deadline-acts-without-close` | The worker's batch deadline as a wake time (the proxy withholds every Close). |
-| worker-write-readiness-omitted | qualification `ipc-bulk` | `frame-larger-than-64KiB-both-directions-complete`, also `qualification:return` and `real-qualification-complete` (the driver exits 1) | Write readiness of the worker's channel in its wait (4 KiB send buffers read slowly by the proxy). |
+| worker-write-readiness-omitted | qualification `ipc-bulk` | `frame-larger-than-64KiB-both-directions-complete`, also `qualification:return`, `real-qualification-complete` and `every-worker-exact-reap` (the driver is killed at its 8 s limit) | Write readiness of the worker's channel in its wait (4 KiB send buffers read slowly by the proxy). |
 | worker-output-reentry-omitted | qualification `ipc-forward` | `retired-follows-result-within-5ms`, also `qualification:return` and `real-qualification-complete` | Re-entering the output step until no progress, so Retired waits for another event. |
 | worker-library-timer-omitted | qualification `native-retransmit` | `library-retransmit-timer-fires-at-its-time`, also `qualification:return` and `real-qualification-complete` | The library's pending timer as the worker's wait time. |
 | worker-channel-read-omitted | qualification `ipc-forward` | `retired-follows-result-within-5ms` (the worker is not woken by incoming frames), also `qualification:return` and `real-qualification-complete` | Read readiness of the channel in the worker's wait. |
@@ -1188,9 +1188,9 @@ control conditions are scoped to repeat-detach; other d7 controls keep their
 existing rules.
 
 Use the fresh sanitizer receipt above and an unused control output directory.
-The name list is read from the shipped control definitions; each control has
-its own product and run directory. A single named control can replace
-`$RD_CONTROLS` in the last command.
+The name list is read from the shipped control definitions with `jq`, which
+must be installed; each control has its own product and run directory. A single
+named control can replace `$RD_CONTROLS` in the last command.
 
 ```bash
 RD_RECEIPT="$RD_BUILD/sanitizer-build.json"
@@ -1279,14 +1279,15 @@ bash "$NS_CA" --output "$NS_RUN-reg-ca"
 bash "$NS_CA" --products "$NS_PRODUCTS" --sanitizers --output "$NS_RUN-reg-ca-asan"
 ```
 
-The shutdown group (`--group shutdown`) has six controls. Each compiles a declared defective support copy and the unchanged
-companion sources using the fresh sanitizer receipt. The receipt's source and
-product hashes must still match. A shared positive reference must pass the whole
-case and contain exactly one passing occurrence of each named check. A defective
-copy qualifies only when its named check occurs once and fails, the intended
-library hash is observed in the IOC, all phases complete, and every child cleans
-up normally. A crash, timeout or sanitizer termination is not detection.
-Other control groups retain their existing behavior.
+The shutdown group (`--group shutdown`) has six controls. Each compiles a
+declared defective support copy and the unchanged companion sources using the
+fresh sanitizer receipt. The receipt's source and product hashes must still
+match. A shared positive reference must pass the whole case and contain exactly
+one passing occurrence of each named check. A defective copy qualifies only when
+its named check occurs once and fails, the intended library hash is observed in
+the IOC, all phases complete, and every child cleans up normally. A crash,
+timeout or sanitizer termination is not detection. Other control groups retain
+their existing behavior.
 
 ```bash
 NS_RECEIPT="$NS_BUILD/sanitizer-build.json"
@@ -1456,10 +1457,10 @@ perl tests/rewrite/controls.pl --build-receipt "$receipt" --group startup --phas
 perl tests/rewrite/controls.pl --build-receipt "$receipt" --group startup --phase thread --output work/thread-controls
 ```
 
-`--phase` names `preflight` or `thread`; without it the startup rows run in
-both phases. Each command runs all seven controls. The thread group also requires a real kernel refusal, restored child
-limits, unchanged parent limits and successful trace/reaping evidence in every
-reference and defective execution.
+`--phase` names `preflight` or `thread`; without it the startup rows run in both
+phases. Each command runs all seven controls. The thread phase also requires a
+real kernel refusal, restored child limits, unchanged parent limits and
+successful trace/reaping evidence in every reference and defective execution.
 
 | Control | Required failed check |
 | --- | --- |
