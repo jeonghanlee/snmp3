@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M12 is in progress: T1 to T5 passed and its change landed in `04f8b2b`; the corrections of its second-person review of 2026-12-17 wait for their landing, after which M12 is set Complete with that record. M14, the release `0.2.0` (D20), follows: its plan is accepted and its Implementation Authorization is none, so item 1 (the candidate commit and Release Verification 1 to 7) waits for M12 and for the authorization of the owner. The Rocky Linux 8.10 guest of the matrix (G1) is provided until 2026-12-19T08:00Z. M1 to M6, M10 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
+Next session entry point: M14, the release `0.2.0` (D20), is the nearest Ready row: its plan is accepted and its Implementation Authorization is none, so item 1 (the candidate commit and Release Verification 1 to 7) waits for the authorization of the owner. The Rocky Linux 8.10 guest of the matrix (G1) is provided until 2026-12-19T08:00Z. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
 
 ## Scope
 
@@ -29,10 +29,10 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Worker | M6 | Worker wait in the session discovery beyond the request deadline | Milestone | Complete | No | D6, D19 | While a unit does not answer, its address is not left without a worker by the stops that follow from the wait, or the behavior is documented by a dated decision; [detail](#m6---worker-wait-in-the-session-discovery-beyond-the-request-deadline) |
 | Startup | M10 | Per-unit startup file for several units of one IOC | Milestone | Complete | No | D11, D12, D13 | A file of one unit, its values as macros, loaded once per unit by `iocshLoad`, defines the unit; two units run in one IOC against the fixture agent without a hand-merged file, or a dated decision names why not; [detail](#m10---per-unit-startup-file-for-several-units-of-one-ioc) |
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
-| Release | M12 | Whole negative-control table at release readiness | Milestone | In progress | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
+| Release | M12 | Whole negative-control table at release readiness | Milestone | Complete | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
-| Release | M14 | Release 0.2.0 | Milestone | Not started | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
+| Release | M14 | Release 0.2.0 | Milestone | Not started | Yes | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
 ### Decisions
 
@@ -547,7 +547,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M12
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -608,7 +608,11 @@ Superseded Plan Artifacts: the one-item draft of 2026-12-15, which compared with
 
 ##### Closure Evidence
 
-- none
+- T1 to T5 passed on 2026-12-16 (Verification Results); `tests/rewrite/test_record_controls.py` is removed and no document other than this register names it. The comment of `tests/rewrite/controls.pl` that heads its rules of admission names it as the former harness and stays.
+- The changed pages had a second-person review on 2026-12-17. Its corrections changed no `controls.pl` command of `tests/rewrite/README.md`; the nine commands of T5 are in the page as they ran.
+- Changed after the runs: `tests/rewrite/control-groups.json` gained the line `group-deadline-not-shared-wire` in its group `--d7-controls` (Scope); `controls.pl` and `controls.json` are as recorded in `work/m12/sources.sha256`. `controls.pl` takes the group of a row from the table, so no result of T1 to T5 depends on that file. `tests/rewrite/run_matrix.py` reads it, and its controls stage has not run with the changed file; the matrix of M14 runs it.
+- Not established: why each of the 47 rows without a named check was Killed. Such a row counts as Killed when its cell fails (T2). Both harnesses judged them so, the table had this weakness before the conversion, and it is not changed here; no row of this register records it.
+- Landing: commit `04f8b2b` was observed on `origin/master` at 2026-12-17T02:22Z and commit `af259db` at 2026-12-17T07:32Z, each after a fetch (`git rev-parse HEAD @{upstream}` printed the same commit for both).
 
 #### M13 - Documents of the 0.2.0 changes
 
