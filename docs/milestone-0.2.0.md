@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 remains, on a clean Rocky Linux 8.10 guest to be asked of the provider session. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
+Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 remains, on a clean Rocky Linux 8.10 guest to be asked of the provider session. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M15, the revision of the pages under `docs/` to `0.2.0` (D23), was accepted and authorized on 2026-12-18 and is in progress; its changed pages wait for a review with the owner. D24 split `configure-procedure.md` on 2026-12-18; D25 moved the command tables to one place the same day; both changes passed their second-person review, and `localized-key-procedure.md` waits for the rule of the technical-writing skill. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
 
 ## Scope
 
@@ -31,6 +31,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
 | Release | M12 | Whole negative-control table at release readiness | Milestone | Complete | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
+| Documents | M15 | Book and documents revised to the 0.2.0 release | Milestone | In progress | No | D23, D24, D25 | Every item of the survey of 2026-12-18 that the code at the tag `0.2.0` decides is corrected or found not to hold, the book builds, and the changed pages pass a second-person review; [detail](#m15---book-and-documents-revised-to-the-020-release) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
 | Release | M14 | Release 0.2.0 | Milestone | In progress | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
@@ -60,6 +61,9 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D20 | The release line is released as `0.2.0`, and later releases go up by the last number (`0.2.1`, `0.2.2`). M7, M8 and M9 move to the Backlog; M11 and M12 move to the Milestone; a unit checks the documents of the line's changes (M13); the release (M14) repeats the device runs of `0.1.0` with the same tools and criteria and states what changed from the `0.1.0` results; a Rocky Linux 8.10 test host is an external gate (G1). The owner decided this on 2026-12-16. | 2026-12-16 |
 | D21 | M11 is retired into item 2 of M14: the `0.2.0` entry of `CHANGELOG.md`, with the three changes recorded in M11, is written with the version change of the release, so that the first heading of `CHANGELOG.md` on the candidate is still `0.1.0` (Release Verification 1) and the entry is checked after the change (Release Verification 8). | 2026-12-16 |
 | D22 | M12 compares the killed sets of the Python harness and of the runner on one sanitizer build of the same commit, each harness run over the whole table once, in place of the retained results of 2026-12-10, which came from products of an earlier commit. | 2026-12-16 |
+| D23 | The pages under `docs/` are revised to the release `0.2.0` as M15, from the survey of 2026-12-18: the items that the code at the tag decides are corrected one page at a time, and the items that need a decision of the owner wait for it. | 2026-12-18 |
+| D24 | Of the two procedure pages with subheadings, `configure-procedure.md` is split within M15: its second method and its MIB task become procedure pages of their own, and its list of library names moves to the contract page. `localized-key-procedure.md` stays one page until the rule of the technical-writing skill on the stages of one task is settled. | 2026-12-18 |
+| D25 | The command tables of the reference pages are held in one place within M15: `snmp-worker-reference.md` describes the operator and report commands with their limits, and `snmp-rewrite-config.md` keeps the rows of `snmp3Load` and `snmp3ConfigReport` and links to it. The sections on verification inside the reference pages stay where they are. | 2026-12-18 |
 
 ### Assignment History
 
@@ -795,6 +799,66 @@ Superseded Plan Artifacts: none
 | Release Verification 8 | 2026-12-18T05:41Z | repository at `13cb09f` | Pass | `work/rv/rv8.txt`: the first heading of `CHANGELOG.md` is `0.2.0`, and its entry states the three changes recorded in M11 (the condition of the `lsi` limit, the default byte limit 16777216 and the unit file); from `0354849` only `CHANGELOG.md` and this register differ |
 | Release Verification 9 | 2026-12-18T08:41Z | repository and GitHub | Pass | `git ls-remote --tags origin refs/tags/0.2.0 'refs/tags/0.2.0^{}'` printed `8b567dc` for the tag and `547eed7` for the commit it names, the release commit `13cb09f` with only this register changed (Release Execution 2); `gh release view 0.2.0` shows the release on that tag, published, its body the `0.2.0` entry of `CHANGELOG.md` between a bold title line and a `Full Changelog` line that compares `0.1.0` with `0.2.0` |
 | Release Verification 10 | Not run | Rocky Linux 8.10 host | Pending | none |
+
+#### M15 - Book and documents revised to the 0.2.0 release
+
+Origin: 0.2.0 / M15
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+A survey of 2026-12-18 read every page under `docs/` against the code at the tag `0.2.0` and found about 60 statements that differ from the code, about 25 words that compare with an earlier state, and about 70 sentences that can be shorter or plainer without losing a claim. The largest differences: the unit file `iocsh/snmp3Unit.iocsh` is missing from the installation, configuration, contract, architecture and localized-key pages; the bound of the discovery wait is stated too widely in `snmp-record-behavior.md` and too narrowly in `snmp-native-transport.md`; pages describe an unsent batch as contained instead of withdrawn; the result size of the worker reference uses 48 bytes per member where the code uses 52.
+
+##### Scope
+
+- The pages of `docs/SUMMARY.md` (13 at the survey, 15 after the split of D24), the other pages under `docs/` (`snmp-native-reference.md`, `snmp-native-transport.md`, `snmp-native-verification.md`, `snmp-worker-verification.md`, `legacy-review.md`, `book-build.md`), and the pages under `docs/snmp-performance/`.
+- Each item of the survey is read again against the code at the tag `0.2.0`; it is corrected when the code confirms it and left unchanged when it does not.
+- Sentences are made concise and plain with the rules of the technical-writing skill; every claim, number, condition and link stays.
+
+Out of scope: `docs/milestone-0.2.0.md`, `docs/CLOSED_DOORS.md` and `CHANGELOG.md`; the code and the tools; the items that need a decision of the owner (the split of `localized-key-procedure.md`, the sections of reference pages that are not reference, which D25 leaves in place, the fate of `book-automation-proposal.md`, an amendment of the decision records, the local paths cited as sources, the output paths under `work/` of the two verification procedures, a `0.2.0` row of the introduction, values without a found source, and the heading `Scope`), until the owner decides each.
+
+##### Completion Criteria
+
+- T1, T2 and T3 pass.
+
+##### Dependencies And Decisions
+
+- D23 (2026-12-18) opens this unit and fixes its scope.
+- D24 (2026-12-18) splits `configure-procedure.md` into three places and leaves `localized-key-procedure.md` whole.
+- D25 (2026-12-18) holds the command tables in `snmp-worker-reference.md` and leaves the verification sections of the reference pages in place.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-18
+Implementation Authorization: authorized by the owner on 2026-12-18
+Superseded Plan Artifacts: none
+
+1. Page by page, read each item of the survey against the code at the tag `0.2.0` and correct the page where the code confirms it.
+2. Run a changed command, if any, as the page shows it.
+3. Build the book with the command of `docs/book-build.md`.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Document | Each changed statement read against the code it names, at the tag `0.2.0` | Repository | Every changed statement matches the code |
+| T2 | Document | The build command of `docs/book-build.md` | Debian 13 host with Docker | The book builds without a warning |
+| T3 | Document | A second-person review of the changed pages | Repository | No finding above the floor |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-18T09:40Z | Repository, working tree on `aa51b78` | Pass | Each changed statement of the 27 pages was read against the code at the tag `0.2.0` that it names; the reading also unified the terms `servicing thread` and `probe` across the pages and corrected the bound of the open in `snmp-native-transport.md`, which limits only its discovery (`Native.cpp`, `boundWait` called from `discover` alone). At 2026-12-18T17:21Z, after the split of D24, every line of the earlier `configure-procedure.md` was found unchanged in one of the four pages that now hold it, except the two section headings, the two introductory sentences and one optional step, which the new pages restate. At 2026-12-18T21:18Z, for D25, each fact of the five rows removed from `snmp-rewrite-config.md` was found in `snmp-worker-reference.md`; the rule on an address absent from the configuration and on more than 64 addresses, and the list of the report lines, were carried there first |
+| T2 | 2026-12-18T09:42Z | Debian 13 host with Docker, image `jeonghanlee/mdbook:0.5.4` | Pass | The build command of `docs/book-build.md` exited 0 with its three INFO lines and no warning; every relative link with an anchor between the pages resolves in the built book. The build ran again at 2026-12-18T17:21Z after the split of D24 and exited 0 with the same three lines; the built book holds the two new pages and the anchor `shared-library-names` of the contract page. It ran again at 2026-12-18T21:18Z after D25 with the same result, and the three anchors that the changed text links to exist in the built worker reference |
+| T3 | 2026-12-18T09:50Z | Repository, working tree on `aa51b78` | Pass | A second-person review of every changed passage of the 27 pages and of this unit gave no finding above the floor. The changes of D24 and D25 came after this review; a second-person review of those changes at 2026-12-18T21:40Z ran the steps of the two new procedure pages as written, with the address `127.0.0.1` and a copy of `PowerNet-MIB`, found their output as the pages show it, and ended with no finding above the floor |
+
+##### Closure Evidence
+
+- none
 
 ## Backlog
 
