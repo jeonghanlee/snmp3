@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2, the `0.2.0` entry of `CHANGELOG.md`, is next. Items 2 to 4 are not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session; Release Verification 10 needs a clean guest. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
+Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2, the `0.2.0` entry of `CHANGELOG.md`, was authorized the same day and is in progress, then Release Verification 8. Items 3 and 4 are not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session; Release Verification 10 needs a clean guest. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
 
 ## Scope
 
@@ -725,7 +725,7 @@ Out of scope: M7, M8 and M9 (Backlog, D20); new criteria for the device runs.
 
 Plan Status: accepted
 Plan Acceptance: accepted by the owner on 2026-12-16; revised by D21 and accepted again the same day
-Implementation Authorization: item 1 authorized by the owner on 2026-12-17; items 2 to 4 none
+Implementation Authorization: items 1 and 2 authorized by the owner on 2026-12-17; items 3 and 4 none
 Superseded Plan Artifacts: none
 
 1. After M12 and M13: the candidate commit; Release Verification 1 to 7 on it.

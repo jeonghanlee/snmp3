@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.2.0 — Worker Kept Through Unsent Deadlines And Per-Unit Startup
+
+This release takes up the known limits of `0.1.0`. The worker of an address keeps running when requests reach their deadline before they are sent or while a unit does not answer the engine discovery, the queue of an address takes the records of a PDU by default, and an IOC of several units loads one startup file per unit.
+
+### Product
+
+- A batch of which no byte has entered the worker channel when a member reaches its deadline is taken back: the expired members end with their deadline and the others return to the front of the queue. Before, such a batch stopped the worker, and with at most four starts in 60 s per address a few such stops left the address without a worker.
+- A worker that opens an SNMPv3 session without a fixed engine ID, or checks the engine ID of a localized-key profile, waits in the engine discovery no longer than the time left to the deadline of its batch, so it retires the batch and keeps running while the unit does not answer. Before, it could wait the whole `timeoutMs x (retries + 1)`, beyond the deadline and its grace of 1 s, and was stopped; with the profile of the laboratory units, about every 12 s.
+- The default byte limit of the queue of an address is 16777216; the default count limit stays 1024, and the capacity of an octets value stays 1048576 bytes. The byte limit accounts for admitted charges and reserves no storage. The two generations of the 396 bindings of one PDU of the APC application charge 4341152 bytes, which the former default of 1048576 refused while the unit did not answer.
+- The unit file `iocsh/snmp3Unit.iocsh` is installed. An IOC that serves several units loads it once per unit with `iocshLoad` before `iocInit`; each load defines one SNMPv3 session at `authPriv` with localized keys and its subscription, and leaves the units of earlier loads defined. The file begins with `on error break`, so a load with a macro that is not given fails instead of starting the IOC without that unit.
+
+### Documentation
+
+- `docs/snmp-rewrite-config.md` has the section "One startup file per unit" with the macros of the unit file.
+- `docs/snmp-worker-reference.md`, `docs/snmp-rewrite-contract.md` and `docs/snmp-record-behavior.md` state the default byte limit of 16777216; `docs/snmp-worker-supervision.md` and `docs/snmp-record-behavior.md` the withdrawal of an unsent batch; `docs/snmp-native-transport.md` the bound of the discovery wait.
+- `docs/introduction.md` and `docs/snmp-rewrite-contract.md` name the limit of the compatibility serial-number `lsi` record with its condition: it holds only on a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf`.
+
+### Tests
+
+- The negative controls run from one table, `tests/rewrite/mutations/controls.json`, through the Perl runner `tests/rewrite/controls.pl`, which records each control as Killed, Survived or Incomplete; the test matrix calls it, and the Python harness is removed. Both harnesses killed every control they shared on one sanitizer build.
+- The 5 ms drain check of the case `stop-enqueue-failed` reads the time from the last completion to the close of callback entry, not to the return of the stop, which includes a write to standard output. This was the failure of `ctl-d7-controls` named in the known limits of `0.1.0`.
+- The recovery cell checks the withdrawal of an unsent batch and the bounded discovery wait, each with a negative control.
+
+### Verification of the release
+
+- On Debian 13 the test matrix passed with all 98 cells; on Rocky Linux 8.10 it passed with 97 cells, and `mib-tools` is not applicable there.
+- On the two laboratory units, one APC NMC2 and one NMC3 sharing one IOC: with the link of the NMC3 unit cut for about five minutes, every input record of that unit showed `no reply`, the other unit was read without alarm, and the records of the cut unit were read again 21 s after the command that restored the link, with the IOC left running.
+- In three matched runs of 300 s against the earlier module on the same units: no alarm event on any input record and no error line in the IOC log of this module; the median interval of new `EngineTime` values was 1487 ms against 1970 ms on the NMC2 unit and 1000 ms against 1248 ms on the NMC3 unit; every input record that the earlier module fills was filled, and the values that did not change were equal. The SET of outlet 8 succeeded and was restored through the earlier module on one unit and through this module on both units.
+
+### Compatibility
+
+- A configuration, a database, a record link and the lines of the report work as in `0.1.0`. An application that sets `snmp3QueueLimit` keeps its limits; one that relied on the former default of 1048576 bytes now has 16777216.
+- The worker and the IOC are installed together from one build, as before.
+- The shared libraries keep the SONAME of `0.1.0`.
+
+### Known limits
+
+- The known limits of `0.1.0` still hold unless this entry changes them.
+- A worker is still started at most four times in 60 s per address; the deadline of an unsent batch and the discovery wait no longer stop it. On the laboratory units the records of a unit whose link was restored were read again 21 s after the command, within the 20 to 22 s of `0.1.0`.
+- The compatibility serial-number `lsi` record of the APC application keeps `UDF=1` with a valid value only on a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf`.
+- The unit file serves one form of unit, SNMPv3 at `authPriv` with localized keys; a unit of another form is defined by `snmp3Session` directly. The IOC shell prints each line of the unit file with its macros expanded, so the console shows the key file paths and the key engine ID of every unit, though not the keys.
+- Record `TIME` is the time the record was processed, not the time the reply arrived.
+- Localized keys are made for MD5 and SHA with DES and AES-128 only.
+- The sustained second-client criterion of `0.0.1` is not met; performance work is deferred.
+
 ## 0.1.0 — Replacement For The Earlier SNMP Module
 
 This release gathers the entries `0.0.2` to `0.0.15`. On the two laboratory units, one APC NMC2 and one NMC3 read by the APC application, the module reads the same signals as the earlier EPICS SNMP module, with no more errors and a response that is not slower, fills every input that the earlier module fills, and sets an output as it does. Each item below names the entry that holds its full description.
