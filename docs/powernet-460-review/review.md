@@ -1,14 +1,12 @@
 # PowerNet-MIB 4.6.0 review for the AP8932 database
 
 Status: static comparison complete; retain PowerNet-MIB 4.4.6 and the existing monitoring set by the decision of 2026-11-07. No added `rPDU2Adv*` objects are selected.
+
 The [committed adoption decision](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#m13---powernet-mib-460-review-for-the-ap8932-database) records the retained scope.
 
 ## Scope
 
-The AP8932 database of the apcpdu repository is generated from PowerNet-MIB 4.4.6. A management information base (MIB) defines the objects of a device, and an object identifier (OID) names each object. AP8932 is the model of the APC rack power distribution unit (PDU). This review
-compares PowerNet-MIB 4.6.0 against the 4.4.6 file for the objects that database reads (the
-monitoring set `docs/snmp-performance/inputs/ap8932-oids.tsv`: 358 instances of 91 objects). It does
-not regenerate the database, run an input/output controller (IOC), or contact equipment.
+The AP8932 database of the apcpdu repository is generated from PowerNet-MIB 4.4.6. A management information base (MIB) defines the objects of a device, and an object identifier (OID) names each object. AP8932 is the model of the APC rack power distribution unit (PDU). This review compares PowerNet-MIB 4.6.0 against the 4.4.6 file for the objects that database reads (the monitoring set `docs/snmp-performance/inputs/ap8932-oids.tsv`: 358 instances of 91 objects). It does not regenerate the database, run an input/output controller (IOC), or contact equipment.
 
 **Out of scope:** implementing a MIB upgrade, the behavior of physical hardware, and the findings of the performance measurements (see [Request performance](../snmp-performance/evaluation.md)).
 
@@ -21,10 +19,7 @@ not regenerate the database, run an input/output controller (IOC), or contact eq
 | Size | 2,778,153 bytes | 2,958,837 bytes |
 | sha256 | `d6872be58b15e9bad4743e781374219f0758c0b47914069b8e4fb687f8854631` | `5d4d0e4470378082c3dfeb2797d81938d461be6e8a9e2f59002c93564b347e00` |
 
-The 4.6.0 file is the vendor's work and is not stored in this repository. Obtain it from the vendor's
-APC PowerNet MIB download and check that its sha256 equals the value above; its own header states
-`Version : 4.6.0`. The download page could not be retrieved by the tools used for this review
-(access denied), so the publication date shown there is not confirmed here.
+The 4.6.0 file is the vendor's work and is not stored in this repository. Obtain it from the vendor's APC PowerNet MIB download and check that its sha256 equals the value above; its own header states `Version : 4.6.0`. The download page could not be retrieved by the tools used for this review (access denied), so the publication date shown there is not confirmed here.
 
 ## Method of the comparison
 

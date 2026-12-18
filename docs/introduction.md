@@ -21,7 +21,7 @@ This book covers installing, configuring, starting, and operating the module: th
 | Procedures | Install the module from a release tag, configure the module at startup, start the IOC and check the workers, create and rotate SNMPv3 localized keys |
 | Reference | Startup configuration, module contract and record support, worker commands, limits and timers, glossary |
 
-The book has no tutorial. Its readers already know the system, and they configure, operate, or maintain an IOC and look up one task or one value at a time. The module also needs site hardware to run end to end, so no environment exists in which a reader can follow one lesson and see every result. The pages are organized by task and by data set.
+The book has no tutorial. Its readers know the system, configure, operate, or maintain an IOC, and look up one task or one value at a time. The module needs site hardware to run end to end, so no environment lets a reader follow one lesson and see each result. The pages are organized by task and by data set.
 
 ## Verification status of the module
 
@@ -35,11 +35,13 @@ Verification applies to identified builds and executed paths. The checks exercis
 
 The [qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md) identifies the products, executed cases, controls, and accepted limits. A qualified snapshot does not establish that every later build ran the same matrix.
 
-Current unfinished work and the next entry point are in the [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.0.md).
+Unfinished work and the next entry point are in the [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.0.md).
 
 ## Limits of product acceptance
 
 - APC acceptance covers GET-only monitoring. It does not establish application SET delivery, complete legacy equivalence, or every physical outage scenario. Module-level SET support has separate verification.
-- The APC compatibility serial-number long string input (LSI) record can retain `UDF=1` despite a valid value, timestamp, and alarm state on a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf`; with that patch the record reads `UDF=0`. This observed Soft Channel limitation is distinct from the module's native LSI support; see [record validity](snmp-rewrite-contract.md#mapping-of-failures-to-alarms).
+- On a Base 7.0.10 without the EPICS-env site patch `7.0.10-site03-lsi-udf`, the APC compatibility serial-number long string input (LSI) record can keep its undefined flag at `UDF=1` despite a valid value, timestamp, and alarm state. With that patch, the record reads `UDF=0`. This observed Soft Channel limitation is distinct from the module's native LSI support; see [record validity](snmp-rewrite-contract.md#mapping-of-failures-to-alarms).
 - The [grouped performance comparison](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/results.md#grouped-module-comparison-on-a-device) meets the single-pass target and fails the sustained second-client target. It does not establish a production speedup or predictable latency and CPU use.
-- The thread sanitizer runs the test programs of the module in the cell `tsan` of the test matrix, on the environments where the instrumented products run (Debian 13 and Rocky Linux 8.10 by the policy of the matrix). EPICS Base and Net-SNMP are not instrumented, and the lock-order reports of Base at IOC shutdown that the cell meets are listed with their reason in `tests/rewrite/tsan.supp`. Leak checking and resource acceptance thresholds are not established by the recorded resource baseline.
+- The thread sanitizer runs the module's test programs in the `tsan` cell of the test matrix, on the environments of the instrumented products (Debian 13 and Rocky Linux 8.10 by the policy of the matrix). EPICS Base and Net-SNMP are not instrumented; `tests/rewrite/tsan.supp` lists, with their reason, the Base lock-order reports at IOC shutdown that the cell meets. The recorded resource baseline establishes no leak check and no resource acceptance threshold.
+- A worker is started at most four times in 60 s per address; a worker that stops more often leaves its address without a worker for the rest of that window.
+- The unit file serves one form of unit, SNMPv3 at `authPriv` with localized keys; a unit of another form is defined by `snmp3Session` directly. The IOC shell prints each line of the unit file with its macros expanded, so the console shows the key file paths and the key engine ID of every unit, though not the keys. See [One startup file per unit](snmp-rewrite-config.md#one-startup-file-per-unit).

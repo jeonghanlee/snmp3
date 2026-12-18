@@ -1,18 +1,18 @@
 # Measure the module path against a fixture agent
 
-You compare the module path of snmp3 with the Net-SNMP library on a loopback fixture agent that adds a controlled round-trip delay. The fixture needs no device. The first command set measures Net-SNMP sequential, concurrent, and multi-object requests with an added round trip of 0, 20, and 100 ms. The second set runs 100 records through the input/output controller (IOC) of the module, the worker, and the native path. The tools write the JavaScript Object Notation (JSON) result files, and the module needs the Experimental Physics and Industrial Control System (EPICS) Base.
+You compare the module path of snmp3 with the Net-SNMP library on a loopback fixture agent that adds a controlled round-trip delay. The fixture needs no device. The first command set measures Net-SNMP sequential, concurrent, and multi-object requests with an added round trip of 0, 20, and 100 ms. The second set runs 100 records through the input/output controller (IOC) of the module, the worker, and the native path. The tools write JavaScript Object Notation (JSON) result files.
 
 ## Prerequisites
 
-- The repository built with `make -j4` at its root. The file `configure/RELEASE.local` names the EPICS Base 7.0.10 installation, and the products land in `bin/linux-x86_64`.
+- The repository built with `make -j4` at its root. The file `configure/RELEASE.local` names the Experimental Physics and Industrial Control System (EPICS) Base 7.0.10 installation, and the products land in `bin/linux-x86_64`.
 - The tools built with `bash docs/snmp-performance/tools/build.sh <bin_dir>`, as in [Measure device request performance](test-procedure.md).
 - Python 3.
-- Bash at the checkout root for the commands below.
+- Bash at the repository root for the commands below.
 - Output directories that do not exist yet.
 
 ## Steps
 
-1. To set the variables once, run this command. Replace each value with an absolute path.
+1. To set the variables once, run these commands. Replace each value with an absolute path.
 
     ```bash
     export OUT=<results_dir> BIN=<bin_dir> EPICS_BASE=<base_dir>
@@ -46,7 +46,7 @@ You compare the module path of snmp3 with the Net-SNMP library on a loopback fix
     "${BASELINE[@]}" --group 28 --tiers 38,18,302
     ```
 
-6. Optional: to read the fixture through the module database with one record per object, run:
+6. Optional: to run the T1 diagnostic, which reads the fixture through the module database with one record per object, run:
 
     ```bash
     python3 "$TOOLS/run_module_database.py" --output "$OUT/fx-db" --once --direct-binary "$BIN/device_sweep"
@@ -89,4 +89,4 @@ The command prints both paths without an error:
 <results_dir>/fx-module/snmp3-results.json
 ```
 
-The optional module database runs write `module-results.json` in their output directories. Each results file holds one row per run. The `interval_ms` of a sweep is the span between the first and the last update time stamp of the 100 records, divided by 99. Compare the two runners by the medians of their sweeps. The [fixture result variability](test-reference.md#fixture-result-variability) section of the reference explains how much the ratio of the medians can vary at 0 ms.
+The optional module database runs write `module-results.json` in their output directories. Each results file holds one row per run. Compare the two runners by the medians of their sweeps. The [fixture result variability](test-reference.md#fixture-result-variability) section of the reference defines `interval_ms` and explains how much the ratio of the medians can vary at 0 ms.

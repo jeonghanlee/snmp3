@@ -4,11 +4,11 @@ The module loads complete JSON definitions before any binding or IOC initializat
 
 ## Scope
 
-This page covers the startup configuration of the module: the JSON schema, secret files, the native capability helper, and publication and freeze conditions. It also covers the IOC load and report commands, shell commands, and record links.
+This page covers the startup configuration of the module: the JSON schema, secret files, the native capability probe, and publication and freeze conditions. It also covers the IOC load and report commands, shell commands, and record links.
 
 **Out of scope:** the behavior of a record request over time (see [Record request behavior](snmp-record-behavior.md)); the record types and alarms (see [Module contract and record support](snmp-rewrite-contract.md)); the queue limits and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)).
 
-Abbreviations on this page: IOC is the input/output controller, the process of the Experimental Physics and Industrial Control System (EPICS) that runs the records. DSET is the device support entry table of a record type. INP and OUT are the input and output link fields of a record. PINI is the process-at-initialization field. JSON is the JavaScript Object Notation, and YAJL is the Yet Another JSON Library that EPICS Base bundles. UTF-8 is the 8-bit Unicode transformation format. USM is the user-based security model of SNMPv3. SNMP is the Simple Network Management Protocol. GET and SET are its read and write operations.
+Abbreviations on this page: IOC is the input/output controller, the process of the Experimental Physics and Industrial Control System (EPICS) that runs the records. DSET is the device support entry table of a record type. INP and OUT are the input and output link fields of a record. PINI is the process-at-initialization field. JSON is the JavaScript Object Notation, and YAJL is the Yet Another JSON Library that EPICS Base bundles. UTF-8 is the 8-bit Unicode transformation format. USM is the user-based security model of SNMPv3. SNMP is the Simple Network Management Protocol. GET and SET are its read and write operations, and GETBULK reads consecutive objects in one request. An object identifier (OID) names an SNMP object, and a management information base (MIB) module gives names and types to OIDs. DTYP is the device type field of a record. MAC is the media access control address of a unit. APC is the vendor American Power Conversion. SCAN, SIZV, NELM, LINR, OOPT, EGU, and DESC are the record fields for the scan mode, string buffer size, element count, linearization, output execute option, engineering units, and description.
 
 ## Runtime boundary of the configuration
 
@@ -64,11 +64,10 @@ within the complete candidate; a missing referenced ID rejects the candidate.
 | `checkRanges` | Boolean | Default `true` |
 
 Version 1 and 2c require `communityFile`. They reject every v3 field listed
-below. The native adapter uses timeout, retry and batch settings. Configuration
-loading itself executes no request and converts no record field.
+below. The native adapter uses timeout, retry and batch settings.
 
-`maxMessageSize` is the largest message size, in bytes, that the worker session
-uses: the upper limit of the size of a session. When a session
+`maxMessageSize` is the upper limit, in bytes, of the message size of a worker
+session. When a session
 opens, the worker reads `snmpEngineMaxMessageSize.0` of the unit (SNMP-FRAMEWORK-MIB) with one GET, for every
 version, and the session uses the lower of the value read and `maxMessageSize`, never less than
 484, the lowest size that a profile or the library accepts. A unit that does not report the value
@@ -76,13 +75,13 @@ version, and the session uses the lower of the value read and `maxMessageSize`, 
 `maxMessageSize`, and the read never fails the open. An SNMPv3 request for objects carries the size used as
 `msgMaxSize`, and the unit sizes its reply against it. A version 1 or 2c message has no size field,
 so the size used has no effect on the wire for those versions. The value read is shown in the runtime report and in a state record, see
-[Record behavior](snmp-record-behavior.md). The request itself must fit:
+[Record request behavior](snmp-record-behavior.md). The request itself must fit:
 with the Net-SNMP agent of the tests and a size of 484, requests of 484 bytes
 and more got no reply while requests of 467 bytes and less were answered; the
 APC units were not run this way. `maxVarbinds` is the
 upper bound of one request; the scheduler lowers the number of values per
 request of an address when the unit rejects a request as too large, as
-described in [Record behavior](snmp-record-behavior.md).
+described in [Record request behavior](snmp-record-behavior.md).
 
 Version 3 rejects `communityFile`. It requires `user` and `securityLevel`.
 The `user` string contains 1-32 UTF-8 bytes; `contextName` defaults to empty
@@ -95,7 +94,7 @@ and permits at most 255 UTF-8 bytes.
 | `authPriv` | Also `authAlgorithm`, `privAlgorithm`, and `authSecretFile` with `privSecretFile` or `authKeyFile` with `privKeyFile` | None |
 
 Algorithm strings must exactly match a name advertised by the selected native
-helper. There is no fallback to another algorithm. The helper is observed for
+probe. There is no fallback to another algorithm. The probe is observed for
 every successful load, including version 1, version 2c, and empty configurations.
 
 Optional v3 fields are `contextName`, `securityEngineId`, and `contextEngineId`.
@@ -106,7 +105,7 @@ odd-length, non-hexadecimal, all-zero, and all-FF IDs are rejected.
 Omitting `securityEngineId` declares native discovery when the separate adapter
 opens a session. Omitting `contextEngineId` declares inheritance from the native
 resolved security engine ID. Security and context IDs remain distinct owned
-byte arrays. Loading these declarations performs no discovery exchange.
+byte arrays.
 
 A profile holds its secrets in one of two forms: passphrase files
 (`authSecretFile`, `privSecretFile`) or localized key files (`authKeyFile`,
@@ -150,9 +149,9 @@ profile and context identities for the same address.
 | `operation` | String | Required `get` or `set` |
 | `valueType` | String | Required type from the table below |
 | `capacity` | Integer | Default 1; bounded by value type |
-| `systemInfo` | Boolean | Default `false`; allowed on a `get` binding only. Marks system information of the unit (firmware revision, name, MAC address, status), the only values still read and shown after the unit at the address shows another engine ID; see [Record behavior](snmp-record-behavior.md) |
+| `systemInfo` | Boolean | Default `false`; allowed on a `get` binding only. Marks system information of the unit (firmware revision, name, MAC address, status), the only values read and shown after the unit at the address shows another engine ID; see [Record request behavior](snmp-record-behavior.md) |
 
-An object identifier (OID) has 2-128 unsigned 32-bit arcs. A leading dot is
+An OID has 2-128 unsigned 32-bit arcs. A leading dot is
 optional. The first arc is 0, 1, or 2; the second is at most 39 when the first
 is 0 or 1. Empty arcs, negative values, and symbolic names are rejected.
 
@@ -175,7 +174,7 @@ last arc of the first binding is not 0. A group of the 24 outlets of one column
 is read this way. Every other read request, a group that mixes columns among
 them, and every read request of an SNMPv1 endpoint is sent as one GET; a write
 is sent as one SET. See
-[Record behavior](snmp-record-behavior.md) for the replies and for the count of
+[Record request behavior](snmp-record-behavior.md) for the replies and for the count of
 these requests.
 
 | `valueType` | Capacity limit | Owned value representation |
@@ -221,7 +220,7 @@ The immutable configuration owns the actual secret bytes. Reports and module
 errors do not include secrets or parser input snippets. Locked memory and
 complete zeroization are outside this implementation's guarantees.
 
-## Native capability helper boundary
+## Native capability probe boundary
 
 `snmp3NativeProbe --capabilities` emits schema-1 JSON containing the native
 version and authentication/privacy entries with `name`, `type`, and `oid`.
@@ -229,28 +228,27 @@ The separate executable links Net-SNMP; the IOC and support library remain
 Base-only. Build-time selection uses `NET_SNMP_CONFIG`, defaulting to
 `net-snmp-config`.
 
-The helper enumerates native APIs after `sc_init`. It advertises authentication
+The probe enumerates native APIs after `sc_init`. It advertises authentication
 only after a real `sc_hash` succeeds, and privacy only after a real `sc_encrypt`
 succeeds. It reads no Net-SNMP user configuration and opens no SNMP session.
 Its advertised catalogue depends on the selected installed native library.
 
-`snmp3Load` requires an absolute helper path. It launches the helper with
+`snmp3Load` requires an absolute probe path. It launches the probe with
 `posix_spawn`, without a shell or secret arguments, and bounds stdout to 64 KiB
 and execution to five seconds. Child failure, invalid output, excessive output,
 or timeout rejects the complete candidate; the module waits for child cleanup.
-Helper stdin and stderr use `/dev/null`.
+Probe stdin and stderr use `/dev/null`.
 
-The helper runs with the environment list of the worker and with no other variable: `PATH=/usr/bin:/bin`, `LANG=C`,
+The probe runs with the environment list of the worker and with no other variable: `PATH=/usr/bin:/bin`, `LANG=C`,
 `LC_ALL=C` and `LD_LIBRARY_PATH`, whose value is the sorted, unique directories of the worker's libraries as `ldd`
 reports them, joined by `:`. A sanitizer qualification run adds two sanitizer options to the worker only. Call
 `snmp3WorkerPath` before `snmp3Load`. A load while no worker path is set, or with a
-worker for which `ldd` fails, is rejected before the helper starts. After a successful load a different worker path is
+worker for which `ldd` fails, is rejected before the probe starts. After a successful load or the first `snmp3Session` a different worker path is
 rejected, so the catalogue always comes from the worker that starts.
 
-The configuration retains the helper path, version, algorithm types, and OIDs.
+The configuration retains the probe path, version, algorithm types, and OIDs.
 The separate native adapter compares that complete canonical catalogue with its
-shared native implementation before discovery/session open. Actual binary
-identity is an additional verification observation, not a schema field. The
+shared native implementation before discovery/session open. The schema holds no binary identity. The
 [native transport reference](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-native-transport.md) defines process-lifetime
 USM compatibility and native representation restrictions.
 
@@ -260,9 +258,11 @@ USM compatibility and native representation restrictions.
 state mutex. It publishes the entire candidate and increments revision under
 one mutex after checking frozen state again. Failure preserves the exact
 published snapshot and revision. Successful loads before freeze replace all
-definitions; they never merge them.
+definitions; they never merge them. A later load must name the same probe.
 
-The initial snapshot is empty with revision 0 and `frozen=0`. The first successful
+The initial snapshot is empty with revision 0 and `frozen=0`. The Base `AtIocBuild`
+hook, which `iocInit` reaches through `iocBuild`, completes the sessions and fixes
+all definitions. The first successful
 module API `Config::bind(id)` freezes all settings and returns a binding that
 owns its configuration. A failed lookup does not freeze. The Base
 `AfterFinishDevSup` hook also freezes before module readiness and initial PINI.
@@ -272,8 +272,6 @@ Both `iocBuild` and `iocInit` reach this hook.
 and joins the servicing thread. Unsettled ownership remains IncompleteStopped. Stop, isolated database cleanup, and another database
 activation never permit reload. A fresh IOC process is required to use different
 definitions. No operator reset, bind, freeze, or replacement command exists.
-Record device initialization uses the same immutable Config binding and freeze;
-the DSET performs no request until actual record processing.
 
 ## IOC commands and reports
 
@@ -281,14 +279,8 @@ the DSET performs no request until actual record processing.
 | --- | --- |
 | `snmp3Load(config, nativeProbe)` | Whole-file load or IOC shell error |
 | `snmp3ConfigReport` | Revision, frozen flag, and definition counts |
-| `snmp3Report` | `owned-worker-transport; recordSupport=available` capability |
-| `snmp3RuntimeReport` | Lifecycle, pending reservation, worker state/counters and the servicing-loop pass count (`snmp3 loop:`; fields in [Runtime report lines](snmp-worker-reference.md#runtime-report-lines)) |
-| `snmp3Stop` | Freeze, admission closure, worker containment and one thread join |
-| `snmp3WorkerPath(path)` | Absolute actual worker product; call it before `snmp3Load`; a different path after a successful load is rejected |
-| `snmp3QueueLimit(address,count,bytes)` | Live count 1-16384 and bytes 1-67108864; preserve accepted work |
 
-`recordSupport=available` identifies a compiled feature, not configuration
-validity, runtime readiness or device reachability.
+The worker reference lists the other commands with their limits: [Operator commands of the IOC](snmp-worker-reference.md#operator-commands-of-the-ioc) for `snmp3WorkerPath`, `snmp3QueueLimit`, and `snmp3Stop`, and [Report commands of the IOC](snmp-worker-reference.md#report-commands-of-the-ioc) for `snmp3Report` and `snmp3RuntimeReport`.
 
 The configuration report contains numbers only:
 
@@ -303,7 +295,7 @@ that exit status does not make the rejected load successful.
 
 ## Configuration by shell commands
 
-The definitions of a file can be given by shell commands instead, or beside a file. A unit is a session under a name; the values a profile holds in a file are options of the session; and a record names its object in its link, so no binding is written anywhere else.
+Shell commands can replace or add to the definitions of a file. A session holds a unit under a name, options set its profile fields, and a record names its object in its link instead of a binding.
 
 ```text
 snmp3WorkerPath("<worker_path>")
@@ -318,15 +310,15 @@ snmp3Show PDU* 1
 | Command | Contract |
 | --- | --- |
 | `snmp3ProbePath(absolutePath)` | The native probe, named before the first session. A second call with another path, and a `snmp3Load` with another probe, are rejected |
-| `snmp3Session name address [options]` | Defines a session. `name` follows the rules of a definition ID. `address` is numeric, alone or with a port: `192.0.2.1`, `192.0.2.1:161`, `2001:db8::1`, `[2001:db8::1]:161`; without a port it is 161. The options are those of `snmp3Options` |
+| `snmp3Session name address [options]` | Defines a session. `name` follows the rules of a definition ID. `address` is numeric, alone or with a port: `192.0.2.1`, `192.0.2.1:161`, `2001:db8::1`, `[2001:db8::1]:161`; without a port it is 161. The options are those of `snmp3Options`. At most 4096 sessions |
 | `snmp3Options pattern [options]` | Sets options of every session whose name matches the pattern (`*` and `?`) and exists when the command runs; a session defined later is not touched. A pattern that matches no session is rejected |
-| `snmp3Subscription name session period` | Defines a subscription: a set of read objects of one session that the module reads by itself every `period` milliseconds, 100 to 3600000. A name is defined once among sessions and subscriptions. See [Records that process on a reply](snmp-record-behavior.md#records-that-process-on-a-reply) |
-| `snmp3Mib path [system]` | Names a directory or one file of MIB modules of the IOC. With the word `system` as second argument the path is a directory that replaces the directories of the system for this IOC. See [Objects by MIB name](#objects-by-mib-name) |
+| `snmp3Subscription name session periodMs` | Defines a subscription: a set of read objects of one session that the module reads by itself every `periodMs` milliseconds, 100 to 3600000. A name is defined once among sessions and subscriptions. At most 4096 subscriptions. See [Records that process on a reply](snmp-record-behavior.md#records-that-process-on-a-reply) |
+| `snmp3Mib path [system]` | Names a directory or one file of MIB modules of the IOC. With the word `system` as second argument the path is a directory that replaces the directories of the system for this IOC. At most 64 places. See [Objects by MIB name](#objects-by-mib-name) |
 | `snmp3Show pattern verbosity` | Prints one `snmp3 session:` line per matching session and one `snmp3 subscription:` line per matching subscription; with verbosity 1 the lines hold the values, one `snmp3 object:` line follows a session for each object a record defined on it, with `subscription=<name>` when the record reads through one, and the `snmp3 mib:` lines follow. No secret content is printed |
 
 An option is one word `name=value`. The names, defaults, ranges and rules are those of the profile fields above: `version`, `timeoutMs`, `retries`, `maxVarbinds`, `maxMessageSize`, `checkRanges` (`true` or `false`), `communityFile`, `user`, `securityLevel`, `authAlgorithm`, `authSecretFile`, `privAlgorithm`, `privSecretFile`, `authKeyFile`, `privKeyFile`, `keyEngineId`, `contextName`, `securityEngineId`, `contextEngineId`. A secret file is named by its path and must meet the rules of [Secret files and permissions](#secret-files-and-permissions). Every value belongs to one session; none applies to the whole IOC.
 
-Each option is checked when its command runs: an unknown name, a value outside its range, an algorithm the probe does not report, or a secret file that is rejected fails the command. Whole-session version checks run when `iocInit` begins. A session missing `version`, a community session with an SNMPv3 field, or an SNMPv3 session missing required security fields is skipped, and the IOC prints `snmp3: session <name>: <reason>`. `iocInit` completes without that session and counts as a failed command: in a startup file that begins with `on error break` no later line runs and the IOC exits with status 1. A failed command prints `snmp3: <reason>`; in a startup file that begins with `on error break` no later line runs.
+A failed command prints `snmp3: <reason>`. Each option is checked when its command runs: an unknown name, a value outside its range, an algorithm the probe does not report, or a secret file that is rejected fails the command. When `iocInit` begins, a session missing `version`, a community session with an SNMPv3 field, or an SNMPv3 session missing required security fields is skipped, and the IOC prints `snmp3: session <name>: <reason>`. `iocInit` then completes without that session and counts as a failed command. In a startup file that begins with `on error break`, no later line runs after a failed command, and a failed `iocInit` makes the IOC exit with status 1.
 
 A file and commands can be used together. `snmp3Load` exposes each file endpoint as a session under its `id`, so `snmp3Options` acts on those endpoints too. An endpoint modified by `snmp3Options` receives its own profile copy, while other endpoints sharing the original profile keep the file values. An option that the profile of a file endpoint cannot take is rejected at the command and leaves the values of the file. A name is defined once: a session under the name of an endpoint of the file, or a file with an endpoint under the name of a session, is rejected with `name defined twice`. Every definition by command or file is closed when `iocInit` begins; a command after that is rejected with `configuration frozen`.
 
@@ -366,7 +358,7 @@ An IOC that serves several units loads the unit file `iocsh/snmp3Unit.iocsh` of 
 | `SUBSCRIPTION` | Optional subscription name; `<UNIT>Read` without it |
 | `REPORT` | Optional; given empty (`REPORT=`) it prints the configuration report after the definitions of that load |
 
-Every macro without a default is required. A macro that a load does not give takes the value of an environment variable of the same name when one exists; give every required macro in each load. The unit file begins with `on error break`: a line that fails, a line with a macro that is not given among them, ends the load and fails the `iocshLoad`. In a startup script that begins with `on error break`, no later line runs and the IOC exits with status 1 before `iocInit`.
+Every macro without a default is required. A macro that a load does not give takes the value of an environment variable of the same name when one exists; give every required macro in each load. The unit file begins with `on error break`, so a failing line, such as one with a macro that is not given, ends the load and fails the `iocshLoad`. In a startup script that begins with `on error break`, no later line runs and the IOC exits with status 1 before `iocInit`.
 
 ```text
 snmp3WorkerPath("<worker_path>")
@@ -387,15 +379,15 @@ record(longin, "<record_name>") {
 
 ### Objects by MIB name
 
-A link can name its object as `MODULE::name.index`. The index is written out: `.0` for a scalar, and the index of the row for a column of a table:
+A link can name its object as `MODULE::name.index`, with the index written out: `.0` for a scalar, and the index of the row for a column of a table.
 
-Add a site MIB directory in the startup script:
+This startup line adds a site MIB directory:
 
 ```text
 snmp3Mib /path/to/site/mibs
 ```
 
-Reference the MIB object in the record link:
+This record link names the MIB object:
 
 ```text
 record(longin, "<record_name>") {
@@ -427,9 +419,16 @@ A module is looked for in three places, and the first place that holds it is use
 
 A MIB that imports other modules finds them in the same places. No environment variable chooses a place. Of the directories built into the library only the absolute ones are used, so a directory under the home of the user is not read.
 
-A record is rejected at initialization with `snmp3: record initialization rejected: <record>` when its name does not resolve, names no value object (a table, group, notification, or identity), or lacks an index. Rejection also occurs when the record type cannot hold the object type, when an output writes a read-only object, or when an input reads a non-readable object (`not-accessible`, `accessible-for-notify`, or `write-only`). A unit that does not follow its MIB in this is reached with the numeric identifier, which reads no MIB. Before that rejection, the IOC prints one diagnostic line per fault: `snmp3: MIB module <MODULE> not found` for a missing module, `snmp3: MIB name <text> not resolved` for an unknown name, `snmp3: MIB name <text> is no object with a value` for a non-value node, and `snmp3: MIB name <text> carries no index of an instance` for a missing index. The IOC continues with the other records.
+A record is rejected at initialization with `snmp3: record initialization rejected: <record>` when its name does not resolve, names no value object (a table, group, notification, or identity), or lacks an index. Rejection also occurs when the record type cannot hold the object type, when an output writes a read-only object, or when an input reads a non-readable object (`not-accessible`, `accessible-for-notify`, or `write-only`). A unit that does not follow its MIB in this is reached with the numeric identifier, which reads no MIB. Before that rejection, the IOC prints one diagnostic line per fault, and then continues with the other records:
 
-All names of an IOC are resolved in one run of the probe when `iocInit` begins. `snmp3Show <pattern> 1` reports what was used:
+| Fault | Line |
+| --- | --- |
+| Missing module | `snmp3: MIB module <MODULE> not found` |
+| Unknown name | `snmp3: MIB name <text> not resolved` |
+| Node without a value | `snmp3: MIB name <text> is no object with a value` |
+| Missing index | `snmp3: MIB name <text> carries no index of an instance` |
+
+All names of an IOC, at most 16384, are resolved in one run of the probe when `iocInit` begins. That run is bounded to 8 MiB of output and 30 seconds. `snmp3Show <pattern> 1` reports what was used:
 
 ```text
 snmp3 object: session=PDU1 id=link.1 oid=1.3.6.1.4.1.318.1.1.12.2.3.1.1.2.1 type=gauge32 operation=get group=none systemInfo=0 name=PowerNet-MIB::rPDULoadStatusLoad.1 typeSource=mib
@@ -508,7 +507,7 @@ owned by the IOC user. The JSON contains no actual credential:
 
 The shipped [startup example](https://github.com/jeonghanlee/snmp3/blob/master/tests/rewrite/config/startup.cmd) runs from the
 checkout root. Set `CONFIG_JSON` to the prepared configuration path and
-`NATIVE_PROBE` to the absolute helper path and `WORKER_PATH` to the absolute
+`NATIVE_PROBE` to the absolute probe path and `WORKER_PATH` to the absolute
 actual worker product through the IOC environment.
 Ordinary Base expansion applies to these IOC arguments:
 

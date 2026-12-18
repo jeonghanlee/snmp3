@@ -4,11 +4,11 @@ The speed at which the snmp3 module reads a monitoring set from an SNMP device d
 
 ## Scope
 
-This page explains what the measurements show. It covers the findings, the cost model, the limits of the measured module build, the factors that matter when you choose or size a device, and the limits of the evidence.
+This page covers the findings, the cost model, the limits of the measured module build, the factors that matter when you choose or size a device, and the limits of the evidence.
 
 **Out of scope:** the measured tables (see [Request performance results](results.md)); the inputs, rules, and reference values (see the [performance test reference](test-reference.md)); the steps that produce the measurements (see [Measure device request performance](test-procedure.md)); the steps that size a device (see [Size a new device](sizing-procedure.md)).
 
-Abbreviations on this page: SNMP is the Simple Network Management Protocol.
+Abbreviations on this page: SNMP is the Simple Network Management Protocol, and p95 is the 95th percentile.
 
 ## Terms used on this page
 
@@ -22,11 +22,11 @@ Abbreviations on this page: SNMP is the Simple Network Management Protocol.
 
 The reference-run module results use commit `03e7af45b7a2542da86af0717a78c51edf55319b`, which sends one object per request and wakes on fixed 10 ms waits. The module implementation supports declared groups and readiness waits. The section "Limits of the measured module build" distinguishes these behaviors.
 
-The separate [grouped module comparison](results.md#grouped-module-comparison-on-a-device) measures ordinary commit `fff3ab4` on one device. Its single-pass ratio is 1.225 against a limit of 1.5. Its sustained second-client normalized ratio is 1.984 against a limit of 1.25, so that criterion fails. Changing idle baselines limit causal interpretation; this ratio does not mean requests take 1.984 times as long. These observations do not establish a production speedup or replace the reference-run tables below.
+The separate [grouped module comparison](results.md#grouped-module-comparison-on-a-device) measures commit `fff3ab4` on one device. Its single-pass ratio is 1.225 against a limit of 1.5. Its sustained second-client normalized ratio is 1.984 against a limit of 1.25, so that criterion fails. The two paths had different idle baselines, so the ratio does not mean that requests take 1.984 times as long. These observations do not establish a production speedup or replace the reference-run tables below.
 
 ## Findings of the reference run
 
-1. **The library is not the limit.** One Net-SNMP session handles 100 outstanding requests, and a request with 100 variable bindings (varbinds), in about one round trip. At 100 ms of added round-trip time, it took 113 ms and 103 ms, against 10.2 s sequentially.
+1. **The library is not the limit.** At 100 ms of added round-trip time, one Net-SNMP session completed 100 outstanding requests in 113 ms and one request of 100 variable bindings (varbinds) in 103 ms, about one round trip each, against 10.2 s for 100 sequential requests.
 2. **Per-request module overhead dominates fast devices.** In the measured build, the module path takes about 30 ms per record at zero round trip, against 0.05 ms for the library. One request is on the wire at a time per address, with 20 to 30 ms between a completion and the next request.
 3. **The two device classes differ by about 16 to 24 times** for the same object tree. With two objects per request, a pass takes 7.15 s on NMC2 and 457 ms on NMC3 (about 16 times). At K = 32 it takes 3.45 s against 143 ms (about 24 times).
 4. **Grouping objects into one request gives the largest gain** on both classes. From K = 2 to the best K, the pass falls 2.1 times on NMC2 (3.41 s at K = 28) and 3.7 times on NMC3 (124 ms at K = 40). The reference run did not measure the single-object pass (K = 1). With the legacy client present, it took 66.5 s and 748 ms.
@@ -48,20 +48,20 @@ The fit is a planning aid. It does not model the tails (request p95 and maximum)
 
 ## Limits of the measured module build
 
-| Limit of the measured build | Effect | Current code |
+| Limit of the measured build | Effect | Module at 0.2.0 |
 | --- | --- | --- |
-| One object per request: record requests carry different deadlines, and batching needs identical ones | The device fixed per-request cost is paid per object | Declared groups batch members with different deadlines. The grouped comparison measures this path. |
-| One active request per address with a completion handshake before the next | At least 20 to 30 ms between requests | One active batch per address. The servicing loop and worker wait on readiness; the grouped comparison measures this path. |
-| Fixed 10 ms wake-up granularity in the worker and in the servicing thread | About 27 of the 31 ms per record on the fixture path; with 1 ms waits the interval was 3.3 ms | The loops wait on readiness. The idle poll is a 100 ms backstop. |
-| Deadline containment restarts the whole address worker | The measured build can restart a worker after a deadline | A transmitted request receives a 1000 ms retire grace. A worker that retires it can continue; missing retirement causes containment. Reopened SNMPv3 sessions discover an engine only when its ID is omitted. |
+| One object per request: record requests carry different deadlines, and batching needs identical ones | The device fixed per-request cost is paid per object | Declared groups batch members with different deadlines; ungrouped members batch only with an identical deadline. The grouped comparison measures this path. |
+| One active request per address with a completion handshake before the next | At least 20 to 30 ms between requests | One active batch per address. The servicing thread and the worker wait on readiness; the grouped comparison measures this path. |
+| Fixed 10 ms wake-up granularity in the worker and in the servicing thread | About 27 of the 31 ms per record on the fixture path; with 1 ms waits the interval was 3.3 ms | The servicing thread and the worker sleep until a descriptor is ready or a timer is due. While a worker runs, the servicing thread also wakes every 100 ms to check its exit. |
+| Deadline containment restarts the whole address worker | The measured build can restart a worker after a deadline | A transmitted request receives a 1000 ms retire grace; a worker that retires it continues, and a missing retirement causes containment. A batch with no byte sent is withdrawn at its deadline: expired members end with Deadline, and the others return to the front of the queue. An engine discovery waits at most until the batch deadline. |
 
-The quantities that follow for a device profile are the objects per request (bounded by response bytes), the requests in flight, the request timeout above the request p95 at that size, and the retries. The profile already carries `maxVarbinds`, `timeoutMs`, and `retries`.
+The quantities that follow for a device profile are the objects per request (bounded by response bytes), the requests in flight, the request timeout above the request p95 at that size, and the retries. The profile carries `maxVarbinds`, `timeoutMs`, and `retries`.
 
 ## Factors for choosing or sizing a device
 
 - **Other clients.** One concurrent poller changed the fixed cost of NMC2 by more than 10 times and its busy share under the schedule by a third. Measure with no other client on the device.
 - **Group size.** The fixed per-request cost sets the best size, so measure a full pass at several group sizes.
-- **Response-size ceiling.** The ceiling is hit by bytes, not by object count. Find it with the largest string objects of the set (phase 1b of the procedure), then stay well below it.
+- **Response-size ceiling.** Response bytes, not the object count, set the ceiling. Find it with the largest string objects of the set (phase 1b of the procedure), then stay well below it.
 - **Requests in flight.** The optional single-object ramp in the [device procedure](test-procedure.md#steps) finds the count at which the device starts to lose requests. Stay below that count; direct phase 4 does not expose a request-window option.
 - **Timeout.** Set the request timeout above the request p95 at the chosen size. The module default timeout of 1000 ms is above the NMC2 request p95 at K = 32 without a concurrent poller (0.68 s). It is below the p95 at K = 40 (1.19 s) and below the 1.3 s measured with a concurrent poller present, where it would retransmit constantly.
 - **Second client.** The p95 ratio of a second client depends on the idle baseline. It was 2.03 at about a third busy with an idle p95 of 342 ms. It was 1.33 at about half busy with a legacy client present (idle p95 911 ms).

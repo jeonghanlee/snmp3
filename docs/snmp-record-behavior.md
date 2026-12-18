@@ -8,7 +8,7 @@ This page covers single-record requests, declared groups, and reply-driven subsc
 
 **Out of scope:** the record types, the alarm mapping, and the exact limits (see [Module contract and record support](snmp-rewrite-contract.md)); the worker protocol and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)); the migration of an existing IOC database.
 
-Abbreviations on this page: IPC is inter-process communication, and K is the number of objects in one request.
+Abbreviations on this page: IOC is the input/output controller, SNMP is the Simple Network Management Protocol, MIB is the management information base, OID is an object identifier, PV is a process variable, UTC is Coordinated Universal Time, IPC is inter-process communication, and K is the number of objects in one request.
 
 ## Who decides what
 
@@ -50,7 +50,7 @@ For an admitted asynchronous request, events happen in this order:
 
 The device support does not run FLNK manually. A fanout record does not imply an asynchronous completion barrier. A successful SET completion and a device readback are distinct observations.
 
-The generation and activation identity reject stale or duplicate completions and prevent an implicit SET replay. Checked input stays staged until Base selects DSET completion rather than simulation. The callback finalizes its terminal even when simulation or an output policy skips the device support entry table (DSET). A failed `callbackRequest` keeps the borrowed result and the reservation, and the module retries it without native replay or a deadline reset.
+The generation and activation identity reject stale or duplicate completions and prevent an implicit SET replay. Checked input stays staged until Base selects completion through the device support entry table (DSET) rather than simulation. The callback finalizes its terminal even when simulation or an output policy skips the DSET. A failed `callbackRequest` keeps the borrowed result and the reservation, and the module retries it without native replay or a deadline reset.
 
 ## Latest write on a pending record
 
@@ -86,9 +86,9 @@ The `deadline_ms` value bounds a request from its admission. Queueing, relaunch,
 
 A request ends at the earlier of its native outcome and its deadline. The profile fields `timeoutMs` and `retries` set the native service time of a lost response, so a `deadline_ms` below that time ends the request as a Deadline instead of a native timeout.
 
-A request that reaches its deadline before transmission is reported as COMM/INVALID with the AMSG text `deadline before send`. When it was already dispatched to the worker of its address but no byte of its batch had gone to the worker, the batch is withdrawn and the worker keeps running; the other requests of that batch return to the queue. A worker of an address is started at most four times in 60000 ms ([Worker commands, limits and timers](snmp-worker-reference.md)), so a worker that stops repeatedly leaves its address without a worker for the rest of that window. A request that was sent and failed carries one of the AMSG texts below; every other outcome of a sent request keeps an empty AMSG.
+A request that reaches its deadline before transmission is reported as COMM/INVALID with the AMSG text `deadline before send`. If the request was dispatched but no byte of its batch had gone to the worker, the supervisor withdraws the batch, the worker keeps running, and the other requests of the batch return to the queue. Because a worker of an address is started at most four times in 60000 ms ([Worker commands, limits and timers](snmp-worker-reference.md)), a worker that stops repeatedly leaves its address without a worker for the rest of that window. A request that was sent and failed carries one of the AMSG texts below; every other outcome of a sent request keeps an empty AMSG.
 
-An endpoint is silent from a request that ends with a native timeout until a result that its unit answered: a completed request, an error status, a security failure, a changed engine ID or a rejected response. Other results leave the state as it is. While the endpoint is silent, any request of it that times out or reaches its deadline, before or after transmission, carries `no reply`. Records of a silent unit therefore name that silence rather than the queue. The state belongs to the endpoint: a request of another endpoint at the same address that waited behind the silent one keeps `deadline before send`. The requests that reach their deadline before the first native timeout of the endpoint ends keep the message of their outcome.
+An endpoint becomes silent when one of its requests ends with a native timeout, and stays silent until its unit answers: a completed request, an error status, a security failure, a changed engine ID, or a rejected response. Other results leave the state as it is. While the endpoint is silent, any request of it that times out or reaches its deadline, before or after transmission, carries `no reply`. Records of a silent unit therefore name that silence rather than the queue. The state belongs to the endpoint: a request of another endpoint at the same address that waited behind the silent one keeps `deadline before send`. The requests that reach their deadline before the first native timeout of the endpoint ends keep the message of their outcome.
 
 | AMSG | Alarm | Cause |
 | --- | --- | --- |
@@ -107,13 +107,11 @@ The limit belongs to one address and lasts until its worker is restarted; the fi
 
 Observed on 2026-11-14 with two APC AP8932 units using 328 ungrouped read bindings: of 4576 requests in 120 s, 4571 carried one value each (134 to 140 bytes), 2 were engine discovery requests (64 bytes), and 3 were 160 bytes. No request was rejected at `maxVarbinds` 61 or 120. A group of 61 integer bindings left as one request of 1460 bytes, which the unit rejected; after the limit became 30 the same group left as requests of 778, 787, and 140 bytes and every record filled.
 
-A successor admitted behind a retirement keeps the deadline of its own admission. When its predecessor ends in a Deadline, the worker ends that request at the deadline on its own, and the successor is dispatched after the Retired frame on the same worker. A worker that sends nothing within the 1000 ms retire grace is contained, reaped, and relaunched; the successor is then dispatched only if its budget outlasts the grace, the reap, the restart backoff, the relaunch, and the Ready frame. Otherwise it expires unsent.
-
-When a session opens, the worker reads `snmpEngineMaxMessageSize.0` with one GET. The session uses the lower of that value and the configured `maxMessageSize` (never below 484), and SNMPv3 requests carry it as `msgMaxSize`; see [Startup configuration](snmp-rewrite-config.md). The number of values per request is not limited from it. SNMPv1 and SNMPv2c sessions open once per worker start, while SNMPv3 sessions reopen after repeated timeouts. `snmp3RuntimeReport` prints the unit size in `snmp3 size:` (`unread` if absent, `unknown` before the first completion), and `$(P)MessageSize` in `snmp3Endpoint.db` shows the same number (0 for the last two).
+When a session opens, the worker reads `snmpEngineMaxMessageSize.0` with one GET. The session uses the lower of that value and the configured `maxMessageSize` (never below 484), and SNMPv3 requests carry it as `msgMaxSize`; see [Startup configuration](snmp-rewrite-config.md). The message size does not limit the number of values per request. SNMPv1 and SNMPv2c sessions open once per worker start, while SNMPv3 sessions reopen after repeated timeouts. `snmp3RuntimeReport` prints the unit size in `snmp3 size:` (`unread` if absent, `unknown` before the first completion), and `$(P)MessageSize` in `snmp3Endpoint.db` shows the same number (0 for the last two).
 
 ## A request that is not admitted
 
-Every request takes a place in the queue of its address before it leaves: one count and its charge in bytes, which [Charge formulas for a request](snmp-worker-reference.md#charge-formulas-for-a-request) gives. The sessions and subscriptions of one IP address share that queue and its limits, 1024 requests and 16777216 bytes unless `snmp3QueueLimit` sets others. A request keeps its place until it has ended and its record has taken the result, so a request in flight still counts. When the queue does not take a request, for its count or its bytes, or the runtime has closed its admission, the request is not sent:
+Every request takes a place in the queue of its address before it leaves: one count and its charge in bytes, which [Charge formulas for a request](snmp-worker-reference.md#charge-formulas-for-a-request) gives. The sessions and subscriptions of one address share that queue and its limits, 1024 requests and 16777216 bytes unless `snmp3QueueLimit` sets others. A request keeps its place until it has ended and its record has taken the result, so a request in flight still counts. When the queue does not take a request, for its count or its bytes, or the runtime has closed its admission, the request is not sent:
 
 | Record | Shows |
 | --- | --- |
@@ -135,15 +133,15 @@ Each row of the reply reaches the binding that has its object identifier. A row 
 
 A unit that does not answer gives COMM/INVALID with the AMSG text `no reply`, also when it has not answered since the IOC started. SNMP has no connection to restore: when the unit answers again, the next request of a record succeeds, and the records return to normal without a restart of the IOC.
 
-An SNMPv3 session remembers the engine ID, the engine boots, and the engine time of its unit. After 2 consecutive unanswered requests on an SNMPv3 endpoint, the worker closes that session and drops the remembered engine time. The next request discovers the engine ID and resynchronizes engine time from the start. That discovery, and the open of the session, wait for the unit no longer than the time left to the deadline of the request: the retries of the profile go first, then its timeout, so the wait ends at the deadline at the latest, a unit that does not answer ends the request with `no reply`, and the worker of the address keeps running. This recovers a unit that returns with its engine time behind the remembered one and the same boots, which the library otherwise refuses for good. The least interval between two restarts follows the Channel Access beacon: 0.02 s at first, doubled each time, 15 s at most, and reset by any reply.
+An SNMPv3 session remembers the engine ID, the engine boots, and the engine time of its unit. After 2 consecutive unanswered requests on an SNMPv3 endpoint, the worker closes that session and drops the remembered engine time. The next request discovers the engine ID and resynchronizes engine time from the start. That discovery waits for the unit no longer than the time left to the deadline of the request: the retries of the profile go first, then its timeout. The discovery therefore ends at the deadline at the latest; a unit that does not answer ends the request with `no reply`, and the worker of the address keeps running. This recovers a unit that returns with its engine time behind the remembered one and the same boots, which the library otherwise refuses for good. The least interval between two restarts follows the Channel Access beacon: 0.02 s at first, doubled each time, 15 s at most, and reset by any reply.
 
 ### Another engine ID at the address
 
-A responder that shows another engine ID than the one the endpoint used first is not taken for the same unit. The endpoint enters a state that lasts until the IOC is restarted, also when the earlier engine ID answers again:
+A responder whose engine ID differs from the one the endpoint used first is treated as a different unit. The endpoint enters a state that lasts until the IOC is restarted, also when the earlier engine ID answers again:
 
 | State | Condition |
 | --- | --- |
-| `changed` | The responder answered an authenticated request under the secrets of the profile with its new engine ID |
+| `changed` | The responder answered an authenticated request under the secrets of the profile with that other engine ID |
 | `unverified` | That request failed, or the responder cannot be asked: the profile names its engine ID in the configuration, holds localized keys, has no authentication, or the endpoint has no `systemInfo` binding to read |
 
 Until the responder has answered the first reading of a `systemInfo` binding, the endpoint is shown as `unverified`. It becomes `changed` after that first authenticated reply arrives.
@@ -153,7 +151,7 @@ In either state:
 - no SET is sent; an output record completes with the alarm below;
 - no value read from the unit reaches a record; the records keep the value they had;
 - every record of the endpoint is COMM/INVALID with the AMSG text `engine ID changed: restart IOC` or `engine ID unverified: restart IOC`;
-- in the state `changed` the bindings marked `systemInfo` are still read, and their records show the responder's values with the same alarm and message.
+- in the state `changed` the bindings marked `systemInfo` are read, and their records show the responder's values with the same alarm and message.
 
 The entry into a state writes one line to the IOC log:
 
@@ -161,7 +159,7 @@ The entry into a state writes one line to the IOC log:
 snmp3 engine: endpoint=<id> state=<changed|unverified> previous=<hex> current=<hex> authenticated=<0|1> time=<UTC>
 ```
 
-`snmp3RuntimeReport` shows each address state in `snmp3 peer:` and each endpoint state with its change timestamp in `snmp3 endpoint:`. `$(P)PeerState` exposes the endpoint state as a PV (see [State of the module as records](#state-of-the-module-as-records)). After identifying the cause, restart the IOC. Profiles with an explicit engine ID need the updated ID in configuration, and localized-key profiles need keys generated for the updated engine ID (see [Create and rotate SNMPv3 localized keys](localized-key-procedure.md#make-new-keys-after-an-engine-id-change)).
+`snmp3RuntimeReport` shows each address state in `snmp3 peer:` and each endpoint state with its change timestamp in `snmp3 endpoint:`. `$(P)PeerState` exposes the endpoint state as a PV (see [State of the module as records](#state-of-the-module-as-records)). Recovery is a restart of the IOC once the cause is identified. Profiles with an explicit engine ID need the updated ID in configuration, and localized-key profiles need keys generated for the updated engine ID (see [Create and rotate SNMPv3 localized keys](localized-key-procedure.md#make-new-keys-after-an-engine-id-change)).
 
 SNMPv1 and SNMPv2c carry no engine ID, so a replaced unit cannot be told apart there.
 
@@ -169,13 +167,13 @@ SNMPv1 and SNMPv2c carry no engine ID, so a replaced unit cannot be told apart t
 
 A record with a periodic `SCAN` sends its request when Base processes it and completes on reply arrival. If a unit answers slower than the scan period, the update rate drops to a multiple of the period. A subscription turns this around: the module sends the request, and the record processes when the reply has arrived.
 
-Define the subscription in the startup script:
+The startup script defines the subscription:
 
 ```text
 snmp3Subscription PDU1Fast PDU1 1000
 ```
 
-Bind an `I/O Intr` input record to that subscription:
+An `I/O Intr` input record names that subscription:
 
 ```text
 record(longin, "<record_name>") {
@@ -204,7 +202,7 @@ The deadline of a request of a subscription is the shortest deadline of its reco
 
 The module installs two databases into `db/`. Their records read the state that the IOC process holds; no request goes to a unit. An IOC application loads them with `dbLoadRecords`, the runtime database once and the endpoint database once for each endpoint it wants to show:
 
-```
+```text
 dbLoadRecords("$(SNMP3)/db/snmp3Runtime.db", "P=<prefix>")
 dbLoadRecords("$(SNMP3)/db/snmp3Endpoint.db", "P=<prefix of the unit>,ENDPOINT=<endpoint id>")
 ```
@@ -212,7 +210,7 @@ dbLoadRecords("$(SNMP3)/db/snmp3Endpoint.db", "P=<prefix of the unit>,ENDPOINT=<
 | Record | Type | Value |
 | --- | --- | --- |
 | `$(P)RuntimeState` | `mbbi` | State of the module, as the `snmp3 runtime:` line prints it: `Cold`, `Starting`, `Running`, `Stopping`, `Stopped`, `IncompleteStopped`, or `Failed`. `IncompleteStopped` and `Failed` carry MAJOR |
-| `$(P)PeerState` | `mbbi` | State of the endpoint after a responder showed another engine ID: `normal`, `changed`, or `unverified`. `changed` and `unverified` carry MAJOR. While the responder is still being asked to authenticate, the record reads `unverified` |
+| `$(P)PeerState` | `mbbi` | State of the endpoint after a responder showed another engine ID: `normal`, `changed`, or `unverified`. `changed` and `unverified` carry MAJOR. While the responder is being asked to authenticate, the record reads `unverified` |
 | `$(P)BatchLimit` | `longin` | `limit` of the `snmp3 batch:` line of the address of the endpoint. 0 means that no rejection has lowered the request size, or that the worker of the address has ended or was restarted since. `$(P)BatchSplits` tells the two apart: 0 there means that no request was ever rejected, and a number above 0 beside a limit of 0 means that the limit was lowered and then forgotten with the worker |
 | `$(P)BatchSplits` | `longin` | `splits` of the same line, the number of reductions since the IOC started |
 | `$(P)MessageSize` | `longin` | `unit` of the `snmp3 size:` line of the endpoint: the maximum message size that the unit reported to the session when it opened; 0 when the unit did not report it or no request of the endpoint has completed yet |
@@ -222,7 +220,7 @@ dbLoadRecords("$(SNMP3)/db/snmp3Endpoint.db", "P=<prefix of the unit>,ENDPOINT=<
 
 Every record has `PINI=YES`, and the macro `SCAN` sets its scan mode (default `1 second`). With a periodic Base SCAN choice such as `5 second` or `.5 second`, a state change appears within one scan period. With `SCAN=I/O Intr`, all `snmp3 state` records share one `I/O Intr` list and process whenever runtime state, endpoint state, or address request size changes. They also process once when Base begins to scan, so that a state that changed during the start of the IOC is shown.
 
-To process state records on state changes, pass `SCAN=I/O Intr`:
+With the macro `SCAN=I/O Intr`, the state records process on state changes:
 
 ```text
 dbLoadRecords("$(SNMP3)/db/snmp3Runtime.db", "P=<prefix>,SCAN=I/O Intr")
@@ -242,7 +240,7 @@ Three consequences are part of the contract:
 
 After containment, recovery requires the worker to exit and be reaped, the restart backoff to pass, and a replacement worker to send Ready. The first backoff is 250 ms. Consecutive failures increase it to 500, 1000, 2000, and then 4000 ms. A matching Retired frame resets the failure count. The [worker timer reference](snmp-worker-reference.md#timers-and-fairness) gives the configured limits.
 
-A successor keeps the deadline of its own admission throughout recovery. If its budget expires before dispatch, it completes unsent with COMM/INVALID and `deadline before send`, or `no reply` while its endpoint is silent. Its budget must outlast any remaining retire grace, reap, backoff, relaunch, and Ready exchange for dispatch to remain possible.
+A successor admitted behind a retirement keeps the deadline of its own admission throughout recovery. When its predecessor ends in a Deadline, the worker ends that request at the deadline on its own, and the successor is dispatched after the Retired frame on the same worker. A worker that sends nothing within the 1000 ms retire grace is contained, reaped, and relaunched. If the successor's budget expires before dispatch, it completes unsent with COMM/INVALID and `deadline before send`, or `no reply` while its endpoint is silent. Its budget must outlast any remaining retire grace, reap, backoff, relaunch, and Ready exchange for dispatch to remain possible.
 
 The request budget does not bound time spent waiting for Base processing or callback delivery. A put-callback can complete with an alarm without a SET being transmitted. Neither a put nor a put-callback guarantees device delivery within two request budgets. SET completion and GET readback remain separate observations.
 

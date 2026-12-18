@@ -13,6 +13,8 @@
 
 - [Install the module from a release tag](installation-procedure.md)
 - [Configure the module at startup](configure-procedure.md)
+- [Configure the module by shell commands](configure-by-commands-procedure.md)
+- [Draft and check a database against its MIB](mib-database-procedure.md)
 - [Start the IOC and check the workers](start-ioc-procedure.md)
 - [Create and rotate SNMPv3 localized keys](localized-key-procedure.md)
 

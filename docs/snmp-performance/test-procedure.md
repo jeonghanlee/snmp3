@@ -48,7 +48,7 @@ You find four values for one device class of the Simple Network Management Proto
     "${PHASE[@]}" phase1 --ks 64,80,96,128 --tag phase1b
     ```
 
-6. Optional: to ramp the outstanding requests, send single-object requests with 2 to 20 in flight over the whole list. The ramp stops at the first loss and writes `ramp.json`. It takes 1 to 2 minutes.
+6. Optional: to ramp the outstanding requests, send single-object requests with 2 to 20 in flight over the whole list. The ramp stops at the first point where two or more requests are lost and they exceed 0.5 percent. It writes `ramp.json` and `kstar-ramp.json`. It takes 1 to 2 minutes.
 
     ```bash
     "${PHASE[@]}" phase1 --ks 1x2,1x5,1x10,1x16,1x20 --tag ramp
@@ -86,13 +86,14 @@ List the results directory:
 ls "$OUT"
 ```
 
-The directory holds one JavaScript Object Notation (JSON) file for each phase you ran:
+The directory holds the JavaScript Object Notation (JSON) files of the phases you ran:
 
 ```text
-kstar.json  phase0.json  phase1.json  phase2.json  phase3-<name>.json  phase4.json
+kstar.json  phase0.json  phase1.json  phase2.json  phase3-bycol.json  phase3-byrow.json
+phase3-inv.json  phase3-nostr.json  phase3-rand.json  phase4.json
 ```
 
-The optional steps add `phase1b.json` and `ramp.json`.
+The optional steps add `phase1b.json`, `kstar-phase1b.json`, `ramp.json`, and `kstar-ramp.json`. Every phase also writes the object files `oids-bycol.txt`, `oids-byrow.txt`, `oids-inv.txt`, `oids-nostr.txt`, `oids-probe.txt`, `oids-rand.txt`, `tier-meas.txt`, `tier-slow.txt`, and `tier-state.txt`.
 
 A phase that stopped shows a step with return code 10 on the console and a `stopped` entry in its JSON. The tool keeps the rows measured before the stop and skips the device for the rest of that phase. Find the cause before you rerun the stopped device.
 

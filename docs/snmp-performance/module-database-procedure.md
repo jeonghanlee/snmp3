@@ -7,8 +7,9 @@ You read the devices through the shipped module: an input/output controller (IOC
 - The permission of the owner of the devices. A person must be present, as for phase 4 of [Measure device request performance](test-procedure.md).
 - The repository built with `make -j4` at its root, and the tools built with `bash docs/snmp-performance/tools/build.sh <bin_dir>`.
 - A targets file and an object list, as described in the [performance test reference](test-reference.md#inputs-of-the-measurements).
-- For the paired T3 comparison, set each target's `idle_seconds` to 60. The direct phase has a fixed 60 s idle phase; a target's value overrides the module option.
+- For the paired T3 comparison, each target's `idle_seconds` is 60. The direct phase has a fixed 60 s idle phase; a target's value overrides the module option.
 - An SNMPv3 user with read access only. The module sends GET requests only.
+- The passphrase files of each target owned by the user who runs the tool, with no group or other permission bits. Each file holds the passphrase with at most one trailing newline.
 - No other client on the devices. The tool cannot detect other clients, so stop them first and announce the hold to other users of the device.
 - Bash at the repository root, because the commands use arrays and paths relative to it.
 - Python 3 and the Base installation that `configure/RELEASE.local` names.
@@ -45,6 +46,8 @@ You read the devices through the shipped module: an input/output controller (IOC
     "${MODULE[@]}" --output "$OUT/mod-t3" --probe-binary "$BIN/device_sweep"
     ```
 
+    Optional: to record the resources of the IOC and the worker during T3, add `--sample-seconds 10` to this command. The run then writes `resources.csv` and `counters.csv` into each case directory. The [resource sampling](test-reference.md#resource-sampling) section lists the columns.
+
 5. To get the direct comparison for T3, run phase 4 of the device tool in the same session, with 10 s between devices:
 
     ```bash
@@ -58,9 +61,7 @@ You read the devices through the shipped module: an input/output controller (IOC
     python3 "$TOOLS/summarize_results.py" "$OUT"
     ```
 
-Optional: to record the resources of the IOC and the worker during T3, add `--sample-seconds 10` to the command of step 4. The run then writes `resources.csv` and `counters.csv` into each case directory. The [resource sampling](test-reference.md#resource-sampling) section lists the columns.
-
-A T2 run takes about 7 minutes per device with a second-generation network management card (NMC2) and about 3 minutes per device with a third-generation card (NMC3). A T3 run takes about 17 minutes on NMC2 and 21 minutes on NMC3. Phase 4 takes about 16 minutes per device. The [time budget](test-reference.md#time-budget-of-a-full-run) lists the details.
+A T2 run takes about 7 minutes per device with a second-generation network management card (NMC2) and about 3 minutes per device with a third-generation card (NMC3). A T3 run with a 60 s idle phase takes about 17 minutes per device; with the 300 s idle phase of the NMC3 reference inputs, it takes about 21 minutes on NMC3. Phase 4 takes about 16 minutes per device. The [time budget](test-reference.md#time-budget-of-a-full-run) lists the details.
 
 ## Verification
 
@@ -72,4 +73,4 @@ Read these fields of `module-results.json` in the output directory of each run. 
 
 The exit code of the tool is 0 for a completed run, 1 for an error, 10 for a stop, and 12 for an invalid run. The [stop rules](test-reference.md#stop-rules-of-the-module-tool) table of the reference lists what to do for each stop.
 
-A module run on a tree before declared groups, with `--groups off`, is the module baseline of T2 and T3. It is expected to exceed the 1.5 ratio. The fixture diagnostic gives a ratio of about 26. Record such a run as the baseline.
+A run with `--groups off`, one request per record, is the module baseline of T2 and T3. It is expected to exceed the 1.5 ratio. The fixture diagnostic gives a ratio of about 26. Record such a run as the baseline.

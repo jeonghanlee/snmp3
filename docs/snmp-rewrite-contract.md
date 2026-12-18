@@ -8,11 +8,11 @@ This page covers the module as built and shipped: the commands, the startup beha
 
 **Out of scope:** the behavior of a record request over time (see [Record request behavior](snmp-record-behavior.md)); the startup configuration fields (see [Startup configuration](snmp-rewrite-config.md)); the worker protocol and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)); the migration of an existing IOC database.
 
-Abbreviations on this page: FLNK is the forward link of a record, PID is a process identifier, JSON is the JavaScript Object Notation, SNMP is the Simple Network Management Protocol, and DTYP is the device type field of a record.
+Abbreviations on this page: FLNK is the forward link of a record, PID is a process identifier, JSON is the JavaScript Object Notation, SNMP is the Simple Network Management Protocol, and DTYP is the device type field of a record. GET and SET are the SNMP read and write operations. EPICS is the Experimental Physics and Industrial Control System. A management information base (MIB) module gives names and types to SNMP objects. APC is the vendor American Power Conversion, and NMC2 and NMC3 are its network management cards. An object identifier (OID) names an SNMP object.
 
 ## Product and commands
 
-The default build produces `libsnmp3.so.1`, `libsnmp3Wire.so.1`, `libsnmp3Native.so.1` (each with a `.so` link, `SHRLIB_VERSION = 1`), `snmp3Ioc`, `snmp3Worker`, `snmp3NativeProbe`, and the Perl tools `snmp3MibCheck.pl`, `snmp3MibDraft.pl`, and `snmp3LocalizedKey.pl` against EPICS Base 7.0.10. Compilation rejects any other Base major, revision, or modification version.
+The default build produces `libsnmp3.so.1`, `libsnmp3Wire.so.1`, `libsnmp3Native.so.1` (each with a `.so` link, `SHRLIB_VERSION = 1`), `snmp3Ioc`, `snmp3Worker`, `snmp3NativeProbe`, and the Perl tools `snmp3MibCheck.pl`, `snmp3MibDraft.pl`, and `snmp3LocalizedKey.pl` against EPICS Base 7.0.10. It also installs the unit file `iocsh/snmp3Unit.iocsh`. Compilation rejects any other Base major, revision, or modification version.
 
 The support library registers thirteen IOC shell commands:
 
@@ -30,13 +30,30 @@ The support library registers thirteen IOC shell commands:
 - `snmp3Options`
 - `snmp3Show`
 
-The capability line is `owned-worker-transport; recordSupport=available`. It describes the compiled module capability. It is not a record-enable switch, and it does not claim that configuration, startup, or device communication has succeeded. Use the lifecycle report for the runtime state and the record values and alarms for request outcomes.
+`snmp3Report` prints `snmp3: Base 7.0.10; capability=owned-worker-transport; recordSupport=available`. The line names the compiled capability only. It is not a record-enable switch and does not show that configuration, startup, or device communication succeeded. The runtime report shows the lifecycle state, and record values and alarms show request outcomes.
 
-The module implements owned startup definitions, address admission queues, framed inter-process communication (IPC), and native worker supervision. Component callers use the actual scheduler, worker, and native path. Eleven `snmp3` record device support entry tables (DSETs), two `snmp3 state` DSETs (`mbbi` and `longin`), checked conversion, and terminal callbacks provide the record support through that same path.
+The module implements owned startup definitions, address admission queues, framed inter-process communication (IPC), and native worker supervision. Eleven `snmp3` record device support entry tables (DSETs) and two `snmp3 state` DSETs (`mbbi` and `longin`) share the scheduler, worker, and native path of component callers, with checked conversion and terminal callbacks.
 
-The servicing thread owns deadlines, IPC, and reap, and it never calls native session APIs. The separate capability probe opens no session. The IOC, support, and wire products exclude the native dependencies and the legacy production sources. The standard longin fixture verifies Base processing, not an SNMP request.
+The servicing thread owns deadlines, IPC, and reap, and it never calls native session APIs. The separate capability probe opens no session. The IOC, support, and wire products exclude the native dependencies and the sources of the earlier EPICS SNMP module. The standard longin fixture verifies Base processing, not an SNMP request.
 
-The [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.0.md) owns the current work. The [register of release `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/a349ba3fb5779dbe8adc291510b2634fb0ae98ac/docs/milestone-0.1.0.md) records the release verification, the observed coverage, and the remaining limitations.
+The [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.0.md) owns the unfinished work. The [register of release `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/a349ba3fb5779dbe8adc291510b2634fb0ae98ac/docs/milestone-0.1.0.md) records the release verification, the observed coverage, and the remaining limitations.
+
+## Shared library names
+
+The build installs each shared library of the module under a versioned name, the way EPICS Base does for its own libraries:
+
+| File in `lib/<arch>/` | What it is |
+| --- | --- |
+| `libsnmp3.so.1`, `libsnmp3Wire.so.1`, `libsnmp3Native.so.1` | The library. Its SONAME is the same name |
+| `libsnmp3.so`, `libsnmp3Wire.so`, `libsnmp3Native.so` | A link to the file above, used when a consumer is linked |
+
+The number is the ABI number of the module, set as `SHRLIB_VERSION` in `snmp3App/src/Makefile` and `snmp3App/native/Makefile`. It is one number for the three libraries, it is independent of the release number, and it is raised only for an incompatible change of an interface that a release has promised. A consumer records the versioned name, so an IOC linked against one number does not start against an installation that holds only another: the loader reports the missing `libsnmp3.so.<number>`.
+
+Moving from an installation without versioned names:
+
+- The build replaces the earlier unversioned file by the link of the same name.
+- A consumer built before the change names `libsnmp3.so` and keeps starting through that link.
+- A rebuild of the consumer records the versioned name.
 
 ## IOC startup behavior
 
@@ -48,7 +65,7 @@ The IOC uses Base `iocsh` and `epicsExit`. Its exit status follows these rules:
 | More than one file argument | Exit status 2 |
 | A startup file returns zero | The IOC accepts interactive commands |
 | No startup file | The IOC accepts interactive commands |
-| The interactive shell returns | Main calls `epicsExit` |
+| The interactive shell returns | Main calls `epicsExit` with status 0, or 1 when the shell result is nonzero or the state is Failed |
 
 A startup file must begin with `on error break` to propagate command errors, because the Base default script policy is `continue`. The IOC does not change that policy. A returning startup script also fails when the module retains the Failed state, even under `continue`.
 
@@ -59,8 +76,6 @@ An `exit` command returns from the current `iocsh` invocation. In a startup file
 The SNMP interface uses explicit configuration and record bindings. You migrate the startup files and databases of existing IOCs deliberately. The module excludes a legacy syntax translation adapter, and legacy record links need deliberate migration to the explicit grammar. Verification of the legacy sources qualifies only those sources, never this module.
 
 ## Record binding syntax
-
-The shipped Value API owns these exact types: signed 64-bit, unsigned 32-bit, Counter64, binary octets, object identifier (OID) arcs, IPv4, Float32, Float64, and exception tags. Accessors check tags. Binding handles own immutable profile and endpoint definitions and their configuration snapshot.
 
 A record uses the device type field `DTYP="snmp3"` and an `INST_IO` link on its input link (INP) or output link (OUT):
 
@@ -110,6 +125,8 @@ The table uses these EPICS record fields: VAL (value), LINR (linearization), OVA
 
 ## Conversion and storage rules
 
+The Value API holds these types: signed 64-bit, unsigned 32-bit, Counter64, binary octets, OID arcs, IPv4, Float32, Float64, and exception tags. Accessors check tags. Binding handles own immutable profile and endpoint definitions and their configuration snapshot.
+
 - Record conversion rejects range, precision, and capacity loss before it publishes any input or admits an unusable SET.
 - For ao-to-OpaqueFloat only, the module accepts finite binary32 rounding without changing the requested VAL. All other precision and capacity loss is an error.
 - Input rejection preserves the last complete VAL or buffer pointer (BPTR) and the element count (NORD) or LEN.
@@ -125,23 +142,24 @@ The table uses these EPICS record fields: VAL (value), LINR (linearization), OVA
 | Native protocol, security, or exception failure | The same READ or WRITE alarm of the operation, with INVALID severity |
 | Native timeout, session-open failure, send failure, or cancellation | COMM/INVALID |
 | Record deadline, worker loss, or Stopping | COMM/INVALID |
+| Endpoint state `changed` or `unverified`, with the message `engine ID changed: restart IOC` or `engine ID unverified: restart IOC` | COMM/INVALID |
 | Invalid identity | LINK/INVALID |
 
 Base owns competing record alarms, monitors, and simulation.
 
 A failed native input keeps the prior undefined flag (UDF) for ai, longin, int64in, stringin, and lsi. A successful input clears it. A waveform follows the UDF processing of Base and separately keeps a native-publication success flag. The BUSY flag is FALSE at initialization, at admission, and at a valid completion before Base record processing. The process-active flag (PACT) represents pending asynchronous work.
 
-These UDF rules describe SNMP device support, not every downstream Soft Channel record. In the qualified APC application, the compatibility serial-number lsi retains `UDF=1` despite a valid value, inherited timestamp, and zero alarm status and severity. That observed Base 7.0.10 Soft Channel limitation exists only on a Base without the EPICS-env site patch `7.0.10-site03-lsi-udf`, with which the record reads `UDF=0`; it is accepted for the GET-only application; it is not a claim that all lsi records behave this way. Consumers must distinguish this compatibility metadata from native acquisition validity.
+These UDF rules describe SNMP device support, not every downstream Soft Channel record. In the qualified APC application, the compatibility serial-number lsi retains `UDF=1` despite a valid value, inherited timestamp, and zero alarm status and severity. That observed Base 7.0.10 Soft Channel limitation exists only on a Base without the EPICS-env site patch `7.0.10-site03-lsi-udf`; with the patch the record reads `UDF=0`. The limitation is accepted for the GET-only application and does not describe all lsi records. Consumers must distinguish this compatibility metadata from native acquisition validity.
 
 ## Startup configuration contract
 
 - Schema-1 strict JSON defines complete owned security, profile, endpoint, and binding snapshots.
 - A failed load preserves the exact published snapshot and revision.
 - A successful load before the freeze replaces the whole configuration.
-- A successful first API binding, `AfterFinishDevSup`, or `snmp3Stop` freezes every setting.
+- The `AtIocBuild` hook, a successful first API binding, `AfterFinishDevSup`, or `snmp3Stop` freezes every setting.
 - Isolated database cleanup does not permit a reload.
 - SNMPv3 configuration accepts native discovery and inheritance declarations and explicit security and context engine IDs.
-- Algorithms must be advertised and callable by the selected native helper.
+- Algorithms must be advertised and callable by the selected native probe.
 - The separate native library performs discovery and sessions. Loading the configuration performs no network I/O.
 - Secret files require ownership by the effective user ID and private permissions. Reports omit secret bytes and identifiers.
 
@@ -201,7 +219,7 @@ The [module introduction](introduction.md#verification-status-of-the-module) ide
 These items are outside the accepted verification scope:
 
 - Hardware behavior beyond the APC NMC2 and NMC3 cases recorded in the [register of release `0.1.0`](https://github.com/jeonghanlee/snmp3/blob/a349ba3fb5779dbe8adc291510b2634fb0ae98ac/docs/milestone-0.1.0.md), including untested device models and physical outages beyond the recorded link and power recovery runs.
-- Predictable acquisition performance criteria and second-client load targets beyond the matched comparison with the legacy module (deferred work in the work register of release `0.2.0`).
+- Predictable acquisition performance criteria and second-client load targets beyond the matched comparison with the earlier EPICS SNMP module (deferred work in the work register of release `0.2.0`).
 - Operating systems outside the verified environments, or later products without applicable evidence.
 - Thread sanitizer (TSan) coverage beyond the test programs of the module, which the cell `tsan` runs: EPICS Base and Net-SNMP are not instrumented. Leak checking and sustained resource acceptance thresholds.
 - Stronger SNMPv3 localized-key algorithm sets beyond MD5/SHA with DES/AES-128 on hardware cards that support them.

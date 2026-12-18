@@ -8,7 +8,7 @@ This page covers the build layout, the ownership of data and threads, and the da
 
 **Out of scope:** the startup configuration fields (see [Startup configuration](snmp-rewrite-config.md)); the worker commands, limits, and timers (see [Worker commands, limits and timers](snmp-worker-reference.md)); the measured request times (see [Request performance](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/evaluation.md)).
 
-Other abbreviations on this page: YAJL is the Yet Another JSON Library, UDF is the undefined flag of a record, and VAL is the value field. JSON is JavaScript Object Notation, OID is an object identifier, PDU is an SNMP protocol data unit, and UDP is the user datagram protocol.
+Other abbreviations on this page: YAJL is the Yet Another JSON Library, UDF is the undefined flag of a record, and VAL is the value field. JSON is JavaScript Object Notation, OID is an object identifier, PDU is an SNMP protocol data unit, and UDP is the user datagram protocol. API is an application programming interface, MIB is the management information base, and PROC is the process field of a record.
 
 ## Build and runtime structure
 
@@ -16,10 +16,10 @@ The top-level Makefile selects only `configure` and `snmp3App`.
 
 - The directory `snmp3App/src` builds the Base-only support library (`libsnmp3.so.1`), a native-free shared wire library (`libsnmp3Wire.so.1`), and a separate IOC (`snmp3Ioc`).
 - The directory `snmp3App/native` builds the separate native library (`libsnmp3Native.so.1`), the capability and MIB probe (`snmp3NativeProbe`), and the address worker (`snmp3Worker`). Its `tests` directory builds an isolated native agent, an API probe, and an adapter driver.
-- The directories `snmp3App/Db`, `snmp3App/mibs`, and `snmp3App/tools` install the state databases (`snmp3Runtime.db`, `snmp3Endpoint.db`), the module MIB directory (`mibs/`), and the standalone Perl tools (`snmp3MibCheck.pl`, `snmp3MibDraft.pl`, `snmp3LocalizedKey.pl`).
+- The directories `snmp3App/Db`, `snmp3App/mibs`, `snmp3App/iocsh`, and `snmp3App/tools` install the state databases (`snmp3Runtime.db`, `snmp3Endpoint.db`), the module MIB directory (`mibs/`), the unit file (`iocsh/snmp3Unit.iocsh`, see [One startup file per unit](snmp-rewrite-config.md#one-startup-file-per-unit)), and the standalone Perl tools (`snmp3MibCheck.pl`, `snmp3MibDraft.pl`, `snmp3LocalizedKey.pl`).
 - The build requires `src` before `native`, and `src` and `native` before `native/tests`.
 
-The generated registration combines `base.dbd` and `snmp3.dbd` and keeps the actual library registrar. The IOC binary depends on `libsnmp3`, `libdbRecStd`, `libdbCore`, and `libCom`. It does not link Net-SNMP or any legacy SNMP production object. The local `configure/RELEASE.local` hook selects an existing Base installation, and the repository commits no machine-specific Base path.
+The generated registration combines `base.dbd` and `snmp3.dbd` and keeps the library registrar. The IOC binary depends on `libsnmp3`, `libdbRecStd`, `libdbCore`, and `libCom`. It does not link Net-SNMP or any legacy SNMP production object. The file `configure/RELEASE` sets `EPICS_BASE` from `EPICS_PATH`, and an optional `configure/RELEASE.local` overrides it for an existing Base installation.
 
 Each source file owns one concern:
 
@@ -29,7 +29,8 @@ Each source file owns one concern:
 | `Register.cpp` | The Base hooks and the capability, lifecycle, and configuration commands |
 | `Runtime.cpp` | One joinable event-driven module thread, the Base events, and the synchronized state |
 | `Scheduler.cpp` | Atomic address admission, the first-in, first-out (FIFO) queue, full reservations, and terminal consumption |
-| `Supervisor.cpp` | The actual spawn, IPC, deadline containment, and exact reap of the worker process |
+| `Supervisor.cpp` | The spawn, IPC, deadline containment, and exact reap of the worker process |
+| `Ipc.cpp`, `Identity.cpp` | The checked framing, typed values, and SHA256 of the wire library `libsnmp3Wire` |
 | `Json.cpp` | A bounded strict owned tree built with the YAJL JSON parser of Base |
 | `Config.cpp` | Validation of security, endpoints, bindings, secret descriptors, and the native catalogue, then publication of one immutable snapshot |
 | Binding and Value headers | Owned component data without record pointers |
@@ -39,8 +40,6 @@ Each source file owns one concern:
 | `StateSupport.cpp` | The two `snmp3 state` DSETs (`mbbi` and `longin`) for periodic and `I/O Intr` module state records |
 | `Request.cpp` | Immutable record contexts, subscription scheduling, terminal borrowing, Base callback retry, completion entry, and lifetime accounting |
 
-Native requests run in separate workers.
-
 ## Request data flow
 
 A request moves through the module in this order:
@@ -49,11 +48,11 @@ A request moves through the module in this order:
 2. The per-address scheduler forms a bounded batch from the compatible queue prefix.
 3. The supervisor sends that batch over framed inter-process communication (IPC) to the address worker.
 4. The single-session adapter of the worker calls Net-SNMP and returns owned positional results.
-5. The scheduler consumers borrow and release the reserved terminals. Releasing the charge also requires real native retirement or the reap of the worker.
+5. The scheduler consumers borrow and release the reserved terminals. Releasing the charge also requires native retirement or the reap of the worker.
 
-For a record, the first-pass DSET captures Base-prepared output and admits the request through Runtime. The servicing owner borrows a terminal, reserves the callback ownership before the enqueue, and retries queue failures.
+For a record, the first-pass DSET captures Base-prepared output and admits the request through Runtime. The servicing thread borrows a terminal, reserves the callback ownership before the enqueue, and retries queue failures.
 
-An entered callback takes the record lock and validates the exact identity. It stages the checked data and alarm, then calls the real `rset` process. Only a matching DSET completion publishes staged native input. Base selects simulation, processes monitors and the forward link (FLNK), and clears the process-active flag (PACT). The wrapper releases the terminal before it drops the record lock. Native retirement stays separate.
+An entered callback takes the record lock and validates the exact identity. It stages the checked data and alarm, then calls the `rset` process. Only a matching DSET completion publishes staged native input. Base selects simulation, processes monitors and the forward link (FLNK), and clears the process-active flag (PACT). The wrapper releases the terminal before it drops the record lock. Native retirement stays separate.
 
 A record that has cleared PACT can admit its next request while the native retirement of the previous request is pending. The next request queues behind that retirement in the per-address FIFO and keeps the deadline of its own admission. A Base reprocess therefore carries the latest value without a DSET wait or retry.
 
@@ -63,7 +62,7 @@ The native worker holds no record pointers. Transport owners and schedulers writ
 
 Only a contiguous FIFO prefix batches. Ungrouped bindings need exactly equal absolute deadlines. The members of one declared group batch whatever their deadlines and share the earliest one. The module never replays ambiguous transmitted work automatically. The [supervision page](snmp-worker-supervision.md#batching-and-declared-groups) explains the batching rules.
 
-The `snmp3RuntimeReport` command prints the address queue counters, the admission statistics of each address (`snmp3 admit:`), and the number of servicing-loop passes (`snmp3 loop:`). The counters include the generations admitted behind a retirement. The [runtime report lines](snmp-worker-reference.md#runtime-report-lines) describe the fields.
+The `snmp3RuntimeReport` command prints the address queue counters, the admission statistics of each address (`snmp3 admit:`), and the number of passes of the servicing thread (`snmp3 loop:`). The counters include the generations admitted behind a retirement. The [runtime report lines](snmp-worker-reference.md#runtime-report-lines) describe the fields.
 
 ## Ownership and dependencies
 
@@ -75,11 +74,11 @@ The lifecycle, the configuration, the native adapter, and the scheduler have sep
 
 ## Configuration data flow
 
-The IOC command passes the configuration and the absolute helper paths to Config. Config reads strict JSON and observes the real native helper through a spawn and a pipe. It reads secrets through checked descriptors and validates every reference.
+The IOC command passes the configuration and the absolute probe path to Config. Config reads strict JSON and observes the native probe through a spawn and a pipe. It reads secrets through checked descriptors and validates every reference.
 
 Candidate construction holds no Config state lock. Publication takes one mutex, checks the frozen state again, replaces the snapshot, and increments its revision. Any rejection leaves the previous snapshot and revision unchanged.
 
-The native helper enumerates the selected Net-SNMP algorithms and tests the callable hash and encryption operations. It emits bounded schema-1 JSON and opens no native session. The parent bounds the output and the duration and waits for the cleanup of the child. Native build flags are confined to the native products, and the IOC stays Base-only.
+The native probe enumerates the selected Net-SNMP algorithms and tests the callable hash and encryption operations. It emits bounded schema-1 JSON and opens no native session. The parent bounds the output and the duration and waits for the cleanup of the child. Native build flags are confined to the native products, and the IOC stays Base-only.
 
 A successful API binding owns its snapshot and freezes Config. The AfterFinishDevSup hook freezes and reports Config before Runtime readiness and PINI (process at initialization). An explicit stop also freezes Config, including a cold stop. The process-owned Config and its frozen flag survive isolated database cleanup. The numeric report omits secret values, paths, and definition identifiers. The [configuration reference](snmp-rewrite-config.md) lists the exact fields and bounds.
 
@@ -89,19 +88,19 @@ Each real registrar invocation registers the Base init hook. The process-owned R
 
 The AfterFinishDevSup hook freezes the configuration, then starts the thread and waits for its readiness event before it returns. Base then performs initial processing, including the PINI records. The servicing thread handles deadlines, nonblocking IPC, and supervision.
 
-An empty foundation has no worker and waits for a stop. Configured record requests use the same serving thread and worker ownership, with Base callback threads performing the locked record completion.
+With no configuration, the module starts no worker and waits for a stop. With records configured, the same servicing thread serves the workers, and Base callback threads complete the records under the record lock.
 
 The AtShutdown hook closes the admission permission, signals the thread, and joins it before Base reaches AfterStopScan and AfterStopCallback. The late process fallback invokes the same idempotent stop method. The module observes the exit count and the join count separately.
 
 The lifecycle mutex serializes start and stop. The operation mutex protects the startup and configuration operations, and a stop holds it across neither the join nor the record drain. A separate state mutex protects the state, the admission, the thread identity, and the counters. The callback entry mutex is released before `dbScanLock`, the `rset` process, and FLNK. The readiness, join, and entered-callback safety waits hold no state or record lock that progress needs.
 
-A stop closes the record admission, joins the native servicing, and drains borrowed terminals through Base callbacks. The 2000 ms attempt closes the producers and the entry gate on success or expiry. An expiry prevents a restart. Entered callbacks finish before AtShutdown enables detach.
+A stop closes the record admission, joins the servicing thread, and drains borrowed terminals through Base callbacks. The 2000 ms attempt closes the producers and the entry gate on success or expiry. An expiry prevents a restart. Entered callbacks finish before AtShutdown enables detach.
 
-The detached callback storage remains until the actual queue is destroyed in an isolated shutdown. A callback join alone does not permit freeing it. A non-isolated shutdown retains the storage that Base references. The [supervision page](snmp-worker-supervision.md#lifecycle-and-stop) explains the stop rules in full.
+The detached callback storage remains until the callback queue is destroyed in an isolated shutdown. A callback join alone does not permit freeing it. A non-isolated shutdown retains the storage that Base references. The [supervision page](snmp-worker-supervision.md#lifecycle-and-stop) explains the stop rules in full.
 
 ## Local native data flow
 
-The separate adapter driver loads the actual Config snapshot and binds owned definitions. One local Worker initializes Net-SNMP, checks the shared capability catalogue, and owns single-session handles. When an SNMPv3 profile omits its security engine ID, a discovery-only session resolves that ID before credentials are registered. Process-lifetime engine and user associations protect shared USM keys across contexts and across close and reopen.
+The separate adapter driver loads the Config snapshot and binds owned definitions. One local Worker initializes Net-SNMP, checks the shared capability catalogue, and owns single-session handles. When an SNMPv3 profile omits its security engine ID, a discovery-only session resolves that ID before credentials are registered. That discovery waits for the unit no longer than the time left to the deadline of the batch: the retries of the profile go first, then its timeout. Process-lifetime engine and user associations protect shared USM keys across contexts and across close and reopen.
 
 Native PDU builders consume the owned request payload. The large-file-descriptor event service merges the socket interests and the deadlines for every session. Native callbacks copy typed response storage, keep positional OIDs and the status and index, then queue one owned terminal completion. Delivery follows the native-stack unwind. A close keeps pending contexts through the native callbacks and closes each handle once.
 
@@ -111,7 +110,7 @@ Actual native agents and external UDP faults verify this library in separate pro
 
 The [supervision page](snmp-worker-supervision.md) defines the immutable bootstrap, the product and library handshake, the checked stream frames, the count and charge accounting, the per-address fairness and deadlines, and the stop and restart ownership.
 
-AfterFinishDevSup readiness precedes initial processing. AtShutdown closes dispatch and joins while the Base callback services exist. IncompleteStopped keeps the exact old worker and terminal ownership after the join. It blocks reuse until a nonblocking reconciliation settles it. An expired record drain separately blocks reuse, even after the native ownership settles. The [work register](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md) records the record coverage, rather than inferring it from a component PASS.
+IncompleteStopped keeps the exact old worker and terminal ownership after the join. It blocks reuse until a nonblocking reconciliation settles it. An expired record drain separately blocks reuse, even after the native ownership settles. The [qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md) records the record coverage instead of inferring it from a component PASS.
 
 ## Structure of the verification runs
 
@@ -119,6 +118,6 @@ The verification runs at several levels, and each level uses the shipped product
 
 - **Foundation.** The runner validates the selected Base, checks the effective build configuration, forces the application build, and checks its commands, objects, dependencies, and generated registration. It starts a private Base `caRepeater`, observes the socket ownership, then runs the actual IOC. A standard longin record with constant input 42 is processed through PROC with the processing trace enabled. The `dbpr` output must show VAL 42, UDF 0, and PACT 0. The runtime loader diagnostics establish the loaded-library paths. The runner waits for the normal IOC exit and the repeater termination. The negative startup and command-line cases retain their logs. A timeout or forced termination is a failure.
 - **Lifecycle.** The runner uses the actual IOC with the generated registration and the PINI database, the shipped Runtime library in a separate test product, and two actual Base isolated databases. The non-root failure child applies `RLIMIT_NPROC=0` before the actual module thread creation, restores its limit, and exercises the shipped Main implementation after a successful Continue-policy script. That direct Main case is supplemental module testing, not a full IOC build-failure integration test. No internal Base or thread function is substituted.
-- **Configuration.** A separate ConfigTest links to the shipped library, the real IOC startup files, and the actual native helper. Disposable secret fixtures enter the real file-validation path. External fault helpers replace only the spawned process boundary, and gated race helpers exec the actual native product. The product, source, and fixture hashes, the loaded libraries, the deadlines, and the waited cleanup identify the verification boundary of each run.
+- **Configuration.** A separate ConfigTest links to the shipped library, the real IOC startup files, and the actual native probe. Disposable secret fixtures enter the real file-validation path. External fault helpers replace only the spawned process boundary, and gated race helpers exec the actual native product. The product, source, and fixture hashes, the loaded libraries, the deadlines, and the waited cleanup identify the verification boundary of each run.
 
 The [native transport page](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-native-transport.md) and the [supervision page](snmp-worker-supervision.md) describe the native and worker levels. The [verification procedures](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-worker-verification.md) run them.

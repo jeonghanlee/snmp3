@@ -10,7 +10,7 @@ This page explains how the module admits requests, batches them, hands them to t
 
 For the qualified product snapshots, operating systems, equipment scope, resource observations, and excluded checks, see [Verification status of the module](introduction.md#verification-status-of-the-module) and [Limits of product acceptance](introduction.md#limits-of-product-acceptance). The module has no IOC command that sends a GET or SET.
 
-Abbreviations on this page: SHA256 is the secure hash algorithm with 256 bits, and SNMP is the Simple Network Management Protocol.
+Abbreviations on this page: EPICS is the Experimental Physics and Industrial Control System, SHA256 is the secure hash algorithm with 256 bits, SNMP is the Simple Network Management Protocol, and a PDU is an SNMP protocol data unit.
 
 ## Products and data flow
 
@@ -18,9 +18,9 @@ The supervision path uses these products.
 
 | Product | Ownership |
 | --- | --- |
-| `libsnmp3.so` | Config, Runtime, Scheduler, Supervisor, Conversion, Requests, and eleven device support entry tables (DSETs); EPICS Base only |
-| `libsnmp3Wire.so` | Checked framing, typed values, and SHA256; free of native code |
-| `libsnmp3Native.so` | Net-SNMP sessions, PDUs, and native event service |
+| `libsnmp3.so.1` | Config, Runtime, Scheduler, Supervisor, Conversion, Requests, Peer, eleven `snmp3` and two `snmp3 state` device support entry tables (DSETs); EPICS Base only |
+| `libsnmp3Wire.so.1` | Checked framing, typed values, and SHA256; free of native code |
+| `libsnmp3Native.so.1` | Net-SNMP sessions, PDUs, and native event service |
 | `snmp3Ioc` | Base shell, generated registration, and checked exit |
 | `snmp3NativeProbe` | Callable native catalogue; opens no device session |
 | `snmp3Worker` | One address, native sessions, callbacks, and owned responses |
@@ -89,7 +89,7 @@ Reports classify charged work as `queued`, `active`, `undelivered`, or `retireme
 
 ## IPC and worker spawn
 
-The IOC and each worker communicate over a private close-on-exec AF_UNIX SOCK_STREAM socket pair. Frames have an explicit 64-byte header (FSN5, version 1, big-endian) with a checked kind, length, identity, and direction-local sequence number. Partial and coalesced I/O is normal. Malformed framing is an address failure, and the receiver does not scan to resynchronize. The receiver discards stale data through bounded scratch space. No pointer, native structure, or platform long crosses the channel.
+The IOC and each worker communicate over a private close-on-exec `AF_UNIX` `SOCK_STREAM` socket pair. Frames have an explicit 64-byte header (FSN5, version 1, big-endian) with a checked kind, length, identity, and direction-local sequence number. Partial and coalesced I/O is normal. Malformed framing is an address failure, and the receiver does not scan to resynchronize. The receiver discards stale data through bounded scratch space. No pointer, native structure, or platform long crosses the channel.
 
 The spawn argument vector contains only the selected executable and `--ipc-fd=3`. Checked file actions map that descriptor, close all other descriptors, and send the production standard streams to `/dev/null`. The environment contains `PATH`, `LANG`, `LC_ALL`, and preflight-hashed library directories only. The module passes no secret file name, no secret bytes, and no inherited `LD_PRELOAD`.
 
@@ -97,11 +97,11 @@ Bootstrap carries the frozen definitions and credentials, and the worker never r
 
 ## Containment of worker failures
 
-The supervisor handles due deadlines before optional I/O and spawn. Expiry selects one Deadline for each nonterminal member of the equal-deadline active batch. A batch no byte of which was transmitted when a deadline of a member passes is withdrawn and the worker keeps running: the members past their deadline end with Deadline, and the others return to the front of the queue in their order.
+The supervisor handles due deadlines before optional I/O and spawn. Expiry selects one Deadline for each nonterminal member of the equal-deadline active batch. When a member's deadline passes before any byte of its batch is transmitted, the supervisor withdraws the batch and the worker keeps running: members past their deadline end with Deadline, and the others return to the queue front in their order.
 
-For a transmitted batch, deadline expiry alone does not trigger immediate containment. If the batch remains pending at its deadline, the worker closes and discards its native sessions, selects a Deadline result, and sends Result and Retired before taking the next batch. Reopening an SNMPv3 session uses discovery when its profile omits the security engine ID, and a profile of localized keys asks the unit for its engine ID before it opens. These waits of the worker for the unit are bounded by the time left to the deadline of the batch it holds, so the wait ends at the deadline at the latest and the worker returns to its channel and retires the batch within the 1000 ms grace that follows the deadline.
+For a transmitted batch, deadline expiry alone does not trigger immediate containment. If the batch remains pending at its deadline, the worker closes and discards its native sessions, selects a Deadline result, and sends Result and Retired before taking the next batch. Opening an SNMPv3 session uses discovery when its profile omits the security engine ID, and a profile of localized keys asks the unit for its engine ID before it opens. Each of these waits is bounded by the time left to the deadline of the batch the worker holds, so it ends at the deadline at the latest. The worker then returns to its channel and retires the batch within the 1000 ms grace after the deadline.
 
-Containment of a member selected Deadline, Complete or NativeFailure starts only when its Retired frame is missing 1000 ms after its deadline. A worker that sends nothing within that grace is contained, reaped, and relaunched. A matched Retired frame resets the consecutive failure count of the address. The four-attempt rate cap does not change.
+Containment of a member selected Complete or NativeFailure, or of a transmitted member selected Deadline, starts only when its Retired frame is missing 1000 ms after its deadline. A worker that sends nothing within that grace is contained, reaped, and relaunched. A matched Retired frame resets the consecutive failure count of the address. It does not reset the cap of four starts in 60000 ms.
 
 No next batch uses the slot before Retired or exact reap. Peer addresses stay independently serviced. A new epoch follows the actual reap of the old PID. Normal native close and forced termination are separate observations.
 
@@ -109,9 +109,9 @@ The timers assume runnable operating system threads. The module keeps an unreape
 
 ## Lifecycle and stop
 
-The AfterFinishDevSup hook freezes Config and starts the servicing owner before Base initial processing. The IOC hook performs no synchronous native discovery.
+The AfterFinishDevSup hook freezes Config and starts the servicing thread before Base initial processing. The IOC hook performs no synchronous native discovery.
 
-The AtShutdown hook closes admission, dispatch, and recovery. It selects Stopping for outstanding nonterminal work, requests worker close, and joins the service thread once before Base stops its callback services. Terminals already selected keep their outcome.
+The AtShutdown hook closes admission, dispatch, and recovery. It selects Stopping for outstanding nonterminal work, requests worker close, and joins the servicing thread once before Base stops its callback services. Terminals already selected keep their outcome.
 
 The runtime states are Cold, Starting, Running, Stopping, Stopped, IncompleteStopped, and Failed. IncompleteStopped retains unconsumed terminal or unreaped child ownership after the join. A later explicit stop, fallback, or start preflight performs only nonblocking reconciliation, and a start is rejected until the retained ownership settles. After that, an isolated activation can create a scheduler and worker epoch. After a failed or incomplete stop, IncompleteStopped retains up to two charged generations per handle: the consumed predecessor awaiting retirement or reap, and its successor.
 
@@ -119,7 +119,7 @@ A failed preflight, a failed thread creation, or an unexpected service failure c
 
 The AtShutdown hook permits detach only after entered processing reaches zero. Isolated queue destruction, not callback join alone, permits context release. Non-isolated shutdown retains contexts that Base references. External Base processing can extend the safety wait, so the module makes no claim about a bounded total shutdown time.
 
-The [current qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#current-required-verification-results-2026-10-08) lists the accepted lifecycle paths and the remaining reuse limitations.
+The [qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#current-required-verification-results-2026-10-08) lists the accepted lifecycle paths and the remaining reuse limitations.
 
 ## Related documentation pages
 

@@ -26,7 +26,7 @@ You build this book from the Markdown sources with mdBook in a container. The bu
     rm -rf public/powernet-460-review/evidence
     ```
 
-    Pages link to the two data files, `inputs/ap8932-oids.tsv` and `results/reference-run.json`, through repository URLs. The remaining files are tools and evidence that the build copies from `docs`.
+    The pages under `docs/snmp-performance` link to the two data files, `inputs/ap8932-oids.tsv` and `results/reference-run.json`, through repository URLs. The remaining files are tools and evidence that the build copies from `docs`.
 
 ## Verification
 
@@ -44,4 +44,6 @@ List the non-HTML files that remain below the two page directories:
 find public/snmp-performance public/powernet-460-review -type f ! -name '*.html'
 ```
 
-The command prints nothing. Confirm `public/index.html` exists and open it in a browser to follow the navigation to each page. The directory `public` is excluded from source tracking. The GitHub Actions workflow `.github/workflows/docs.yml` runs the same build and cleanup steps to deploy the book to GitHub Pages.
+The command prints nothing. Confirm `public/index.html` exists and open it in a browser to follow the navigation to each page. The directory `public` is excluded from source tracking.
+
+The GitHub Actions workflow `.github/workflows/docs.yml` runs the same build, cleanup, and checks, then checks that the build left `docs` unchanged and deploys the book to GitHub Pages.

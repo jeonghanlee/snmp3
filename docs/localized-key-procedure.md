@@ -2,7 +2,7 @@
 
 An SNMPv3 profile can hold localized keys instead of passphrases, so that the IOC host holds no passphrase. A localized key is the key of one user on one unit: it is computed from the passphrase and the engine ID of that unit (RFC 3414), and it is valid for that engine ID only. You compute the keys once, on a host that keeps the passphrases, and install only the keys on the IOC host.
 
-Abbreviations on this page: SNMP is the Simple Network Management Protocol, IOC is an EPICS input/output controller, and NMC is the network management card of an APC power distribution unit.
+Abbreviations on this page: SNMP is the Simple Network Management Protocol, IOC is an EPICS input/output controller, NMC is the network management card of an APC power distribution unit, RFC is a Request for Comments, AMSG is the alarm message field of a record, and COMM/INVALID is the alarm status COMM with the severity INVALID.
 
 ## Where the secret files live
 
@@ -13,7 +13,7 @@ Abbreviations on this page: SNMP is the Simple Network Management Protocol, IOC 
 | The configuration that names the key files | The IOC host | Readable by the effective IOC user |
 | Any of the above | A Git repository | Never |
 
-The key files are secrets: a key gives the same access to its unit as the passphrase it was computed from. They give no access to another unit, and they do not reveal the passphrase.
+The key files are secrets: a key gives the same access to its unit as the passphrase it was computed from. They give no access to another unit, and they do not reveal the passphrase. An IOC that loads the unit file `iocsh/snmp3Unit.iocsh` prints each of its lines with the macros expanded, so the console shows the key file paths and the key engine ID, though not the keys.
 
 ## Prerequisites
 
@@ -31,6 +31,8 @@ The legacy module reads one SNMPv3 parameter per line of `ver3.txt`: a name, a s
     ```bash
     mkdir -m 700 <secret_dir>
     ```
+
+    Replace `<secret_dir>` with the absolute path, in the secret store, of a directory that does not exist yet.
 
 2. Copy the legacy file from the IOC host into `<secret_dir>` over the channel that your site uses for secrets. `<ver3_file>` in the steps below is this copy.
 
@@ -69,13 +71,15 @@ The legacy module reads one SNMPv3 parameter per line of `ver3.txt`: a name, a s
 
 ## Create the passphrase files from passphrases
 
-When you hold the passphrases instead of a legacy file, the steps write each one into its own file on the key host, read from the terminal so that it appears on no command line. A passphrase holds 8 to 1024 bytes and no control character.
+When you hold the passphrases instead of a legacy file, these steps read each one from the terminal, so it appears on no command line, and write it into its own file on the key host. A passphrase holds 8 to 1024 bytes and no control character.
 
 1. To create a private directory in the secret store, run:
 
     ```bash
     mkdir -m 700 <secret_dir>
     ```
+
+    Replace `<secret_dir>` with the absolute path, in the secret store, of a directory that does not exist yet.
 
 2. To write the authentication passphrase into a file of mode `0600`, run the command below and type the passphrase at the prompt; the terminal does not show it:
 
@@ -100,13 +104,15 @@ When you hold the passphrases instead of a legacy file, the steps write each one
 
 ## Read the engine ID of the unit
 
-The keys depend on the engine ID of the unit, which the unit returns in the object `snmpEngineID.0` (`1.3.6.1.6.3.10.2.1.1.0`). The steps read it through a Net-SNMP client configuration in the secret store, so that no passphrase appears on a command line.
+The keys depend on the engine ID of the unit, which the unit returns in the object `snmpEngineID.0` (`1.3.6.1.6.3.10.2.1.1.0`). The steps read it through a Net-SNMP client configuration in the secret store, so that no passphrase appears on a command line. The steps use SHA, AES and `authPriv`; replace them with the algorithm set and the security level of the user. For `authNoPriv`, skip step 3.
 
 1. To start the client configuration with the user and the security level, run:
 
     ```bash
     (umask 077 && printf 'defSecurityName %s\ndefSecurityLevel authPriv\n' '<user>' > <secret_dir>/snmp.conf)
     ```
+
+    Replace `<user>` with the SNMPv3 user name of the unit.
 
 2. To add the authentication algorithm and passphrase, run:
 
@@ -126,6 +132,8 @@ The keys depend on the engine ID of the unit, which the unit returns in the obje
     SNMPCONFPATH=<secret_dir> MIBS= snmpget -v 3 -On <address> 1.3.6.1.6.3.10.2.1.1.0
     ```
 
+    Replace `<address>` with the numeric address of the unit.
+
     The output names the engine ID as hexadecimal bytes:
 
     ```text
@@ -140,17 +148,17 @@ The keys depend on the engine ID of the unit, which the unit returns in the obje
     rm <secret_dir>/snmp.conf
     ```
 
-The steps use SHA, AES and `authPriv`; replace them with the algorithm set and the security level of the user. For `authNoPriv`, skip step 3.
-
 ## Make the key files
 
-The key program `snmp3LocalizedKey.pl` reads the passphrase files, writes `auth.key` and `priv.key` into a directory, and prints the profile fields that name them. It accepts a passphrase file only when you own it and it has no group or other permission bits.
+The key program `snmp3LocalizedKey.pl` reads the passphrase files, writes `auth.key` and `priv.key` into a directory, and prints the profile fields that name them. It accepts a passphrase file only when you own it and it has no group or other permission bits. It accepts the authentication algorithms MD5 and SHA, and the privacy algorithms DES and AES (AES-128).
 
 1. To create the directory of the keys of one unit, run:
 
     ```bash
     mkdir -m 700 <key_dir>
     ```
+
+    Replace `<key_dir>` with the absolute path, on the key host, of a directory that does not exist yet.
 
 2. To name the program and its passphrase options, run:
 
@@ -182,11 +190,15 @@ The key program `snmp3LocalizedKey.pl` reads the passphrase files, writes `auth.
 
 ## Install the keys on the IOC host
 
+The steps place the keys of one unit on the IOC host and name them in its profile.
+
 1. On the IOC host, as the effective IOC user, create the directory of the keys outside any checkout:
 
     ```bash
     mkdir -m 700 <ioc_key_dir>
     ```
+
+    Replace `<ioc_key_dir>` with the absolute path, on the IOC host, of a directory that does not exist yet.
 
 2. Copy `auth.key` and `priv.key` of `<key_dir>` into `<ioc_key_dir>`, as the effective IOC user, over the channel that your site uses for secrets.
 
@@ -212,7 +224,7 @@ The key program `snmp3LocalizedKey.pl` reads the passphrase files, writes `auth.
     }
     ```
 
-    A profile of this form serves one endpoint. The loader rejects a profile that also holds a passphrase file, and a second endpoint that names the profile. A session of `snmp3Session` takes the same fields as options.
+    Replace `<profile_id>` with the `id` of the profile. A profile of this form serves one endpoint. The loader rejects a profile that also holds a passphrase file, and a second endpoint that names the profile. A session of `snmp3Session` takes the same fields as options. An IOC of several units loads `iocsh/snmp3Unit.iocsh` once per unit, with the key files and the engine ID as the macros `AUTH_KEY_FILE`, `PRIV_KEY_FILE`, and `KEY_ENGINE_ID`; see [One startup file per unit](snmp-rewrite-config.md#one-startup-file-per-unit).
 
 5. Restart the IOC. The configuration is read once at startup.
 
@@ -233,7 +245,7 @@ Between steps 2 and 4, the unit does not answer the old keys, and every record o
 A replaced card, or a card reset to its defaults, has another engine ID, and the keys of the old engine ID do not work with it. The worker reads the engine ID of the unit before it opens a session with localized keys and sends no GET or SET under another engine ID. The endpoint goes to the state `unverified`, and the IOC writes one line to its log:
 
 ```text
-snmp3 engine: endpoint=<id> state=unverified previous=<hex> current=<hex> authenticated=0 time=<UTC>
+snmp3 engine: endpoint=<endpoint_id> state=unverified previous=<hex> current=<hex> authenticated=0 time=<utc_time>
 ```
 
 The state lasts until the IOC restarts with keys for the new engine ID. A restart with the old keys returns to the same state, because the worker compares the engine ID again at the start.
@@ -254,12 +266,16 @@ Keep `<secret_dir>`, `<key_dir>`, `<ioc_key_dir>`, and the configuration that na
     gitleaks git --redact --no-banner <checkout>
     ```
 
+    Replace `<checkout>` with the absolute path of the checkout root.
+
 2. To copy the files that a commit would hold, the tracked files and the files that are neither tracked nor ignored, run in `<checkout>`:
 
     ```bash
     mkdir <tree_dir>
     git ls-files -z --cached --others --exclude-standard | rsync -a --from0 --files-from=- ./ <tree_dir>/
     ```
+
+    Replace `<tree_dir>` with the absolute path of a directory that does not exist yet.
 
 3. To scan that copy, run:
 
@@ -271,7 +287,7 @@ Each scan ends with the line `no leaks found`. Record a finding with its file, i
 
 ## Verification
 
-To show the state of each endpoint, run `snmp3RuntimeReport` in the IOC shell. An endpoint whose unit has the engine ID of its keys shows `state=normal`:
+To show the state of each endpoint, run `snmp3RuntimeReport` in the IOC shell. An endpoint whose unit has the engine ID of its keys shows `state=normal` in these lines of the report:
 
 ```text
 snmp3 peer: address=<address_index> state=normal

@@ -27,7 +27,7 @@ Abbreviations on this page: SNMP is the Simple Network Management Protocol.
 | InvalidRequest | Batch, binding, payload, or native representation is invalid |
 | Unreadable | Native request timed out while the library counted a reply that it could not parse |
 
-Open and admission errors use `NativeError`. An admitted operation produces one terminal completion. Wrong credentials can produce a native timeout rather than SecurityFailure. A particular key-derivation failure is qualified only when an actual native call fails, because an open failure does not prove it.
+Open and admission errors throw `NativeError`. Wrong credentials can produce a native timeout rather than SecurityFailure. A key-derivation failure counts as SecurityFailure only when a native call fails; a failed open does not prove it.
 
 ## The message size of a session
 
@@ -36,7 +36,7 @@ After a session opens, the library reads `snmpEngineMaxMessageSize.0` of the uni
 ## Checks on a native response
 
 - Error status and index stay separate from values.
-- Response count, positional OID, and storage and type checks precede copying; a GETBULK reply is checked as the bullet on GETBULK below says.
+- Response count, positional OID, and storage and type checks precede copying; a GETBULK reply is checked as the GETBULK bullet says.
 - Repeated requested OIDs remain distinct positions.
 - The transport rejects missing, extra, reordered, or inconsistent duplicate variable bindings (varbinds) in the reply to a GET or a SET.
 - A GET batch of consecutive instances of one column of an SNMPv2c or SNMPv3 endpoint is sent as one GETBULK that names the instance before the first one and asks for one row per binding. Its reply is not checked by position: each row reaches the binding that has its OID, a row the unit left out is NoSuchInstance for its binding, a row that is not of the column or the end of the MIB view ends the rows and the bindings left are NoSuchInstance, a reply that stops short of the rows asked for with neither of these ends as ProtocolFailure with the error status 1 (tooBig) and the error index 0, and rows that repeat or whose last arc does not rise end as ResponseRejected. An error index is checked against the one variable of the request.
@@ -58,6 +58,6 @@ After a session opens, the library reads `snmpEngineMaxMessageSize.0` of the uni
 
 ## Limits of the representation
 
-On the verified Linux x86_64 native selection, `MAX_SUBID` is 4294967295. The native OID parser also limits `firstArc * 40 + secondArc` to that value. The transport rejects unsupported SET and binding OIDs before dispatch. The broader owned arc representation of Config does not bypass this native restriction.
+With the verified Net-SNMP build on Linux x86_64, `MAX_SUBID` is 4294967295. The native OID parser also limits `firstArc * 40 + secondArc` to that value. The transport rejects unsupported SET and binding OIDs before dispatch. The broader owned arc representation of Config does not bypass this native restriction.
 
 The setting `checkRanges=false` cannot bypass wire or storage safety. The library reports native truncation as observed output and never reconstructs lost integer bits. EPICS device support applies additional [record conversion and storage rules](snmp-rewrite-contract.md#conversion-and-storage-rules).

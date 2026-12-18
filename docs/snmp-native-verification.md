@@ -1,6 +1,6 @@
 # Verify the native transport
 
-The native verification of the input/output controller (IOC) builds the real products, runs a direct native preflight, runs the actual adapter matrix against a real native agent, and repeats that matrix with separate address sanitizer (ASan) and undefined behavior sanitizer (UBSan) products. The tests use the user datagram protocol (UDP) of a real native agent and the Experimental Physics and Industrial Control System (EPICS) Base. A final regression covers the foundation, lifecycle, and configuration paths.
+The native verification of the input/output controller (IOC) builds the real products, runs a direct native preflight, and runs the adapter matrix against a real native agent. It then repeats the matrix with separate address sanitizer (ASan) and undefined behavior sanitizer (UBSan) products. The tests use the user datagram protocol (UDP) of a real native agent and the Experimental Physics and Industrial Control System (EPICS) Base. A final regression covers the foundation, lifecycle, and configuration paths.
 
 ## Prerequisites
 
@@ -50,13 +50,13 @@ The regression rebuilds and runs the real IOC and Config paths.
 
 ## Verification
 
-Each check prints one line that names its result file. A passing run prints `PASS:` followed by the absolute path of `results.json` in the output directory:
+Each run ends with one line that names its result file. A passing run prints `PASS:` followed by the absolute path of `results.json` in the output directory:
 
 ```text
 PASS: /home/<user>/<checkout>/work/native-preflight/results.json
 ```
 
-Replace `<user>` and `<checkout>` with the home directory and the checkout directory of your build host. The four checks of steps 2, 3, 4, and 6 must each print `PASS:`. Neither phase alone is full implementation acceptance.
+Replace `<user>` and `<checkout>` with the home directory and the checkout directory of your build host. The four checks of steps 2, 3, 4, and 6 must each print `PASS:`. Neither the preflight nor the adapter phase alone is full acceptance.
 
 The native runners create mode-0700 result directories and mode-0600 secret files and agent configuration files. Adapter and regression JSON fixture permissions follow the process umask. The configuration regression also creates secret fixtures with deliberately invalid permissions. Keep these files inside their private result directories.
 
@@ -64,8 +64,8 @@ A separate real native agent listens only on owned unprivileged IPv4 and IPv6 lo
 
 A PASS means all checks in that invocation passed. The file `results.json` identifies the sources, the selected headers, the products, and the loaded libraries. The command receipts include the return and reap status, the timing, and the forced-cleanup classification. The runner waits for every owned child. Secret sentinels and sanitizer diagnostics must be absent from the recorded output.
 
-The option `--sanitizers` instruments the native library, the helper, the driver, and the native fixtures with ASan and UBSan. Base, Config support, and the system and vendor native dependencies stay uninstrumented. Leak detection is disabled, so this is an access and undefined-behavior verification, not a leak or resource qualification.
+The option `--sanitizers` instruments the native library, the probe, the driver, and the native fixtures with ASan and UBSan. Base, Config support, and the system and vendor native dependencies stay uninstrumented. Leak detection is disabled, so this is an access and undefined-behavior verification, not a leak or resource qualification.
 
 The real file-descriptor exhaustion case first opens and closes a native session and executes an actual local admission rejection. It releases its held descriptors on the failed open before the fixture unwinds. This case qualifies an initialized native process.
 
-Privilege-dependent wrong-owner secret cells can remain explicitly NOT RUN. Historical owner receipts apply only to their original source and product hashes. The [startup configuration reference](snmp-rewrite-config.md) defines the configuration validation, the report and help output, and the startup behavior.
+Privilege-dependent wrong-owner secret cells can remain explicitly NOT RUN. An owner receipt applies only to the source and product hashes it records. The [startup configuration reference](snmp-rewrite-config.md) defines the configuration validation, the report and help output, and the startup behavior.

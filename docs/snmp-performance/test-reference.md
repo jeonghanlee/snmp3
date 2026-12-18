@@ -20,7 +20,7 @@ In this page, NMC2 and NMC3 name the second and third generation of the network 
 
 The targets file is JSON. Keep it outside the repository, because it holds addresses and secret file paths.
 
-```text
+```json
 {"targets": [{"label": "unit-a", "address": "<numeric_address>", "port": 161, "user": "<name>",
   "authAlgorithm": "SHA", "privAlgorithm": "AES",
   "authSecretFile": "/abs/auth", "privSecretFile": "/abs/priv", "group_size": 28}]}
@@ -95,8 +95,6 @@ For the module path, the module ratio must be at most 1.25 times the direct rati
 
 When the K\* rule gives `kstar: null`, phases 2 and 3 use the best K of phase 1. Set `kstar` in `kstar.json` to override it. The run with a legacy client present set 32 for NMC2.
 
-A stop shows on the console as a step with return code 10 and in the phase JSON under `stopped`. The tool keeps the rows measured before the stop, and it skips the device for the rest of that phase.
-
 ## Terms of the module database tool
 
 | Term | Meaning |
@@ -108,7 +106,7 @@ A stop shows on the console as a step with return code 10 and in the phase JSON 
 | sustained | Without `--once`: the tiers run on their own periods of 5, 10, and 60 s for `--seconds` (default 900) |
 | gate | A record that holds every scan until the idle phase has ended |
 | second client | `device_sweep probefor`: sequential GET attempts of one object (`sysUpTime` on devices), sleeping one second after each result, alone during idle and then alongside the schedule |
-| lost | A processing of a record with status COMM and no message |
+| lost | A processing of a record with status COMM, other than an unsent record |
 | unsent | A record that expired with the message `deadline before send` |
 | invalid | A run with an unsent record: the deadline is shorter than the queue wait |
 
@@ -151,7 +149,7 @@ The module sends about 25 times as many requests as the direct pass for the same
 | Per record | `per_record_ms` |
 | T3 cycles and overruns | `schedule.tiers.<tier>.cycles`, `completed`, `incomplete`, `overruns`, `p50_ms`, `max_ms`, and `schedule.overruns` (0). `incomplete` can be 1 for the cycle that runs when the run ends. |
 | T3 loss | `schedule.requests` (requests processed), `schedule.lost`, and `schedule.loss_percent` (below 0.5). The tool counts every processing of every record from its monitor, so the next cycle does not overwrite a loss. |
-| T3 second client | `second_client.idle.p95_ms`, `second_client.run.p95_ms`, and `second_client.p95_ratio`. The direct ratio is `probe_during.p95_ms` divided by `idle_probe.p95_ms` of `phase4.json`. At the default 900 s load, module probing selects 900 s and direct phase 4 selects 890 s. Identify selected durations from run inputs and counts from results; response waits affect sample counts. |
+| T3 second client | `second_client.idle.p95_ms`, `second_client.run.p95_ms`, and `second_client.p95_ratio`. The direct ratio is `probe_during.p95_ms` divided by `idle_probe.p95_ms` of `phase4.json`. At the default 900 s load, module probing selects 900 s and direct phase 4 selects 890 s. Read the selected duration from the run inputs and the sample count from the results; slow responses lower the sample count. |
 | Stop and invalid | `stopped`, `ended_early`, `invalid`, `passes[].alarms`, `passes[].watch`, `error`, `authorization` |
 
 ## Stop rules of the module tool
@@ -171,7 +169,7 @@ When a rule fires, the tool closes the IOC at once, and the worker answers the r
 
 After a stop or an error, the invocation ends and the later devices of the targets file are not measured. Run them again with a targets file that holds the rest. In a device run, passes are at least 3 s apart (`--pass-rest`) and devices are 10 s apart (`--device-rest`).
 
-The module tool runs cleanup and attempts to write `module-results.json` in its `finally` block after a handled interruption. Direct phase 4 writes `phase4.json` only after its device loop completes; an interruption can leave no result document. Neither path guarantees cleanup after SIGKILL. After an abnormal end, check for remaining owned children and incomplete results. A request already sent to a device is not recalled.
+The module tool runs cleanup and attempts to write `module-results.json` in its `finally` block after a handled interruption. Direct phase 4 writes `phase4.json` only after its device loop completes; an interruption can leave no result document. Neither path guarantees cleanup after SIGKILL. After an abnormal end, check for remaining owned children and incomplete results.
 
 ## Authorization gate for device runs
 
@@ -180,7 +178,7 @@ The option `--confirm-authorized` makes the tool refuse to start a device run wi
 The `environment` holds these values:
 
 - the date (UTC) and the hash of the tool
-- the commit of the module, and whether its product sources (`snmp3App`, `configure`, `Makefile`) are modified
+- the commit of the module and its source (git or archive), and whether its product sources (`snmp3App`, `configure`, `Makefile`) are modified (unknown for an archive)
 - the hashes of `snmp3Ioc` and `snmp3Worker`
 - the Net-SNMP version and the kernel
 - the Base path and the options of the run
@@ -197,7 +195,7 @@ Each case holds `started` and, from optional keys of the target, `model`, `card`
 | `model`, `card`, `firmware` | Optional; copied to the case row |
 | `authAlgorithm`, `privAlgorithm` | Passed to the module as given. `device_sweep` maps anything other than MD5 to SHA1 and anything other than DES to AES. |
 
-The object of the second client is `--probe-oid` (`sysUpTime` on devices, as in phase 4). The second client records at most 4096 samples, so `--seconds` is at most 4072 with it. Committed direct phase 4 uses a fixed 60 s idle phase. The module accepts `--idle-seconds`, but a target's `idle_seconds` takes precedence. Compare matched idle/load conditions and identify any difference in the run inputs.
+The object of the second client is `--probe-oid` (`sysUpTime` on devices, as in phase 4). The second client records at most 4096 samples, so `--seconds` is at most 4072 with it. Direct phase 4 uses a fixed 60 s idle phase. Compare matched idle/load conditions and identify any difference in the run inputs.
 
 ## Module tool options
 
@@ -225,7 +223,7 @@ With `--sample-seconds`, the sustained run writes two CSV files into the case di
 | `sockets` | Open socket descriptors, including IPC. This is not a native-session count; the runtime report does not print that count. |
 | `cpu_s` | User plus system CPU seconds since the process started |
 
-`counters.csv` has one row per address and sample. It holds the queue counters (`count`, `bytes`, `queued`, `active`, `undelivered`, `retirement_pending`, `behind_retirement`), the record counters (`records_active`, `records_pending`, `records_completions`, `records_enqueue_failures`), the servicing-loop passes (`loop_passes`), and the runtime `state`.
+`counters.csv` has one row per address and sample. It holds the queue counters (`count`, `bytes`, `queued`, `active`, `undelivered`, `retirement_pending`, `behind_retirement`), the record counters (`records_active`, `records_pending`, `records_completions`, `records_enqueue_failures`), the passes of the servicing thread (`loop_passes`), and the runtime `state`.
 
 ### Group counters of a chunk
 
@@ -259,7 +257,7 @@ For each device class, the report has these parts: the K\* decision, the pass ti
 
 ## Reference values and tolerance bands
 
-The reference run used 358 objects, SNMPv3 authPriv, GET only, and no other client on the devices. An earlier run with a legacy IOC polling the same units is kept in [results/reference-run.json](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/results/reference-run.json) under `legacy_client_present`.
+The reference run used 358 objects, SNMPv3 authPriv, GET only, and no other client on the devices. The run with a legacy IOC polling the same units is in [results/reference-run.json](https://github.com/jeonghanlee/snmp3/blob/master/docs/snmp-performance/results/reference-run.json) under `legacy_client_present`.
 
 The reference is the median of five repeats. The pass-time bands are a fixed share of the reference: 15 percent on NMC2 and 25 percent on NMC3. They are not the observed spread. The other rows state their share.
 
@@ -279,7 +277,7 @@ The single-object pass (K = 1) is not part of phase 1. With a legacy client pres
 
 ## Time budget of a full run
 
-A full run of phases 0 to 4 with 1b and 1c on one NMC2-class unit and one NMC3-class unit took about 1 hour 10 minutes. Phase 4 took about 33 minutes of that for both units. The fixture steps add about 10 minutes.
+A full run of phases 0 to 4 with phase 1b and the ramp on one NMC2-class unit and one NMC3-class unit took about 1 hour 10 minutes. Phase 4 took about 33 minutes of that for both units. The fixture steps add about 10 minutes.
 
 The module runs of both units add about 50 minutes. That figure covers T2 and T3 without the direct phase 4.
 
@@ -289,7 +287,7 @@ A device run of the module takes the following time, from the defaults of the to
 - T3 takes about 17 minutes on NMC2 (60 s idle, 900 s, and about 20 s of start and close) and 21 minutes on NMC3 (300 s idle).
 - The direct phase 4 takes about 16 minutes per device.
 
-For two units, that is about 1 hour 20 minutes. It is not the 35 minutes of the plan sentence, which does not include the module runs.
+For two units, that is about 1 hour 20 minutes.
 
 The T1 module command with five passes at three delays takes about 5 minutes. The baseline takes about 15 s.
 
@@ -299,4 +297,4 @@ The T1 module command with five passes at three delays takes about 5 minutes. Th
 - The second client reads only `sysUpTime`. Other services of the device are not measured.
 - The reference values come from one day on one pair of units, with no other client on them. The bands are chosen shares of the reference, not a measured distribution.
 - They cannot detect another client by themselves. Before a run, check for other pollers of the device, such as running IOCs and monitoring systems, and record what you found with the results.
-- The reference run had no 10 s rest between the two devices in phases 1 to 3, because they are different hardware. The tool applies the rest.
+- In the reference run, phases 1 to 3 had no 10 s rest between the two devices; the tool applies it.

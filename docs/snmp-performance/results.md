@@ -8,13 +8,11 @@ This page lists the reference run, the run with a legacy client present, and a s
 
 **Out of scope:** the steps that produce these results (see [Measure device request performance](test-procedure.md)).
 
-Abbreviations on this page: UDP is the user datagram protocol, and AOS is the APC operating system of a management card.
-
-In these tables, RTT is the round-trip time, K is the number of objects in one request, and p50, p95, and max are the median, the 95th percentile, and the maximum. An OID is an object identifier. NMC2 and NMC3 are two generations of the vendor network management card (NMC) of the rack power distribution unit (PDU).
+Abbreviations on this page: UDP is the user datagram protocol, and AOS is the APC operating system of a management card. In these tables, RTT is the round-trip time, K is the number of objects in one request, and p50, p95, and max are the median, the 95th percentile, and the maximum. An OID is an object identifier. NMC2 and NMC3 are two generations of the vendor network management card (NMC) of the rack power distribution unit (PDU).
 
 ## Grouped module comparison on a device
 
-This comparison uses ordinary module commit `fff3ab44a8ef5a64f9e509eeb444da07a3ee7063`, EPICS Base 7.0.10, and Net-SNMP 5.9.4.pre2. It measures GET requests on one AP8932 with hardware revision 03 and reported firmware 2.5.2.5 on 2026-11-06. The observation does not independently identify the management card generation.
+This comparison uses module commit `fff3ab44a8ef5a64f9e509eeb444da07a3ee7063`, EPICS Base 7.0.10, and Net-SNMP 5.9.4.pre2. It measures GET requests on one AP8932 with hardware revision 03 and reported firmware 2.5.2.5 on 2026-11-06. The observation does not independently identify the management card generation.
 
 The generated measurement database contains 358 objects: 321 integers and 37 octet strings, in 14 chunks with K = 28. It is distinct from the production APC application database. Both paths allow one request in flight, with a 3000 ms timeout and no retry. The module uses `maxVarbinds=32`, a 64-byte string capacity, and a 60000 ms deadline.
 
@@ -31,18 +29,18 @@ The normalized ratio is `(module load p95 / module idle p95) / (direct load p95 
 
 An order diagnostic uses direct/module/module/direct blocks, with 60 seconds before and after each 300-second load. Its two normalized ratios are 1.879967 and 0.509453 as idle baselines vary. They do not replace the failed 900-second criterion. One second-client request is lost during the second module block after 3003.281538 ms; its exact native failure cause is unresolved.
 
-These results support only the identified device and generated workload. They do not establish production speedup, predictable latency or CPU use, or the cause of the separate historical 103 ms observation. The [performance qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#m14---group-record-requests-and-wake-on-readiness-on-the-record-path) retains the criteria and evidence. Performance objectives remain deferred by the decision of 2026-11-06.
+These results support only the identified device and generated workload. They do not establish production speedup, predictable latency or CPU use, or the cause of the separate historical 103 ms observation. The [performance qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#m14---group-record-requests-and-wake-on-readiness-on-the-record-path) retains the criteria and evidence. Performance objectives are deferred (decision of 2026-11-06).
 
 ## Conditions of the reference run
 
-Net-SNMP 5.9.4 and the module at commit `03e7af45b7a2542da86af0717a78c51edf55319b` produced the results. The `net-snmp-config` tool reports the Net-SNMP version as 5.9.4.pre2. The tables describe devices by class and firmware only.
+Net-SNMP 5.9.4 (`net-snmp-config` reports 5.9.4.pre2) and the module at commit `03e7af45b7a2542da86af0717a78c51edf55319b` produced the results. The tables describe devices by class and firmware only.
 
 | Class | Model | Management card | Card firmware (APC operating system, AOS) | Rack PDU firmware |
 | --- | --- | --- | --- | --- |
 | NMC2 unit | AP8932 | NMC2 | v7.0.8 | 7.0.8 |
 | NMC3 unit | AP8932 | NMC3 | v2.5.3.2 | 2.5.2.5 |
 
-The reference run has no other client on the devices (phases 0 to 4 of the procedure, GET only). An earlier run on the same units was made while a legacy IOC built on the previous module was reading them. The legacy IOC used SNMPv3, one session per device, and 2 s polling. The tables mark that run wherever they quote it, and the table "Effect of a concurrent client" compares the two.
+The reference run has no other client on the devices (phases 0 to 4 of the procedure, GET only). An earlier run on the same units was made while a legacy IOC built on the earlier EPICS SNMP module was reading them. The legacy IOC used SNMPv3, one session per device, and 2 s polling. The tables mark that run wherever they quote it, and the table "Effect of a concurrent client" compares the two.
 
 The one-object module table was taken with the legacy client present. The record database run was taken without it. The fixture-agent figures do not involve a device.
 
@@ -60,9 +58,9 @@ The table shows the time to complete 100 requests of one integer object over SNM
 
 ## Module path with shortened wake-up waits
 
-The table shows the interval per record of 100 records through the module IOC, worker, and native path, as the median of three sweeps. The agent is the fixture agent, and the protocol is SNMPv3 authPriv. The variant is a copy of the module in which the three fixed 10 ms waits were set to 1 ms: the worker poll, the wait of the servicing thread, and the wait of its failure path. Nothing else differs.
+The table shows the interval per record of 100 records through the module IOC, worker, and native path, as the median of three sweeps. The agent is the fixture agent, and the protocol is SNMPv3 authPriv. The variant is a copy of the module at commit `03e7af4` in which the three fixed 10 ms waits were set to 1 ms: the worker poll, the wait of the servicing thread, and the wait of its failure path. Nothing else differs.
 
-| Added RTT | Module as shipped | Waits set to 1 ms |
+| Added RTT | Module at `03e7af4` | Waits set to 1 ms |
 | --- | --- | --- |
 | 0 ms | 30.8 ms | 3.3 ms |
 | 20 ms | 51.1 ms | 23.4 ms |

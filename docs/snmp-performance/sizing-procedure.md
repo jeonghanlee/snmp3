@@ -1,8 +1,8 @@
 # Size a new device
 
-You find the group size, the request timeout, and the expected device load for a new device class before you put it into a monitoring schedule. The procedure uses the cost model of two short sweeps and confirms the prediction with a sustained run.
+You find the group size, the request timeout, and the expected device load for a new device class before you put it into a monitoring schedule. The procedure measures the idle request time and a short sweep, fits a cost model, and confirms the prediction with a sustained run.
 
-Abbreviations on this page: K is the number of objects in one request.
+Abbreviations on this page: K is the number of objects in one request, and p95 is the 95th percentile. NMC2 and NMC3 are the second and third generation of the network management card (NMC) in the APC AP8932 power distribution unit.
 
 ## Prerequisites
 
@@ -45,6 +45,4 @@ Abbreviations on this page: K is the number of objects in one request.
 
 The schedule passes when no tier overruns its period, lost requests are below 0.5 percent, and the second client p95 ratio is at most 2. The [decision rules](test-reference.md#decision-rules-for-results) list these conditions.
 
-In the reference run, measured occupancy exceeded the prediction. The model omits queueing between tiers. The run predicted 15 percent and measured 32 percent on NMC2, and predicted 0.7 percent and measured 1.3 percent on NMC3. See the [prediction against measurement](results.md#prediction-against-measurement) table.
-
-The reference run measured occupancy of about 32 percent on NMC2 and 1.3 percent on NMC3. NMC2's second-client p95 ratio of 2.03 fails the limit of 2; NMC3's ratio of 0.73 passes. These observations establish no general occupancy limit. On NMC2 at K = 10, two or three requests in flight shortened a pass by 12 and 18 percent.
+In the reference run, the measured occupancy exceeded the prediction; the model omits queueing between tiers. The run predicted 15 percent and measured about 32 percent on NMC2, and predicted 0.7 percent and measured 1.3 percent on NMC3 (see the [prediction against measurement](results.md#prediction-against-measurement) table). NMC2's second-client p95 ratio of 2.03 fails the limit of 2; NMC3's ratio of 0.73 passes. These observations establish no general occupancy limit. On NMC2 at K = 10, two or three requests in flight shortened a pass by 12 and 18 percent.

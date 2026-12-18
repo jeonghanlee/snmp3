@@ -35,7 +35,7 @@ You start the input/output controller (IOC) of the module with a loaded configur
     exit
     ```
 
-5. To read the shutdown report, read the lines the IOC prints after `exit`. They end with a second `snmp3 runtime:` report.
+    The IOC prints a shutdown report that ends with a second `snmp3 runtime:` report.
 
 ## Verification
 
@@ -45,16 +45,16 @@ The capability line reads:
 snmp3: Base 7.0.10; capability=owned-worker-transport; recordSupport=available
 ```
 
-The runtime report from step 3 shows a running runtime and a ready worker for each configured address:
+Among its lines, the runtime report from step 3 shows a running runtime and a ready worker for each configured address:
 
 ```text
 snmp3 runtime: state=Running admission=1 activation=1 created=1 exited=0 joined=0
 snmp3 worker: address=1 epoch=1 pid=<pid> ready=1 closing=0 batch=0 launches=1 reaps=0 forced=0
 ```
 
-Running means the servicing owner is ready. It does not promise that a device is reachable. The value `ready=1` means the worker matched its bootstrap and its product and library identity. The `<pid>` value is not 0 while the worker lives.
+`state=Running` means the servicing thread is ready, not that a device is reachable. The value `ready=1` means the worker matched its bootstrap and its product and library identity. The `<pid>` value is not 0 while the worker lives. The `snmp3 queue:` line of each address shows the default limits `countLimit=1024` and `byteLimit=16777216` unless `snmp3QueueLimit` sets others.
 
-After `exit`, the final report shows a clean stop:
+After `exit`, the final report shows a clean stop among its lines:
 
 ```text
 snmp3 runtime: state=Stopped admission=0 activation=1 created=1 exited=1 joined=1
