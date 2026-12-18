@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2, the `0.2.0` entry of `CHANGELOG.md`, was authorized the same day and is in progress, then Release Verification 8. Items 3 and 4 are not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session; Release Verification 10 needs a clean guest. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
+Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3, the tag `0.2.0` and the GitHub release, was authorized on 2026-12-18 and is in progress; item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session; Release Verification 10 needs a clean guest. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
 
 ## Scope
 
@@ -725,7 +725,7 @@ Out of scope: M7, M8 and M9 (Backlog, D20); new criteria for the device runs.
 
 Plan Status: accepted
 Plan Acceptance: accepted by the owner on 2026-12-16; revised by D21 and accepted again the same day
-Implementation Authorization: items 1 and 2 authorized by the owner on 2026-12-17; items 3 and 4 none
+Implementation Authorization: items 1 and 2 authorized by the owner on 2026-12-17, item 3 on 2026-12-18; item 4 none
 Superseded Plan Artifacts: none
 
 1. After M12 and M13: the candidate commit; Release Verification 1 to 7 on it.
@@ -760,7 +760,7 @@ Superseded Plan Artifacts: none
 
 | Step | Action | Authorization | Expected Result | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Commit the version change and push it | Commit and Push scopes | The release commit on `origin/master` | pending |
+| 1 | Commit the version change and push it | Commit and Push scopes | The release commit on `origin/master` | `13cb09f` on `origin/master` at 2026-12-18T05:41Z (`git rev-parse HEAD @{upstream}` printed the same commit for both) |
 | 2 | Create the annotated tag `0.2.0` on the release commit | Tag create scope | The tag exists locally | pending |
 | 3 | Push the tag `0.2.0` | Tag push scope | The tag exists on `origin` | pending |
 | 4 | Create the GitHub release `0.2.0` | Release scope | The release object exists | pending |
@@ -792,7 +792,7 @@ Superseded Plan Artifacts: none
 | Release Verification 5 | 2026-12-17T09:40Z | repository at `0354849`, ordinary products of the clone | Pass | `work/rv/rv5/t1.md`, `work/rv/rv5/t2-run/`: `snmp3App` and `configure` equal those of `ff16c30`, against which M13 / T1 read the pages, and the listed statements were read again and match; the commands of M13 / T2 gave the results of M13 / T2 |
 | Release Verification 6 | 2026-12-17T20:50Z to 21:10Z | Laboratory IOC, candidate `0354849` (the products of the Debian 13 matrix), startup with the queue limits of D88 of `0.1.0` | Pass | `work/rv/rv6/rv6-20261217T205043Z` (`judge.json`): the four checks of `link_check.pl` passed, with the same tools, settle time and back time (60 s) as in `0.1.0`. All 328 input records were without alarm before the cut. The link of PDU2 was cut as in `0.1.0`, by the outlet that feeds the switch in front of it, with the approval of the owner: off by a command at 20:52:06.068Z, on at 20:57:06.650Z. The first `no reply` came at 20:52:20Z; from 60 s after the cut to the restore the 164 records of PDU2 showed `no reply` alone, and those of PDU1 stayed without alarm. The records of PDU2 were without alarm again from 20:57:27Z, 21 s after the command (22 s in `0.1.0`), with the IOC left running. The records `Bulks` of both units stayed 0, as in the run of `0.1.0`: no request held consecutive instances of one column |
 | Release Verification 7 | 2026-12-17T21:16Z to 21:59Z | Laboratory IOC, candidate `0354849` (the products of the Debian 13 matrix), startup as in Release Verification 6 | Pass | `work/rv/rv7` (`judge.out`, `*.count.json`, `t3-compare.txt`, `*.set.json`), with the tools and the rules of `0.1.0`. Three matched pairs, all six runs complete: alarm events of the 164 input records of each unit 0 and records not read 0 in every run of both modules; error lines of the IOC log 0 in the three runs of the candidate and 0, 0 and 1 in those of the earlier module (`error parsing ScopedPDU`). Median interval of new `EngineTime` values, the three runs and their median: PDU1 earlier module 1955, 1970, 2013 ms (1970), candidate 1487, 1486, 1496 ms (1487); PDU2 earlier module 1248, 1247, 1286 ms (1248), candidate 1000, 1000, 1000 ms (1000). Of the 315 records whose value did not change, 300 are equal as shown, 10 without the quotes and 5 with the `ESLO` applied, as in `0.1.0`. The three SETs of outlet 8, off then on, each allowed by the owner, with no alarm and the original state restored: earlier module on PDU1 3209 ms and 1959 ms; candidate on PDU1 1935 ms and 1695 ms; candidate on PDU2 502 ms and 406 ms. Change from `0.1.0`: the median of the candidate is 1487 ms against 1472 ms on PDU1 and 1000 ms in both on PDU2; the errors and the values read are the same; the SETs of `0.1.0` took 4206 ms and 2785 ms on PDU1 and 162 ms and 447 ms on PDU2, one SET each, so no change of the SET time is concluded |
-| Release Verification 8 | Not run | repository | Pending | none |
+| Release Verification 8 | 2026-12-18T05:41Z | repository at `13cb09f` | Pass | `work/rv/rv8.txt`: the first heading of `CHANGELOG.md` is `0.2.0`, and its entry states the three changes recorded in M11 (the condition of the `lsi` limit, the default byte limit 16777216 and the unit file); from `0354849` only `CHANGELOG.md` and this register differ |
 | Release Verification 9 | Not run | repository and GitHub | Pending | none |
 | Release Verification 10 | Not run | Rocky Linux 8.10 host | Pending | none |
 
