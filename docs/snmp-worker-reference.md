@@ -212,8 +212,6 @@ Pending-byte limits are module-owned reservation bounds, not process RSS bounds.
 | Module native session and security ledger | 33554432 bytes; 1024 live sessions and 1024 pinned associations |
 | Batch or Result payload | 2097152 bytes; at most 1024 members |
 | Ready, Retired, and Fault payload | 65536, 32768, and 8 bytes |
-| Fixed I/O scratch, per side and address | 131072 bytes |
-| Fixed control storage, per side and address | 262144 bytes; at most eight frames |
 | Native event storage | 4096 slots; at most 256 bytes per slot |
 | IOC diagnostic storage | 1048576 bytes |
 

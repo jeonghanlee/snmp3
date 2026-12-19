@@ -1,11 +1,11 @@
 # Summary
 
-[Introduction](introduction.md)
+[Documentation for the snmp3 module](introduction.md)
 
 # Concepts
 
 - [The operating problems behind snmp3](why-snmp3.md)
-- [Architecture](snmp-rewrite-architecture.md)
+- [Architecture of the snmp3 module](snmp-rewrite-architecture.md)
 - [Address worker supervision](snmp-worker-supervision.md)
 - [Record request behavior](snmp-record-behavior.md)
 
@@ -16,11 +16,14 @@
 - [Configure the module by shell commands](configure-by-commands-procedure.md)
 - [Draft and check a database against its MIB](mib-database-procedure.md)
 - [Start the IOC and check the workers](start-ioc-procedure.md)
-- [Create and rotate SNMPv3 localized keys](localized-key-procedure.md)
+- [Create SNMPv3 localized keys](localized-key-procedure.md)
+- [Rotate the passphrases of SNMPv3 localized keys](localized-key-rotation-procedure.md)
+- [Make new keys after an engine ID change](localized-key-engine-id-procedure.md)
+- [Keep the secrets out of the repository](secret-scan-procedure.md)
 
 # Reference
 
-- [Startup configuration](snmp-rewrite-config.md)
+- [Startup configuration reference](snmp-rewrite-config.md)
 - [Module contract and record support](snmp-rewrite-contract.md)
 - [Worker commands, limits and timers](snmp-worker-reference.md)
-- [Glossary](glossary.md)
+- [Glossary of terms in this book](glossary.md)

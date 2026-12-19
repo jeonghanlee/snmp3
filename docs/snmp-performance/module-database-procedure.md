@@ -73,4 +73,4 @@ Read these fields of `module-results.json` in the output directory of each run. 
 
 The exit code of the tool is 0 for a completed run, 1 for an error, 10 for a stop, and 12 for an invalid run. The [stop rules](test-reference.md#stop-rules-of-the-module-tool) table of the reference lists what to do for each stop.
 
-A run with `--groups off`, one request per record, is the module baseline of T2 and T3. It is expected to exceed the 1.5 ratio. The fixture diagnostic gives a ratio of about 26. Record such a run as the baseline.
+A run with `--groups off`, one request per record, is the module baseline of T2 and T3. It is expected to exceed the 1.5 ratio. With an added round trip of 20 ms and of 100 ms, the fixture diagnostic of 2026-10-12 gives a ratio of about 26 (7977 ms against 308 ms, and 36746 ms against 1433 ms); the [performance qualification record](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#m14---group-record-requests-and-wake-on-readiness-on-the-record-path) holds the run. Record such a run as the baseline.

@@ -121,7 +121,7 @@ the loader rejects:
 
 The worker discovers the engine ID of the unit before it opens a session of a
 key profile, and sends no GET or SET when it differs from `keyEngineId`; the
-endpoint is then `unverified`. [Create and rotate SNMPv3 localized
+endpoint is then `unverified`. [Create SNMPv3 localized
 keys](localized-key-procedure.md) describes how the key files are made.
 
 ## Endpoint fields and references
@@ -219,6 +219,19 @@ one optional final line end; other content fails with `key content rejected`.
 The immutable configuration owns the actual secret bytes. Reports and module
 errors do not include secrets or parser input snippets. Locked memory and
 complete zeroization are outside this implementation's guarantees.
+
+### Where the secret files live
+
+The table lists where each secret file of a profile with localized keys lives. The key host is the host that keeps the passphrases and computes the keys with the key program `snmp3LocalizedKey.pl`; see [Create SNMPv3 localized keys](localized-key-procedure.md).
+
+| File | Host | Owner and mode |
+| --- | --- | --- |
+| Authentication and privacy passphrase files | The key host, inside the secret store of the site | The user who runs the key program, `0600` |
+| `auth.key` and `priv.key` of a unit | The IOC host, in a directory outside any checkout | The effective IOC user, `0600` |
+| The configuration that names the key files | The IOC host | Readable by the effective IOC user |
+| Any of the above | A Git repository | Never |
+
+The key files are secrets: a key gives the same access to its unit as the passphrase it was computed from. They give no access to another unit, and they do not reveal the passphrase. An IOC that loads the unit file `iocsh/snmp3Unit.iocsh` prints each of its lines with the macros expanded, so the console shows the key file paths and the key engine ID, though not the keys.
 
 ## Native capability probe boundary
 

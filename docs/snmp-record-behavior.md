@@ -159,7 +159,7 @@ The entry into a state writes one line to the IOC log:
 snmp3 engine: endpoint=<id> state=<changed|unverified> previous=<hex> current=<hex> authenticated=<0|1> time=<UTC>
 ```
 
-`snmp3RuntimeReport` shows each address state in `snmp3 peer:` and each endpoint state with its change timestamp in `snmp3 endpoint:`. `$(P)PeerState` exposes the endpoint state as a PV (see [State of the module as records](#state-of-the-module-as-records)). Recovery is a restart of the IOC once the cause is identified. Profiles with an explicit engine ID need the updated ID in configuration, and localized-key profiles need keys generated for the updated engine ID (see [Create and rotate SNMPv3 localized keys](localized-key-procedure.md#make-new-keys-after-an-engine-id-change)).
+`snmp3RuntimeReport` shows each address state in `snmp3 peer:` and each endpoint state with its change timestamp in `snmp3 endpoint:`. `$(P)PeerState` exposes the endpoint state as a PV (see [State of the module as records](#state-of-the-module-as-records)). Recovery is a restart of the IOC once the cause is identified. Profiles with an explicit engine ID need the updated ID in configuration, and localized-key profiles need keys generated for the updated engine ID (see [Make new keys after an engine ID change](localized-key-engine-id-procedure.md)).
 
 SNMPv1 and SNMPv2c carry no engine ID, so a replaced unit cannot be told apart there.
 

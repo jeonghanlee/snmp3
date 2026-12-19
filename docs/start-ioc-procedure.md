@@ -15,7 +15,7 @@ You start the input/output controller (IOC) of the module with a loaded configur
     bin/linux-x86_64/snmp3Ioc tests/rewrite/config/startup.cmd
     ```
 
-    The IOC prints the startup trace and then the prompt `7.0.10 >`.
+    The IOC prints the startup trace and then the prompt of the IOC shell.
 
 2. At the prompt, to print the capability line, enter:
 

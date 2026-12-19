@@ -1,19 +1,10 @@
-# Create and rotate SNMPv3 localized keys
+# Create SNMPv3 localized keys
 
 An SNMPv3 profile can hold localized keys instead of passphrases, so that the IOC host holds no passphrase. A localized key is the key of one user on one unit: it is computed from the passphrase and the engine ID of that unit (RFC 3414), and it is valid for that engine ID only. You compute the keys once, on a host that keeps the passphrases, and install only the keys on the IOC host.
 
 Abbreviations on this page: SNMP is the Simple Network Management Protocol, IOC is an EPICS input/output controller, NMC is the network management card of an APC power distribution unit, RFC is a Request for Comments, AMSG is the alarm message field of a record, and COMM/INVALID is the alarm status COMM with the severity INVALID.
 
-## Where the secret files live
-
-| File | Host | Owner and mode |
-| --- | --- | --- |
-| Authentication and privacy passphrase files | The key host, inside the secret store of the site | The user who runs the key program, `0600` |
-| `auth.key` and `priv.key` of a unit | The IOC host, in a directory outside any checkout | The effective IOC user, `0600` |
-| The configuration that names the key files | The IOC host | Readable by the effective IOC user |
-| Any of the above | A Git repository | Never |
-
-The key files are secrets: a key gives the same access to its unit as the passphrase it was computed from. They give no access to another unit, and they do not reveal the passphrase. An IOC that loads the unit file `iocsh/snmp3Unit.iocsh` prints each of its lines with the macros expanded, so the console shows the key file paths and the key engine ID, though not the keys.
+[Where the secret files live](snmp-rewrite-config.md#where-the-secret-files-live) lists the host, the owner, and the mode of each file of this procedure.
 
 ## Prerequisites
 
@@ -228,63 +219,6 @@ The steps place the keys of one unit on the IOC host and name them in its profil
 
 5. Restart the IOC. The configuration is read once at startup.
 
-## Rotate the passphrases
-
-A rotation replaces the passphrases of the user on the unit and the keys of the unit together.
-
-1. Write the new passphrases into new files of a new `<secret_dir>`, as in [Create the passphrase files from passphrases](#create-the-passphrase-files-from-passphrases).
-2. Change the passphrases of the user on the unit through its management interface.
-3. Make the keys into a new `<key_dir>`, as in [Read the engine ID of the unit](#read-the-engine-id-of-the-unit) and [Make the key files](#make-the-key-files). The engine ID does not change with the passphrases.
-4. Install the keys into a new `<ioc_key_dir>`, set the new paths in the configuration, and restart the IOC, as in [Install the keys on the IOC host](#install-the-keys-on-the-ioc-host).
-5. After the IOC reads the unit, remove the old key directory from the IOC host and the old passphrase files from the secret store.
-
-Between steps 2 and 4, the unit does not answer the old keys, and every record of the unit is COMM/INVALID with the AMSG text `no reply` or `deadline before send`.
-
-## Make new keys after an engine ID change
-
-A replaced card, or a card reset to its defaults, has another engine ID, and the keys of the old engine ID do not work with it. The worker reads the engine ID of the unit before it opens a session with localized keys and sends no GET or SET under another engine ID. The endpoint goes to the state `unverified`, and the IOC writes one line to its log:
-
-```text
-snmp3 engine: endpoint=<endpoint_id> state=unverified previous=<hex> current=<hex> authenticated=0 time=<utc_time>
-```
-
-The state lasts until the IOC restarts with keys for the new engine ID. A restart with the old keys returns to the same state, because the worker compares the engine ID again at the start.
-
-1. When the card lost its users, create the user with its passphrases and algorithm set on the unit again.
-2. Read the engine ID and make the keys into a new `<key_dir>`, as in [Read the engine ID of the unit](#read-the-engine-id-of-the-unit) and [Make the key files](#make-the-key-files).
-3. Install the keys with the new `keyEngineId`, and restart the IOC, as in [Install the keys on the IOC host](#install-the-keys-on-the-ioc-host).
-
-[Another engine ID at the address](snmp-record-behavior.md#another-engine-id-at-the-address) describes the records and the report in this state.
-
-## Keep the secrets out of the repository
-
-Keep `<secret_dir>`, `<key_dir>`, `<ioc_key_dir>`, and the configuration that names them outside every checkout. The scans below find secret material in what the repository holds; `gitleaks` exits with 0 when it finds none and with 1 when it finds one.
-
-1. To scan every commit of the history, run:
-
-    ```bash
-    gitleaks git --redact --no-banner <checkout>
-    ```
-
-    Replace `<checkout>` with the absolute path of the checkout root.
-
-2. To copy the files that a commit would hold, the tracked files and the files that are neither tracked nor ignored, run in `<checkout>`:
-
-    ```bash
-    mkdir <tree_dir>
-    git ls-files -z --cached --others --exclude-standard | rsync -a --from0 --files-from=- ./ <tree_dir>/
-    ```
-
-    Replace `<tree_dir>` with the absolute path of a directory that does not exist yet.
-
-3. To scan that copy, run:
-
-    ```bash
-    gitleaks dir --redact --no-banner <tree_dir>
-    ```
-
-Each scan ends with the line `no leaks found`. Record a finding with its file, its line, and its disposition, and replace the secret it names.
-
 ## Verification
 
 To show the state of each endpoint, run `snmp3RuntimeReport` in the IOC shell. An endpoint whose unit has the engine ID of its keys shows `state=normal` in these lines of the report:
@@ -295,3 +229,5 @@ snmp3 endpoint: id=<endpoint_id> address=<address_index> state=normal
 ```
 
 The state does not show that the keys match the passphrases of the user on the unit; the records do. With matching keys, the records of the unit read without alarm. Keys of other passphrases leave every record of the unit COMM/INVALID with the AMSG text `no reply` or `deadline before send`, while the endpoint shows `state=normal`. The [startup configuration reference](snmp-rewrite-config.md#profile-fields-and-defaults) lists the fields of a profile and the rules for key files.
+
+To replace the passphrases of a user, see [Rotate the passphrases of SNMPv3 localized keys](localized-key-rotation-procedure.md). After a card is replaced or reset, see [Make new keys after an engine ID change](localized-key-engine-id-procedure.md). To check that no secret entered the repository, see [Keep the secrets out of the repository](secret-scan-procedure.md).

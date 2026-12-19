@@ -106,7 +106,7 @@ You build the module in a clone of the repository at a release tag and use its p
     <install_dir>/bin/linux-x86_64/snmp3Ioc <check_dir>/check.cmd
     ```
 
-    The IOC prints the value of the fixture object and no alarm, and then the prompt `7.0.10 >`:
+    The IOC prints the value of the fixture object and no alarm, and then the prompt of the IOC shell:
 
     ```text
     DBF_LONG:           -123 = 0xffffff85

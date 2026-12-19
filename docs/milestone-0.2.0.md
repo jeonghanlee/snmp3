@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 remains, on a clean Rocky Linux 8.10 guest to be asked of the provider session. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M15, the revision of the pages under `docs/` to `0.2.0` (D23), was accepted and authorized on 2026-12-18 and is in progress; its changed pages wait for a review with the owner. D24 split `configure-procedure.md` on 2026-12-18; D25 moved the command tables to one place the same day; both changes passed their second-person review, and `localized-key-procedure.md` waits for the rule of the technical-writing skill. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog.
+Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 passed on 2026-12-19 on a fresh Rocky Linux 8.10 guest, with one difference from the page, the prompt of the IOC, which D36 took out of the page. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M15, the revision of the pages under `docs/` to `0.2.0` (D23), was accepted and authorized on 2026-12-18 and is in progress. D24 split `configure-procedure.md` on 2026-12-18; D25 moved the command tables to one place the same day; both changes passed their second-person review. The decisions D26 to D35 of 2026-12-18 and 2026-12-19 settled the other items of the survey, and D35 split `localized-key-procedure.md` after the technical-writing skill settled its rule; these changes had their second-person review on 2026-12-19, and its findings are corrected; a third loop on the changes of D36 gave no finding above the floor. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog, and D26 added M16 there from the proposal for an automated build of the book; D34 added M17 and M18 there, two defects of the code found by the survey of the documents.
 
 ## Scope
 
@@ -31,7 +31,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
 | Release | M12 | Whole negative-control table at release readiness | Milestone | Complete | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
-| Documents | M15 | Book and documents revised to the 0.2.0 release | Milestone | In progress | No | D23, D24, D25 | Every item of the survey of 2026-12-18 that the code at the tag `0.2.0` decides is corrected or found not to hold, the book builds, and the changed pages pass a second-person review; [detail](#m15---book-and-documents-revised-to-the-020-release) |
+| Documents | M15 | Book and documents revised to the 0.2.0 release | Milestone | In progress | No | D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D35, D36 | Every item of the survey of 2026-12-18 that the code at the tag `0.2.0` decides is corrected or found not to hold, the book builds, and the changed pages pass a second-person review; [detail](#m15---book-and-documents-revised-to-the-020-release) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
 | Release | M14 | Release 0.2.0 | Milestone | In progress | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
@@ -64,6 +64,17 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D23 | The pages under `docs/` are revised to the release `0.2.0` as M15, from the survey of 2026-12-18: the items that the code at the tag decides are corrected one page at a time, and the items that need a decision of the owner wait for it. | 2026-12-18 |
 | D24 | Of the two procedure pages with subheadings, `configure-procedure.md` is split within M15: its second method and its MIB task become procedure pages of their own, and its list of library names moves to the contract page. `localized-key-procedure.md` stays one page until the rule of the technical-writing skill on the stages of one task is settled. | 2026-12-18 |
 | D25 | The command tables of the reference pages are held in one place within M15: `snmp-worker-reference.md` describes the operator and report commands with their limits, and `snmp-rewrite-config.md` keeps the rows of `snmp3Load` and `snmp3ConfigReport` and links to it. The sections on verification inside the reference pages stay where they are. | 2026-12-18 |
+| D26 | The proposal for an automated build of the book leaves `docs/`: its content becomes the Backlog unit M16, and `docs/book-automation-proposal.md` is removed from the repository, because the page describes work not done and no page of the book links to it. | 2026-12-18 |
+| D27 | The decision record `docs/decisions/snmp-worker-supervision.md` is amended to D18: its sentence on a batch no byte of which was transmitted states the withdrawal, with an `Amended` line of 2026-12-15, the date of D18. The text of D19 stays as decided: `Worker::open` and `Worker::discoverEngine` both take the bound, the only wait of an open for the unit is its engine discovery, and `docs/snmp-native-transport.md` states this. | 2026-12-19 |
+| D28 | Of the paths cited as sources, the two paths under a home directory in `docs/legacy-review.md` are replaced by the repository or source and its identity, and the home path of the session in two decision records becomes "this repository". The paths under `work/netsnmp-src` of `docs/legacy-review.md` stay, because the page states how to recreate the directory; the `<local>` lines of the decision records stay, because each states that its directory is outside the repository and gives a SHA256; and `docs/snmp-performance/tools/ORIGINS.json` stays, as the record of the origin and hash of each tool. | 2026-12-19 |
+| D29 | The output paths under `work/` in the commands and the output examples of `docs/snmp-native-verification.md` and `docs/snmp-worker-verification.md` stay: they are not cited as evidence, the reader creates them by running the commands, and `work/` is ignored by the repository. | 2026-12-19 |
+| D30 | `docs/introduction.md` gets no row for `0.2.0` in its table of qualified products: one sentence under the table points to the entries of the releases in `CHANGELOG.md`, which hold the results, so that a later release changes no row. The limit on SET in the same page states what the release checks set on the laboratory units, one outlet of each unit, and that they set no other object. | 2026-12-19 |
+| D31 | Of the values of the pages whose source the survey did not find: the ratio of about 26 of `docs/snmp-performance/module-database-procedure.md` and the 103 ms of `docs/snmp-performance/results.md` have their source in the register `docs/milestone-5dff352.md` at `6f015f8`, and each page states the condition of its value. The rows of `docs/snmp-worker-reference.md` on a fixed I/O scratch of 131072 bytes and a fixed control storage of 262144 bytes with eight frames are removed, because the code holds neither value for such storage. | 2026-12-19 |
+| D32 | The heading `Scope` of the pages under `docs/` stays until the skills agree: `markdown-authoring` asks for a `Scope` heading with an `Out of scope` line, and `technical-writing` asks for headings of 3 to 11 words that are not generic. The question is with the owner of the skills, together with the rule on subheadings of D24. | 2026-12-19 |
+| D33 | The four names of `docs/SUMMARY.md` that differ from the first heading of their page take that heading: the introduction, the architecture page, the startup configuration reference and the glossary. The other 11 pages already carry one name in both places. | 2026-12-19 |
+| D34 | The two defects of the code that the survey of the documents found are Backlog units, and the code of `0.2.0` stays: M17 for the count of lost requests of `run_module_database.py`, and M18 for the size of a result record in the group frame check of `Config.cpp`. | 2026-12-19 |
+| D35 | The technical-writing skill settled both open rules on 2026-12-19: a one-word `Scope` heading is an exception to its heading rule, so the pages of D32 stay; and a procedure page of one task whose stages chain may head each stage, while another task or a list of values is split off. `localized-key-procedure.md`, which D24 left whole, is split by that rule: it keeps the stages that create and install the keys, with its Verification section; the rotation of the passphrases, the new keys after an engine ID change, and the scan of the repository for secrets become procedure pages of their own; and its table of where the secret files live moves to `snmp-rewrite-config.md`. | 2026-12-19 |
+| D36 | `docs/installation-procedure.md` and `docs/start-ioc-procedure.md` name the prompt of the IOC shell without its text. Release Verification 10 showed `epics> `, the default of the upstream Base, where the pages showed `7.0.10 >`, the prompt of the Base that built the pages; the text of the prompt is not set by this module. | 2026-12-19 |
 
 ### Assignment History
 
@@ -752,7 +763,7 @@ Superseded Plan Artifacts: none
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release Verification 6 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 6 of `0.1.0`: every input of both units filled, then a link cut by the owner and restored, judged by `link_check.pl` | All inputs filled; `no reply` on the cut unit only; without alarm after the restore with the IOC left running | passed: `work/rv/rv6/rv6-20261217T205043Z`, 2026-12-17T21:10Z |
 | Release Verification 7 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | As Release Verification 11 of `0.1.0`: three matched pairs of 300 s with `measure_run.pl` and the three SETs of outlet 8, results set beside those of `0.1.0` | The criteria of M20 of `0.1.0` are met; the change from `0.1.0` is stated | passed: `work/rv/rv7`, 2026-12-17T21:59Z |
-| Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.0 | x86_64 | the installation procedure page, from the tag `0.2.0` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | pending |
+| Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.0 | x86_64 | the installation procedure page, from the tag `0.2.0` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | passed, 2026-12-19T09:28Z; the prompt of the IOC differs from the page |
 
 ##### Version Changes
 
@@ -798,7 +809,7 @@ Superseded Plan Artifacts: none
 | Release Verification 7 | 2026-12-17T21:16Z to 21:59Z | Laboratory IOC, candidate `0354849` (the products of the Debian 13 matrix), startup as in Release Verification 6 | Pass | `work/rv/rv7` (`judge.out`, `*.count.json`, `t3-compare.txt`, `*.set.json`), with the tools and the rules of `0.1.0`. Three matched pairs, all six runs complete: alarm events of the 164 input records of each unit 0 and records not read 0 in every run of both modules; error lines of the IOC log 0 in the three runs of the candidate and 0, 0 and 1 in those of the earlier module (`error parsing ScopedPDU`). Median interval of new `EngineTime` values, the three runs and their median: PDU1 earlier module 1955, 1970, 2013 ms (1970), candidate 1487, 1486, 1496 ms (1487); PDU2 earlier module 1248, 1247, 1286 ms (1248), candidate 1000, 1000, 1000 ms (1000). Of the 315 records whose value did not change, 300 are equal as shown, 10 without the quotes and 5 with the `ESLO` applied, as in `0.1.0`. The three SETs of outlet 8, off then on, each allowed by the owner, with no alarm and the original state restored: earlier module on PDU1 3209 ms and 1959 ms; candidate on PDU1 1935 ms and 1695 ms; candidate on PDU2 502 ms and 406 ms. Change from `0.1.0`: the median of the candidate is 1487 ms against 1472 ms on PDU1 and 1000 ms in both on PDU2; the errors and the values read are the same; the SETs of `0.1.0` took 4206 ms and 2785 ms on PDU1 and 162 ms and 447 ms on PDU2, one SET each, so no change of the SET time is concluded |
 | Release Verification 8 | 2026-12-18T05:41Z | repository at `13cb09f` | Pass | `work/rv/rv8.txt`: the first heading of `CHANGELOG.md` is `0.2.0`, and its entry states the three changes recorded in M11 (the condition of the `lsi` limit, the default byte limit 16777216 and the unit file); from `0354849` only `CHANGELOG.md` and this register differ |
 | Release Verification 9 | 2026-12-18T08:41Z | repository and GitHub | Pass | `git ls-remote --tags origin refs/tags/0.2.0 'refs/tags/0.2.0^{}'` printed `8b567dc` for the tag and `547eed7` for the commit it names, the release commit `13cb09f` with only this register changed (Release Execution 2); `gh release view 0.2.0` shows the release on that tag, published, its body the `0.2.0` entry of `CHANGELOG.md` between a bold title line and a `Full Changelog` line that compares `0.1.0` with `0.2.0` |
-| Release Verification 10 | Not run | Rocky Linux 8.10 host | Pending | none |
+| Release Verification 10 | 2026-12-19T09:21Z to 09:28Z | Fresh Rocky Linux 8.10 guest of the provider session (kernel 4.18.0-553.el8_10, 2 vCPU, 8 GiB), with no compiler, Git, Net-SNMP development files or EPICS Base before the run | Pass | Prerequisites of the page: `dnf install gcc-c++ make perl git net-snmp-devel` gave gcc-c++ 8.5.0 and Net-SNMP 5.8, and EPICS Base was built from the upstream tag `R7.0.10` (`bf11a0c`) with exit status 0. Steps of `docs/installation-procedure.md` as at the tag `0.2.0`: the clone with `--branch 0.2.0` is at `547eed7`; `make -j4` ended with exit status 0 and no warning line; the list of `bin/linux-x86_64` holds the nine programs of the page; the IOC printed `DBF_LONG: -123 = 0xffffff85` and `"NO_ALARM"` and left with exit status 0 after `exit`; `kill %?snmp3NativeAgent` ended the agent and no process of the module was left. One difference from the page: the prompt was `epics> `, the default of the upstream Base, where the page shows `7.0.10 >`. The use of the guest ended with a finished notice to the provider session. |
 
 #### M15 - Book and documents revised to the 0.2.0 release
 
@@ -813,11 +824,11 @@ A survey of 2026-12-18 read every page under `docs/` against the code at the tag
 
 ##### Scope
 
-- The pages of `docs/SUMMARY.md` (13 at the survey, 15 after the split of D24), the other pages under `docs/` (`snmp-native-reference.md`, `snmp-native-transport.md`, `snmp-native-verification.md`, `snmp-worker-verification.md`, `legacy-review.md`, `book-build.md`), and the pages under `docs/snmp-performance/`.
+- The pages of `docs/SUMMARY.md` (13 at the survey, 15 after the split of D24, 18 after the split of D35), the other pages under `docs/` (`snmp-native-reference.md`, `snmp-native-transport.md`, `snmp-native-verification.md`, `snmp-worker-verification.md`, `legacy-review.md`, `book-build.md`), and the pages under `docs/snmp-performance/`.
 - Each item of the survey is read again against the code at the tag `0.2.0`; it is corrected when the code confirms it and left unchanged when it does not.
 - Sentences are made concise and plain with the rules of the technical-writing skill; every claim, number, condition and link stays.
 
-Out of scope: `docs/milestone-0.2.0.md`, `docs/CLOSED_DOORS.md` and `CHANGELOG.md`; the code and the tools; the items that need a decision of the owner (the split of `localized-key-procedure.md`, the sections of reference pages that are not reference, which D25 leaves in place, the fate of `book-automation-proposal.md`, an amendment of the decision records, the local paths cited as sources, the output paths under `work/` of the two verification procedures, a `0.2.0` row of the introduction, values without a found source, and the heading `Scope`), until the owner decides each.
+Out of scope: `docs/milestone-0.2.0.md`, `docs/CLOSED_DOORS.md` and `CHANGELOG.md`; the code and the tools; the sections of reference pages that are not reference, which D25 leaves in place.
 
 ##### Completion Criteria
 
@@ -828,6 +839,16 @@ Out of scope: `docs/milestone-0.2.0.md`, `docs/CLOSED_DOORS.md` and `CHANGELOG.m
 - D23 (2026-12-18) opens this unit and fixes its scope.
 - D24 (2026-12-18) splits `configure-procedure.md` into three places and leaves `localized-key-procedure.md` whole.
 - D25 (2026-12-18) holds the command tables in `snmp-worker-reference.md` and leaves the verification sections of the reference pages in place.
+- D26 (2026-12-18) moves the proposal for an automated build to the Backlog unit M16 and removes its page.
+- D27 (2026-12-19) amends the decision record of worker supervision to D18 and leaves the text of D19.
+- D28 (2026-12-19) replaces the home paths cited as sources and leaves the other source lines.
+- D29 (2026-12-19) leaves the output paths under `work/` of the two verification procedures.
+- D30 (2026-12-19) links the introduction to the release results of `CHANGELOG.md` and states the range of the SET that the releases checked.
+- D31 (2026-12-19) states the condition of two values of the performance pages and removes two rows of the worker reference that the code does not support.
+- D32 (2026-12-19) leaves the heading `Scope` until the two skills agree.
+- D33 (2026-12-19) gives the four differing names of `docs/SUMMARY.md` the first heading of their page.
+- D35 (2026-12-19) records the two rules of the technical-writing skill and splits `localized-key-procedure.md` by them.
+- D36 (2026-12-19) takes the text of the IOC prompt out of the two procedure pages, after Release Verification 10 of M14.
 
 ##### Implementation Plan
 
@@ -852,9 +873,9 @@ Superseded Plan Artifacts: none
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | 2026-12-18T09:40Z | Repository, working tree on `aa51b78` | Pass | Each changed statement of the 27 pages was read against the code at the tag `0.2.0` that it names; the reading also unified the terms `servicing thread` and `probe` across the pages and corrected the bound of the open in `snmp-native-transport.md`, which limits only its discovery (`Native.cpp`, `boundWait` called from `discover` alone). At 2026-12-18T17:21Z, after the split of D24, every line of the earlier `configure-procedure.md` was found unchanged in one of the four pages that now hold it, except the two section headings, the two introductory sentences and one optional step, which the new pages restate. At 2026-12-18T21:18Z, for D25, each fact of the five rows removed from `snmp-rewrite-config.md` was found in `snmp-worker-reference.md`; the rule on an address absent from the configuration and on more than 64 addresses, and the list of the report lines, were carried there first |
-| T2 | 2026-12-18T09:42Z | Debian 13 host with Docker, image `jeonghanlee/mdbook:0.5.4` | Pass | The build command of `docs/book-build.md` exited 0 with its three INFO lines and no warning; every relative link with an anchor between the pages resolves in the built book. The build ran again at 2026-12-18T17:21Z after the split of D24 and exited 0 with the same three lines; the built book holds the two new pages and the anchor `shared-library-names` of the contract page. It ran again at 2026-12-18T21:18Z after D25 with the same result, and the three anchors that the changed text links to exist in the built worker reference |
-| T3 | 2026-12-18T09:50Z | Repository, working tree on `aa51b78` | Pass | A second-person review of every changed passage of the 27 pages and of this unit gave no finding above the floor. The changes of D24 and D25 came after this review; a second-person review of those changes at 2026-12-18T21:40Z ran the steps of the two new procedure pages as written, with the address `127.0.0.1` and a copy of `PowerNet-MIB`, found their output as the pages show it, and ended with no finding above the floor |
+| T1 | 2026-12-18T09:40Z | Repository, working tree on `aa51b78` | Pass | Each changed statement of the 27 pages was read against the code at the tag `0.2.0` that it names; the reading also unified the terms `servicing thread` and `probe` across the pages and corrected the bound of the open in `snmp-native-transport.md`, which limits only its discovery (`Native.cpp`, `boundWait` called from `discover` alone). At 2026-12-18T17:21Z, after the split of D24, every line of the earlier `configure-procedure.md` was found unchanged in one of the four pages that now hold it, except the two section headings, the two introductory sentences and one optional step, which the new pages restate. At 2026-12-18T21:18Z, for D25, each fact of the five rows removed from `snmp-rewrite-config.md` was found in `snmp-worker-reference.md`; the rule on an address absent from the configuration and on more than 64 addresses, and the list of the report lines, were carried there first. On 2026-12-19T09:38Z, for the split of D35: every line of the former `localized-key-procedure.md` was found in one of the four procedure pages or in `snmp-rewrite-config.md`, but the headings, the links that now cross pages, and three introductory sentences, which are restated; and the three commands of `secret-scan-procedure.md` ran as shown on this checkout and each scan ended with `no leaks found`. |
+| T2 | 2026-12-18T09:42Z | Debian 13 host with Docker, image `jeonghanlee/mdbook:0.5.4` | Pass | The build command of `docs/book-build.md` exited 0 with its three INFO lines and no warning; every relative link with an anchor between the pages resolves in the built book. The build ran again at 2026-12-18T17:21Z after the split of D24 and exited 0 with the same three lines; the built book holds the two new pages and the anchor `shared-library-names` of the contract page. It ran again at 2026-12-18T21:18Z after D25 with the same result, and the three anchors that the changed text links to exist in the built worker reference. On 2026-12-19T09:38Z, after the changes of D26 to D35, the build exited 0 with its three INFO lines and no warning; the book has the three pages of D35, the 18 names of `docs/SUMMARY.md` equal the first heading of their page, and the anchors that the changed links name exist. |
+| T3 | 2026-12-18T09:50Z | Repository, working tree on `aa51b78` | Pass | A second-person review of every changed passage of the 27 pages and of this unit gave no finding above the floor. The changes of D24 and D25 came after this review; a second-person review of those changes at 2026-12-18T21:40Z ran the steps of the two new procedure pages as written, with the address `127.0.0.1` and a copy of `PowerNet-MIB`, found their output as the pages show it, and ended with no finding above the floor. On 2026-12-19, by 2026-12-19T10:22Z, a second-person review of the changes of D26 to D35 and of the record of Release Verification 10, on the working tree on `6c1f051`, read every changed passage from the seat of the operator and of the next session. Its first loop gave three findings above the floor (the text of a link to the page of the engine ID change, a sentence of the entry point left from before the review with the owner, and the prerequisite of that page that named the passphrases where the steps read the passphrase files); they were corrected and the loop ended with none. A second loop gave two (this record of the review, and a scope item of M18 without a completion criterion), which were corrected. A third loop read the text taken out of the two procedure pages by D36 and gave no finding above the floor; it confirmed that the Base of the host sets the prompt `7.0.10 > ` and that the module sets none. |
 
 ##### Closure Evidence
 
@@ -869,6 +890,9 @@ Superseded Plan Artifacts: none
 | Security | M7 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D4 | The stronger sets (SHA-256, AES-256) are recorded as accepted or rejected through the worker on each unit whose card offers them; [detail](#m7---localized-keys-with-the-stronger-algorithm-sets) |
 | Records | M8 | Reply time stamp on records | Milestone | Deferred | No | D3 | Record TIME equals the worker receive time with `TSE=-2`, when an exactly equal time stamp for the values of one reply is asked for; [detail](#m8---reply-time-stamp-on-records) |
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
+| Documents | M16 | Automated build of the documentation book | Milestone | Open | No | D26 | A continuous integration job builds the book and fails on a warning, a leftover file, or a broken internal link or anchor, after the three open questions are decided; [detail](#m16---automated-build-of-the-documentation-book) |
+| Performance | M17 | Lost requests counted by the module database tool | Milestone | Not started | Yes | D34 | A `--once` run with one request left without a reply reports it as lost, and without the change it does not; [detail](#m17---lost-requests-counted-by-the-module-database-tool) |
+| Configuration | M18 | Result record size in the group frame check of the configuration | Milestone | Not started | Yes | D34 | A group that exceeds the response frame by 52 bytes for each member is rejected at load, and without the change it loads; [detail](#m18---result-record-size-in-the-group-frame-check-of-the-configuration) |
 
 ### Backlog Details
 
@@ -1064,6 +1088,181 @@ Superseded Plan Artifacts: none
 ##### Closure Evidence
 
 - none; D2 is a deferral, not completion or a performance exception.
+
+#### M16 - Automated build of the documentation book
+
+Origin: 0.2.0 / M16
+Identity History: none
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+A continuous integration job builds the documentation book with the same tool as the local build of `docs/book-build.md`, and fails on a build warning, on a leftover file and on a broken internal link or anchor. The repository holds no workflow file, and nothing publishes the book. The text of the proposal, `docs/book-automation-proposal.md`, was moved into this detail by D26; its last committed state is `477150e`.
+
+##### Scope
+
+- The build and check steps of an automated job and the inputs it needs:
+  1. Check out the repository at the commit under test.
+  2. Run the build command of the local procedure in the container.
+  3. Remove the non-Markdown files that no page links to, as in the local procedure.
+  4. Fail the job when the build prints a warning, when a non-HTML file remains below `public/snmp-performance` or `public/powernet-460-review`, or when a checker finds a broken internal link or anchor in the rendered pages.
+  5. Store `public` as a job artifact for inspection.
+- Toolchain: the container image `jeonghanlee/mdbook:0.5.4` (mdBook 0.5.4, no plugin), the same tag as `docs/book-build.md`. The tag selects the tool version; a registry tag can be replaced, so an immutable image identity requires a digest recorded for the build.
+- Link checker: the local check reads every rendered page, resolves each internal link against the output tree, and compares each anchor with the `id` attributes of the target page. The repository does not ship this checker.
+
+Out of scope: the hosting target, the publication step, and the credentials for either. Each needs a separate decision and its own observed result.
+
+##### Completion Criteria
+
+- The three open questions under Dependencies And Decisions are decided, each with its date.
+- The job runs on a commit of `master`, builds the book, and stores `public` as an artifact.
+- The job fails on each of the three conditions of step 4, shown by one run for each.
+
+##### Dependencies And Decisions
+
+- D26 (2026-12-18) places this work here and removes the proposal page.
+- Open, and the reason for the status: whether the repository ships the link checker as a tracked tool; which continuous integration system runs the job; whether and where the book is published, and who authorizes it. After a dated decision on these, the row moves to Not started, Deferred, or a retirement.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Record the decisions on the three open questions.
+2. Write the job from the steps under Scope, and the checker in the place the decision names.
+3. Run the job on a clean commit, then once for each failure condition.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Build | The job on a commit of `master` | The continuous integration system the decision names, image `jeonghanlee/mdbook:0.5.4` | The job passes and stores `public` |
+| T2 | Failure conditions | One run for each: a page that makes the build warn, a non-HTML file left below one of the two directories, a broken internal link or anchor | Same | The job fails each time, for the condition introduced |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | none | Pending | none |
+| T2 | Not run | none | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M17 - Lost requests counted by the module database tool
+
+Origin: 0.2.0 / M17
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+`classify()` of `docs/snmp-performance/tools/run_module_database.py` counts as lost a record with status `COMM` and an empty message. A record of a unit that does not answer carries the message `no reply` (`snmp3App/src/DeviceSupport.cpp`), so such a record is counted under `other_alarms`, `lost` stays 0 in a `--once` run, and the stop rule on lost requests does not act. `docs/snmp-performance/test-reference.md` defines a lost request as a processing of a record with status `COMM`, other than an unsent record. The difference was found by reading the code; no run against a unit that does not answer was made.
+
+##### Scope
+
+- The count of lost requests of `classify()` agrees with the definition of `docs/snmp-performance/test-reference.md`.
+- The page and the tool state one definition.
+
+Out of scope: the other counts of the tool, the criteria of the performance tests, and new measurements on a unit.
+
+##### Completion Criteria
+
+- A `--once` run against a fixture agent that does not answer one request reports that request as lost, and the stop rule acts on it.
+- With the change removed, the same run reports no lost request.
+
+##### Dependencies And Decisions
+
+- D34 (2026-12-19) places this work here.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Reproduce: a `--once` run against the fixture agent with one request left without a reply, and the counts it reports.
+2. Change the condition of `classify()` to the definition of the page, and compare the monitor path of the tool (`Watch`) with the same definition.
+3. Repeat the run with and without the change.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Tool | A `--once` run with one request left without a reply, with the change and without it | Linux host, fixture agent | With the change the request is reported as lost; without it `lost` is 0 |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | none | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M18 - Result record size in the group frame check of the configuration
+
+Origin: 0.2.0 / M18
+Identity History: none
+GitHub Issue: none
+Status: Not started
+
+##### Summary
+
+The check of a declared group at the load of a configuration (`snmp3App/src/Config.cpp`, the rejection `group exceeds the request frame`) adds 48 bytes for each member to the response total. A result record is 52 bytes before its value (`ResultRecordBytes` of `snmp3App/src/Ipc.h`), and the scheduler and the channel use 52. The check at load is therefore looser than the account at run time by 4 bytes for each member, at most 4096 bytes for 1024 members against the limit of 2097152 bytes. What the module does at run time with a group between the two totals is not yet observed.
+
+##### Scope
+
+- The check at load uses the size of a result record that the channel uses.
+- The behavior at run time of a group that passes the present check and exceeds the frame is observed and recorded.
+
+Out of scope: the limits themselves, the request total of the same check, and groups below the limit.
+
+##### Completion Criteria
+
+- A configuration whose group exceeds the response frame by the account of 52 bytes is rejected at load with `group exceeds the request frame`.
+- With the change removed, the same configuration loads.
+- What the code of `0.2.0` does at run time with a group between the two totals is recorded in this detail.
+
+##### Dependencies And Decisions
+
+- D34 (2026-12-19) places this work here.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Build a configuration whose group lies between the two totals, load it on the present code, and record what the module does when the group is requested.
+2. Use `ResultRecordBytes` in the check at load.
+3. Load the same configuration with and without the change.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Configuration | Load of a configuration whose group lies between the totals of 48 and of 52 bytes for each member, with the change and without it | Linux host, shipped products | Rejected with the change; loaded without it |
+| T2 | Run time | A request of that group on the code without the change, against the fixture agent | Linux host, shipped products | The observed behavior is recorded |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | none | Pending | none |
+| T2 | Not run | none | Pending | none |
+
+##### Closure Evidence
+
+- none
 
 ## History
 
