@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 passed on 2026-12-19 on a fresh Rocky Linux 8.10 guest, with one difference from the page, the prompt of the IOC, which D36 took out of the page. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M15, the revision of the pages under `docs/` to `0.2.0` (D23), was accepted and authorized on 2026-12-18 and is in progress. D24 split `configure-procedure.md` on 2026-12-18; D25 moved the command tables to one place the same day; both changes passed their second-person review. The decisions D26 to D35 of 2026-12-18 and 2026-12-19 settled the other items of the survey, and D35 split `localized-key-procedure.md` after the technical-writing skill settled its rule; these changes had their second-person review on 2026-12-19, and its findings are corrected; a third loop on the changes of D36 gave no finding above the floor. M1 to M6, M10, M12 and M13 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog, and D26 added M16 there from the proposal for an automated build of the book; D34 added M17 and M18 there, two defects of the code found by the survey of the documents.
+Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 passed on 2026-12-19 on a fresh Rocky Linux 8.10 guest, with one difference from the page, the prompt of the IOC, which D36 took out of the page. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M15, the revision of the pages under `docs/` to `0.2.0` (D23), was accepted and authorized on 2026-12-18 and is complete: its changes are on `origin/master` at `321a8df`. D24 split `configure-procedure.md` on 2026-12-18; D25 moved the command tables to one place the same day; both changes passed their second-person review. The decisions D26 to D35 of 2026-12-18 and 2026-12-19 settled the other items of the survey, and D35 split `localized-key-procedure.md` after the technical-writing skill settled its rule; these changes had their second-person review on 2026-12-19, and its findings are corrected; a third loop on the changes of D36 gave no finding above the floor. M1 to M6, M10, M12, M13 and M15 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog, and D26 added M16 there from the proposal for an automated build of the book; D34 added M17 and M18 there, two defects of the code found by the survey of the documents.
 
 ## Scope
 
@@ -31,7 +31,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Release | M11 | Changelog entry of the 0.2.0 release | Milestone | Complete | No | M10, D14, D16, D21 | Retired by D21 (2026-12-16): the `0.2.0` entry of `CHANGELOG.md` with the three changes of its detail is written by item 2 of M14; [detail](#m11---changelog-entry-of-the-020-release) |
 | Release | M12 | Whole negative-control table at release readiness | Milestone | Complete | No | M4, D22 | The whole table of `tests/rewrite/mutations/controls.json` runs through the runner of M4, its killed set is compared with that of the Python harness on the same sanitizer build (D22), and `tests/rewrite/test_record_controls.py` is removed; [detail](#m12---whole-negative-control-table-at-release-readiness) |
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
-| Documents | M15 | Book and documents revised to the 0.2.0 release | Milestone | In progress | No | D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D35, D36 | Every item of the survey of 2026-12-18 that the code at the tag `0.2.0` decides is corrected or found not to hold, the book builds, and the changed pages pass a second-person review; [detail](#m15---book-and-documents-revised-to-the-020-release) |
+| Documents | M15 | Book and documents revised to the 0.2.0 release | Milestone | Complete | No | D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D35, D36 | Every item of the survey of 2026-12-18 that the code at the tag `0.2.0` decides is corrected or found not to hold, the book builds, and the changed pages pass a second-person review; [detail](#m15---book-and-documents-revised-to-the-020-release) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
 | Release | M14 | Release 0.2.0 | Milestone | In progress | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
@@ -816,7 +816,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M15
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -879,7 +879,8 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- T1, T2 and T3 passed (Verification Results); the changes of D24 and D25 and those of D26 to D36 each passed a second-person review, the last in three loops that ended with no finding above the floor. Every item of the survey of 2026-12-18 is decided by D23 to D36.
+- Landing: the commit `477150e` carries the revision of the pages and `321a8df` the changes of D26 to D36 and the split of `localized-key-procedure.md`; `321a8df` was observed on `origin/master` at 2026-12-19T20:08Z (2026-12-19 12:08 PST) after a fetch (`git rev-parse HEAD origin/master` printed the same commit for both).
 
 ## Backlog
 
