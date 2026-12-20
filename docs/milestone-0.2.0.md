@@ -821,6 +821,7 @@ Superseded Plan Artifacts: none
 - Release objects: the release commit `13cb09f` carries the `0.2.0` entry of `CHANGELOG.md`; the annotated tag `0.2.0` (object `8b567dc`) names `547eed7`, and the GitHub release `0.2.0` is published on that tag (Release Execution 1 to 4, Release Verification 9).
 - Installation result: the page `docs/installation-procedure.md` at the tag `0.2.0` was followed on a fresh Rocky Linux 8.10 guest, and its IOC acquired from the fixture agent (Release Verification 10).
 - Next line: not opened, by D37 (2026-12-20); Release Execution 5 is not performed, and the Backlog of this document keeps M7, M8, M9, M16, M17 and M18.
+- Closure review: the closure change of this unit had a second-person review on 2026-12-20, called by the owner, in two passes. The first pass found one minor finding, that D37 and Release Execution 5 named a condition that D20 does not state, and it was corrected; the second pass found nothing above the floor. The closure change is the commit `ab163de`, pushed to `origin/master` at 2026-12-20T08:15Z (2026-12-20 00:15 PST).
 
 #### M15 - Book and documents revised to the 0.2.0 release
 
