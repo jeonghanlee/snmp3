@@ -9,7 +9,8 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: M14, the release `0.2.0` (D20), is in progress: item 1 was authorized by the owner on 2026-12-17, and on the candidate `0354849` Release Verification 1 to 7 passed on 2026-12-17, so item 1 is done; item 2 was authorized the same day and is done: the `0.2.0` entry of `CHANGELOG.md` is the release commit `13cb09f`, and Release Verification 8 passed on 2026-12-18. Item 3 was authorized on 2026-12-18 and is in progress: the tag `0.2.0` and the GitHub release `0.2.0` exist (Release Execution 2 to 4), and Release Verification 9 passed on 2026-12-18; Release Verification 10 passed on 2026-12-19 on a fresh Rocky Linux 8.10 guest, with one difference from the page, the prompt of the IOC, which D36 took out of the page. Item 4 is not authorized. The use of the Rocky Linux 8.10 guest of the matrix (G1) ended on 2026-12-17, and its shutdown was asked of the provider session. M15, the revision of the pages under `docs/` to `0.2.0` (D23), was accepted and authorized on 2026-12-18 and is complete: its changes are on `origin/master` at `321a8df`. D24 split `configure-procedure.md` on 2026-12-18; D25 moved the command tables to one place the same day; both changes passed their second-person review. The decisions D26 to D35 of 2026-12-18 and 2026-12-19 settled the other items of the survey, and D35 split `localized-key-procedure.md` after the technical-writing skill settled its rule; these changes had their second-person review on 2026-12-19, and its findings are corrected; a third loop on the changes of D36 gave no finding above the floor. M1 to M6, M10, M12, M13 and M15 are complete, and M11 was retired into item 2 of M14 by D21; M7, M8 and M9 are in the Backlog, and D26 added M16 there from the proposal for an automated build of the book; D34 added M17 and M18 there, two defects of the code found by the survey of the documents.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
+
 
 ## Scope
 
@@ -33,7 +34,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | Documents | M13 | Documents of the 0.2.0 changes | Milestone | Complete | No | M2, M3, M5, M6, M10, D14, D20 | Every page that states a behavior changed in 0.2.0 matches the code, and the commands it shows run; [detail](#m13---documents-of-the-020-changes) |
 | Documents | M15 | Book and documents revised to the 0.2.0 release | Milestone | Complete | No | D23, D24, D25, D26, D27, D28, D29, D30, D31, D32, D33, D35, D36 | Every item of the survey of 2026-12-18 that the code at the tag `0.2.0` decides is corrected or found not to hold, the book builds, and the changed pages pass a second-person review; [detail](#m15---book-and-documents-revised-to-the-020-release) |
 | Release | G1 | Rocky Linux 8.10 test host for the release checks | External gate | Complete | No | D20 | A Rocky Linux 8.10 guest is provided for the matrix of the release |
-| Release | M14 | Release 0.2.0 | Milestone | In progress | No | M11, M12, M13, G1, D20, D21 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
+| Release | M14 | Release 0.2.0 | Milestone | Complete | No | M11, M12, M13, G1, D20, D21, D37 | The matrix on both hosts, the whole negative-control table, the two-unit acceptance and the repeated comparison with the 0.1.0 results pass on the candidate; tag `0.2.0` and its GitHub release exist; [detail](#m14---release-020) |
 
 ### Decisions
 
@@ -75,6 +76,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D34 | The two defects of the code that the survey of the documents found are Backlog units, and the code of `0.2.0` stays: M17 for the count of lost requests of `run_module_database.py`, and M18 for the size of a result record in the group frame check of `Config.cpp`. | 2026-12-19 |
 | D35 | The technical-writing skill settled both open rules on 2026-12-19: a one-word `Scope` heading is an exception to its heading rule, so the pages of D32 stay; and a procedure page of one task whose stages chain may head each stage, while another task or a list of values is split off. `localized-key-procedure.md`, which D24 left whole, is split by that rule: it keeps the stages that create and install the keys, with its Verification section; the rotation of the passphrases, the new keys after an engine ID change, and the scan of the repository for secrets become procedure pages of their own; and its table of where the secret files live moves to `snmp-rewrite-config.md`. | 2026-12-19 |
 | D36 | `docs/installation-procedure.md` and `docs/start-ioc-procedure.md` name the prompt of the IOC shell without its text. Release Verification 10 showed `epics> `, the default of the upstream Base, where the pages showed `7.0.10 >`, the prompt of the Base that built the pages; the text of the prompt is not set by this module. | 2026-12-19 |
+| D37 | The canonical document of the next line `0.2.1` is not opened with the release `0.2.0`: Release Execution 5 of M14 is not performed, because no work is assigned to that line. M7, M8, M9, M16, M17 and M18 stay in the Backlog of this document, and a new release line opens its document through the release cycle when the owner assigns work to it. The owner decided this on 2026-12-20, and M14 is closed without that step. | 2026-12-20 |
 
 ### Assignment History
 
@@ -713,7 +715,7 @@ The matrix of the release runs on Debian 13 and on Rocky Linux 8.10. The Rocky L
 Origin: 0.2.0 / M14
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -735,12 +737,13 @@ Out of scope: M7, M8 and M9 (Backlog, D20); new criteria for the device runs.
 
 - D20 and D21 (2026-12-16). M12 and M13 come first; the entry of M11 is written in item 2. G1 blocked the matrix on Rocky Linux 8.10 until 2026-12-17, when it was Complete and this row returned to Not started. The clean host of Release Verification 10 is asked of the provider session after the tag `0.2.0` exists (item 3).
 - The device runs use the laboratory units under the authority of their owner; each SET of outlet 8 is confirmed by the owner, and the link cut is done by the owner.
+- D37 (2026-12-20) does not open the document of the line `0.2.1` with this release, and closes this unit without item 4.
 
 ##### Implementation Plan
 
 Plan Status: accepted
 Plan Acceptance: accepted by the owner on 2026-12-16; revised by D21 and accepted again the same day
-Implementation Authorization: items 1 and 2 authorized by the owner on 2026-12-17, item 3 on 2026-12-18; item 4 none
+Implementation Authorization: items 1 and 2 authorized by the owner on 2026-12-17, item 3 on 2026-12-18; item 4 not performed (D37)
 Superseded Plan Artifacts: none
 
 1. After M12 and M13: the candidate commit; Release Verification 1 to 7 on it.
@@ -779,7 +782,7 @@ Superseded Plan Artifacts: none
 | 2 | Create the annotated tag `0.2.0` on the release commit | Tag create scope | The tag exists locally | The annotated tag `0.2.0` (object `8b567dc`) names `547eed7`, whose parent is the release commit `13cb09f` and which changes only this register, as the tag `0.1.0` names the commit that recorded its release commit (decision of the owner, 2026-12-18) |
 | 3 | Push the tag `0.2.0` | Tag push scope | The tag exists on `origin` | `git ls-remote --tags origin refs/tags/0.2.0` printed the object `8b567dc` at 2026-12-18T08:41Z |
 | 4 | Create the GitHub release `0.2.0` | Release scope | The release object exists | Published at 2026-12-18T08:41:09Z with the title `0.2.0`, neither draft nor prerelease, its notes the `0.2.0` entry of `CHANGELOG.md` |
-| 5 | Open the canonical document of the next line `0.2.1` (conditional, D20) | Commit and Push scopes | `docs/milestone-0.2.1.md` on `origin/master` | pending |
+| 5 | Open the canonical document of the next line `0.2.1` (D20) | Commit and Push scopes | `docs/milestone-0.2.1.md` on `origin/master` | not performed (D37, 2026-12-20): the file `docs/milestone-0.2.1.md` does not exist, and no work is assigned to the line `0.2.1` |
 
 ##### Release Verification Plan
 
@@ -810,6 +813,14 @@ Superseded Plan Artifacts: none
 | Release Verification 8 | 2026-12-18T05:41Z | repository at `13cb09f` | Pass | `work/rv/rv8.txt`: the first heading of `CHANGELOG.md` is `0.2.0`, and its entry states the three changes recorded in M11 (the condition of the `lsi` limit, the default byte limit 16777216 and the unit file); from `0354849` only `CHANGELOG.md` and this register differ |
 | Release Verification 9 | 2026-12-18T08:41Z | repository and GitHub | Pass | `git ls-remote --tags origin refs/tags/0.2.0 'refs/tags/0.2.0^{}'` printed `8b567dc` for the tag and `547eed7` for the commit it names, the release commit `13cb09f` with only this register changed (Release Execution 2); `gh release view 0.2.0` shows the release on that tag, published, its body the `0.2.0` entry of `CHANGELOG.md` between a bold title line and a `Full Changelog` line that compares `0.1.0` with `0.2.0` |
 | Release Verification 10 | 2026-12-19T09:21Z to 09:28Z | Fresh Rocky Linux 8.10 guest of the provider session (kernel 4.18.0-553.el8_10, 2 vCPU, 8 GiB), with no compiler, Git, Net-SNMP development files or EPICS Base before the run | Pass | Prerequisites of the page: `dnf install gcc-c++ make perl git net-snmp-devel` gave gcc-c++ 8.5.0 and Net-SNMP 5.8, and EPICS Base was built from the upstream tag `R7.0.10` (`bf11a0c`) with exit status 0. Steps of `docs/installation-procedure.md` as at the tag `0.2.0`: the clone with `--branch 0.2.0` is at `547eed7`; `make -j4` ended with exit status 0 and no warning line; the list of `bin/linux-x86_64` holds the nine programs of the page; the IOC printed `DBF_LONG: -123 = 0xffffff85` and `"NO_ALARM"` and left with exit status 0 after `exit`; `kill %?snmp3NativeAgent` ended the agent and no process of the module was left. One difference from the page: the prompt was `epics> `, the default of the upstream Base, where the page shows `7.0.10 >`. The use of the guest ended with a finished notice to the provider session. |
+
+##### Closure Evidence
+
+- Release Verification 1 to 10 passed (Release Verification Results), and every non-final unit of the line is Complete or retired: M1 to M6, M10, M12, M13 and M15 are Complete, and M11 was retired into item 2 of this unit by D21.
+- Candidate: the commit `0354849`, on which Release Verification 1 to 7 ran, including the device acceptance with one link cut (Release Verification 6) and the device comparison with `0.1.0` (Release Verification 7) on the laboratory IOC with both units.
+- Release objects: the release commit `13cb09f` carries the `0.2.0` entry of `CHANGELOG.md`; the annotated tag `0.2.0` (object `8b567dc`) names `547eed7`, and the GitHub release `0.2.0` is published on that tag (Release Execution 1 to 4, Release Verification 9).
+- Installation result: the page `docs/installation-procedure.md` at the tag `0.2.0` was followed on a fresh Rocky Linux 8.10 guest, and its IOC acquired from the fixture agent (Release Verification 10).
+- Next line: not opened, by D37 (2026-12-20); Release Execution 5 is not performed, and the Backlog of this document keeps M7, M8, M9, M16, M17 and M18.
 
 #### M15 - Book and documents revised to the 0.2.0 release
 
