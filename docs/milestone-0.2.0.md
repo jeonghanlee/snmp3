@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. M19, the comparison of the release with the installed legacy module in numbers (D38), is Blocked on G2, the legacy IOC, and its plan is a draft whose comparison criteria the owner has not fixed. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
 
 
 ## Scope
@@ -77,6 +77,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D35 | The technical-writing skill settled both open rules on 2026-12-19: a one-word `Scope` heading is an exception to its heading rule, so the pages of D32 stay; and a procedure page of one task whose stages chain may head each stage, while another task or a list of values is split off. `localized-key-procedure.md`, which D24 left whole, is split by that rule: it keeps the stages that create and install the keys, with its Verification section; the rotation of the passphrases, the new keys after an engine ID change, and the scan of the repository for secrets become procedure pages of their own; and its table of where the secret files live moves to `snmp-rewrite-config.md`. | 2026-12-19 |
 | D36 | `docs/installation-procedure.md` and `docs/start-ioc-procedure.md` name the prompt of the IOC shell without its text. Release Verification 10 showed `epics> `, the default of the upstream Base, where the pages showed `7.0.10 >`, the prompt of the Base that built the pages; the text of the prompt is not set by this module. | 2026-12-19 |
 | D37 | The canonical document of the next line `0.2.1` is not opened with the release `0.2.0`: Release Execution 5 of M14 is not performed, because no work is assigned to that line. M7, M8, M9, M16, M17 and M18 stay in the Backlog of this document, and a new release line opens its document through the release cycle when the owner assigns work to it. The owner decided this on 2026-12-20, and M14 is closed without that step. | 2026-12-20 |
+| D38 | The comparison of `0.2.0` with the installed legacy module `snmp-1.1.0.4ja` in numbers is the Backlog unit M19, gated by G2. It has two parts: the numbers already recorded for both modules (Release Verification 7 and the register of the tag `0.1.0`, D8, M2 and M20) are collected in one table without a run, and then both modules are measured again in turn in one session on the two laboratory units with GET only, for the steady state, the start of the IOC and one link cut; it is recorded in this document; and the verdict is a set of comparison criteria that the owner fixes in the plan before the first run, and that no run changes. The owner decided this on 2026-12-20. | 2026-12-20 |
 
 ### Assignment History
 
@@ -906,6 +907,8 @@ Superseded Plan Artifacts: none
 | Documents | M16 | Automated build of the documentation book | Milestone | Open | No | D26 | A continuous integration job builds the book and fails on a warning, a leftover file, or a broken internal link or anchor, after the three open questions are decided; [detail](#m16---automated-build-of-the-documentation-book) |
 | Performance | M17 | Lost requests counted by the module database tool | Milestone | Not started | Yes | D34 | A `--once` run with one request left without a reply reports it as lost, and without the change it does not; [detail](#m17---lost-requests-counted-by-the-module-database-tool) |
 | Configuration | M18 | Result record size in the group frame check of the configuration | Milestone | Not started | Yes | D34 | A group that exceeds the response frame by 52 bytes for each member is rejected at load, and without the change it loads; [detail](#m18---result-record-size-in-the-group-frame-check-of-the-configuration) |
+| Performance | G2 | Legacy IOC for the comparison on the laboratory units | External gate | Open | No | D38 | The IOC of the earlier comparison, linked to the installed legacy module `snmp-1.1.0.4ja`, runs on the two laboratory units with the record set and the settings of the comparison |
+| Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | Blocked | No | G2, D38 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
 
 ### Backlog Details
 
@@ -1272,6 +1275,98 @@ Superseded Plan Artifacts: none
 | --- | --- | --- | --- | --- |
 | T1 | Not run | none | Pending | none |
 | T2 | Not run | none | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### G2 - Legacy IOC for the comparison on the laboratory units
+
+Origin: 0.2.0 / G2
+GitHub Issue: none
+Status: Open
+
+##### Summary
+
+The runs of M19 use the installed legacy module `snmp-1.1.0.4ja` and the module `0.2.0` on the same two laboratory units. The legacy IOC of the comparison of the tag `0.1.0` (M2 and M20 of its register) was built against the distribution Base and linked to that module; whether it still runs on the laboratory host, with the record set and the settings of the comparison, is not checked.
+
+##### Completion Criteria
+
+- An IOC linked to the installed legacy module `snmp-1.1.0.4ja` runs on the laboratory host with a record set whose objects equal those of the record set of the module `0.2.0` in the comparison, and with the settings of the deployed IOC (timeout 2 s, one retry, `MAXOIDS` per host).
+
+##### Verification Results
+
+| Observed At | Result | Evidence |
+| --- | --- | --- |
+| Not run | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M19 - Comparison of 0.2.0 with the legacy module in numbers
+
+Origin: 0.2.0 / M19
+Identity History: none
+GitHub Issue: none
+Status: Blocked
+
+##### Summary
+
+`docs/why-snmp3.md` states five operating problems of the legacy module and what the module `0.2.0` guarantees against each. The review of the legacy source (`docs/legacy-review.md`) is a reading of source with no measurement on a unit. The legacy module was measured against the candidate on the same two units in the register of the tag `0.1.0` (M2 and M20, with the installed module `snmp-1.1.0.4ja`) and in Release Verification 7 of this document, but those numbers are spread over several records, were taken in different sessions, and do not cover the start of the IOC. This unit collects them in one table and then measures both modules again in one session.
+
+##### Scope
+
+- The collection (T1): the numbers recorded for the legacy module and for `0.2.0` (the steady-state interval, the error lines of the IOC log, the effect of a link cut on the other unit, and the time of the SET of outlet 8) are taken from Release Verification 7 and from the register of the tag `0.1.0`, and are put in one table with the record that each number comes from. No unit is run for it, and a metric with no record is named in the table.
+- The new session: the installed legacy module `snmp-1.1.0.4ja` and the module `0.2.0` run in turn on the two laboratory units (PDU1 with a card of the first generation, PDU2 with a card of the second) with one record set of the same objects, and one IOC at a time.
+- The steady state (T2): three matched pairs of 300 s per module with `docs/snmp-performance/tools/measure_run.pl`; the alarm events and the records not read of each unit, the lines `error parsing ScopedPDU` and `tooBig` of the IOC log, and the median, the 95th percentile and the maximum of the interval between new values of a record.
+- The start of the IOC (T3): five starts per module; the time from `iocInit` to the first valid value of every input record, and the number of `LO read error` lines before it.
+- The link cut (T4): two cuts of the link of PDU2 per module, as in Release Verification 6, with `docs/snmp-performance/tools/link_check.pl`; on PDU1 the longest gap between new values of a record and the records in alarm, and on PDU2 the time from the restore of the link to the first valid value.
+- The comparison criteria, fixed by the owner in this plan before the first run.
+
+Out of scope: the second-client probe, a new measurement of the time of a SET (T1 collects the recorded times only), the production IOC, and any change of either module.
+
+##### Completion Criteria
+
+- The table of T1 holds every recorded number with its source, and every run of T2 to T4 is complete for both modules, with the numbers recorded in the Verification Results.
+- Each comparison criterion fixed in the plan is marked met or not met against those numbers, and no criterion was changed after the first run.
+
+##### Dependencies And Decisions
+
+- D38 (2026-12-20) places this work here and sets its scope and its verdict rule.
+- G2 blocks this work until the legacy IOC runs on the laboratory host; resume as Not started when G2 is Complete. T1 needs no unit, but the work stays in one unit and is blocked as a whole.
+- The runs use the laboratory units under the authority of their owner; the units are read with GET only, each SET of outlet 8 is confirmed by the owner, the link cut is done by the owner, and the power of PDU1 is never cut.
+
+##### Implementation Plan
+
+Plan Status: draft
+Plan Acceptance: none
+Implementation Authorization: none
+Superseded Plan Artifacts: none
+
+1. Collect the recorded numbers of both modules in one table with their sources (T1).
+2. With the owner, fix the record set of the comparison (the same objects for both modules), the settings of each module (legacy: timeout 2 s, one retry, `MAXOIDS` per host as deployed; `0.2.0`: its default profile), and the comparison criteria for each metric of T2 to T4, in this plan.
+3. Rehearse the whole path with each tool once on each module, so that the log lines, the update intervals and the first valid value can be read from the real output; the rehearsal runs are not counted.
+4. Run T2, T3 and T4 alternately between the two modules, one IOC at a time, each run at a start time of its own.
+5. Record the numbers and mark each criterion met or not met.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Document | Collect the recorded numbers of both modules from Release Verification 7 and the register of the tag `0.1.0` into one table | The register at the tag `0.1.0` and this document | One table holds each number with its source, and a metric with no record is named |
+| T2 | Device | Three matched pairs of 300 s per module, run in turn, with `measure_run.pl` | Laboratory IOC with both units, GET only | The numbers of both modules for each metric of the Scope are recorded, and each criterion is marked met or not met |
+| T3 | Device | Five starts of the IOC per module, the time to the first valid value of every input record and the `LO read error` lines before it | Laboratory IOC with both units | The numbers of both modules are recorded, and each criterion is marked met or not met |
+| T4 | Device | Two cuts of the link of PDU2 per module, by the owner, with `link_check.pl` | Laboratory IOC with both units | The gap on PDU1, the records in alarm and the time to the first valid value on PDU2 are recorded for both modules, and each criterion is marked met or not met |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | Not run | none | Pending | none |
+| T2 | Not run | none | Pending | none |
+| T3 | Not run | none | Pending | none |
+| T4 | Not run | none | Pending | none |
 
 ##### Closure Evidence
 
