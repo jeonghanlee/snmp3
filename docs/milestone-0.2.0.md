@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. M19, the comparison of the release with the installed legacy module in numbers (D38), is Blocked on G2, the legacy IOC, and its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST), with the comparison criteria still to be fixed by the owner before the first run. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. M19, the comparison of the release with the installed legacy module in numbers (D38), is Not started and Ready, G2, the legacy IOC, being Complete on 2026-12-21 (2026-12-20 PST), and its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST), with the comparison criteria C1 to C8 fixed by the owner on 2026-12-21 (2026-12-20 PST). A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
 
 
 ## Scope
@@ -907,8 +907,8 @@ Superseded Plan Artifacts: none
 | Documents | M16 | Automated build of the documentation book | Milestone | Open | No | D26 | A continuous integration job builds the book and fails on a warning, a leftover file, or a broken internal link or anchor, after the three open questions are decided; [detail](#m16---automated-build-of-the-documentation-book) |
 | Performance | M17 | Lost requests counted by the module database tool | Milestone | Not started | Yes | D34 | A `--once` run with one request left without a reply reports it as lost, and without the change it does not; [detail](#m17---lost-requests-counted-by-the-module-database-tool) |
 | Configuration | M18 | Result record size in the group frame check of the configuration | Milestone | Not started | Yes | D34 | A group that exceeds the response frame by 52 bytes for each member is rejected at load, and without the change it loads; [detail](#m18---result-record-size-in-the-group-frame-check-of-the-configuration) |
-| Performance | G2 | Legacy IOC for the comparison on the laboratory units | External gate | Open | No | D38 | The IOC of the earlier comparison, linked to the installed legacy module `snmp-1.1.0.4ja`, runs on the two laboratory units with the record set and the settings of the comparison |
-| Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | Blocked | No | G2, D38 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
+| Performance | G2 | Legacy IOC for the comparison on the laboratory units | External gate | Complete | No | D38 | The IOC of the earlier comparison, linked to the installed legacy module `snmp-1.1.0.4ja`, runs on the two laboratory units with the record set and the settings of the comparison |
+| Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | Not started | Yes | G2, D38 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
 
 ### Backlog Details
 
@@ -1284,11 +1284,11 @@ Superseded Plan Artifacts: none
 
 Origin: 0.2.0 / G2
 GitHub Issue: none
-Status: Open
+Status: Complete
 
 ##### Summary
 
-The runs of M19 use the installed legacy module `snmp-1.1.0.4ja` and the module `0.2.0` on the same two laboratory units. The legacy IOC of the comparison of the tag `0.1.0` (M2 and M20 of its register) was built against the distribution Base and linked to that module; whether it still runs on the laboratory host, with the record set and the settings of the comparison, is not checked.
+The runs of M19 use the installed legacy module `snmp-1.1.0.4ja` and the module `0.2.0` on the same two laboratory units. The legacy IOC of the comparison of the tag `0.1.0` (M2 and M20 of its register) was built against the distribution Base and linked to that module; it runs on the laboratory host with the record set and the settings of the comparison (Verification Results).
 
 ##### Completion Criteria
 
@@ -1298,18 +1298,18 @@ The runs of M19 use the installed legacy module `snmp-1.1.0.4ja` and the module 
 
 | Observed At | Result | Evidence |
 | --- | --- | --- |
-| Not run | Pending | none |
+| 2026-12-21T04:19Z (2026-12-20 20:19 PST) | Passed: the legacy IOC loads with 326 `Snmp` input records and exits with no process left; started on the two units for 20 s with `measure_run.pl --check-only --check-seconds 20`, it read both units with GET only, the values of both advanced (9 on PDU1, 15 on PDU2), and no record was in alarm; its list of input records equals the list of the candidate in Release Verification 7 (328 lines, no difference after sorting); its startup file sets `SessionTimeout` 2000000 microseconds, `SessionRetries` 1 and `MAXOIDS` 20 for PDU1 and 50 for PDU2 with `WRITE_EN=#`, so it holds no outlet command record | the load check `st.check` of the legacy IOC (exit 0, no `iocInit`), the run of `measure_run.pl --check-only` (exit 0, `check` of both units `ok` and `advancing`), `sort` and `diff` of the two input lists, and the startup file of the legacy IOC |
 
 ##### Closure Evidence
 
-- none
+- The legacy IOC of the comparison of the tag `0.1.0`, linked to the installed module `snmp-1.1.0.4ja`, runs on the two laboratory units with the record set and the settings of the comparison (Verification Results, 2026-12-21 (2026-12-20 PST)).
 
 #### M19 - Comparison of 0.2.0 with the legacy module in numbers
 
 Origin: 0.2.0 / M19
 Identity History: none
 GitHub Issue: none
-Status: Blocked
+Status: Not started
 
 ##### Summary
 
@@ -1321,8 +1321,17 @@ Status: Blocked
 - The new session: the installed legacy module `snmp-1.1.0.4ja` and the module `0.2.0` run in turn on the two laboratory units (PDU1 with a card of the first generation, PDU2 with a card of the second) with one record set of the same objects, and one IOC at a time.
 - The steady state (T2): three matched pairs of 300 s per module with `docs/snmp-performance/tools/measure_run.pl`; the alarm events and the records not read of each unit, the lines `error parsing ScopedPDU` and `tooBig` of the IOC log, and the median, the 95th percentile and the maximum of the interval between new values of a record.
 - The start of the IOC (T3): five starts per module; the time from `iocInit` to the first valid value of every input record, and the number of `LO read error` lines before it.
-- The link cut (T4): two cuts of the link of PDU2 per module, as in Release Verification 6, with `docs/snmp-performance/tools/link_check.pl`; on PDU1 the longest gap between new values of a record and the records in alarm, and on PDU2 the time from the restore of the link to the first valid value.
-- The comparison criteria, fixed by the owner in this plan before the first run.
+- The link cut (T4): two cuts of the link of PDU2 per module, as in Release Verification 6, with `docs/snmp-performance/tools/link_check.pl` (its four checks and the records in alarm); on PDU1 the longest interval between new values of the `EngineTime` record in the cut window, from `docs/snmp-performance/tools/interval_stats.pl` with the cut as `--start` and the restore as `--end` on the `camonitor.log` of the run directory of `measure_run.pl`, and on PDU2 the time from the restore of the link to the first line of the `EngineTime` record without an alarm status, read from that `camonitor.log`.
+- The comparison criteria, fixed by the owner on 2026-12-21 (2026-12-20 PST) before the first run. The test is to show whether `0.2.0` is not worse than the legacy module in errors, update interval, start, and the effect of the loss of one link on the other unit, and by how much. Each criterion is judged for `0.2.0` against the legacy module of the same session, and is marked met or not met on its own:
+  - C1 (T1): every number of the table has its source, and a metric with no record is named.
+  - C2 (T2): in each pair, the alarm events of the input records and the error lines of the IOC log of `0.2.0`, counted as D62 of `0.1.0` counts them, are not more than those of the legacy module.
+  - C3 (T2): for each unit, the median over the three pairs of the median interval of new `EngineTime` values of `0.2.0` is not above that of the legacy module. The 95th percentile and the maximum are recorded and not judged.
+  - C4 (T2): every input record that the legacy module fills is filled by `0.2.0` with no alarm.
+  - C5 (T3): in each of the five starts of `0.2.0` every input record is valid within 60 s of `iocInit` (the settle time of `measure_run.pl`), and for each unit the median over the five starts of the time to the first valid value of every input is not above that of the legacy module.
+  - C6 (T3): in each of the five pairs of starts, the error lines of the IOC log of `0.2.0` from `iocInit` to the first valid value of every input, counted as D62 counts them, are not more than those of the legacy module.
+  - C7 (T4): in each cut of PDU2, the input records of PDU1 show no alarm with `0.2.0`, the longest interval between new values of the `EngineTime` record of PDU1 (the maximum of `interval_stats.pl` in the cut window) is not above the longest interval of that record in T2 of `0.2.0`, and it is not above the same interval of the legacy module in the same cut.
+  - C8 (T4): after the restore, every input of PDU2 is normal within 30 s (the `--back` default of `link_check.pl`) with `0.2.0`, and the larger of its two times from the restore to the first line of the `EngineTime` record of PDU2 without an alarm status is not above the larger of the two of the legacy module.
+  - A run counts only when the tool reports it complete with no incomplete reason. A run that did not finish for a cause of the environment is Incomplete and is run again once, alone. No criterion is changed after the first run.
 
 Out of scope: the second-client probe, a new measurement of the time of a SET (T1 collects the recorded times only), the production IOC, and any change of either module.
 
@@ -1334,30 +1343,30 @@ Out of scope: the second-client probe, a new measurement of the time of a SET (T
 ##### Dependencies And Decisions
 
 - D38 (2026-12-20) places this work here and sets its scope and its verdict rule.
-- G2 blocks this work until the legacy IOC runs on the laboratory host; resume as Not started when G2 is Complete. T1 needs no unit, but the work stays in one unit and is blocked as a whole.
+- G2 is Complete on 2026-12-21 (2026-12-20 PST): the legacy IOC runs on the laboratory host, so this work returned from Blocked to Not started.
 - The runs use the laboratory units under the authority of their owner; the units are read with GET only, each SET of outlet 8 is confirmed by the owner, the link cut is done by the owner, and the power of PDU1 is never cut.
 
 ##### Implementation Plan
 
 Plan Status: accepted
-Plan Acceptance: accepted by the owner on 2026-12-21 (2026-12-20 PST), with the comparison criteria of item 2 still to be fixed by the owner before the first run
-Implementation Authorization: authorized by the owner on 2026-12-21 (2026-12-20 PST); G2 still blocks the work, and the standing rules of Dependencies And Decisions apply to every run on a unit
+Plan Acceptance: accepted by the owner on 2026-12-21 (2026-12-20 PST); the comparison criteria C1 to C8 of Scope were fixed by the owner on 2026-12-21 (2026-12-20 PST), before the first run
+Implementation Authorization: authorized by the owner on 2026-12-21 (2026-12-20 PST); the standing rules of Dependencies And Decisions apply to every run on a unit
 Superseded Plan Artifacts: none
 
 1. Collect the recorded numbers of both modules in one table with their sources (T1).
-2. With the owner, fix the record set of the comparison (the same objects for both modules), the settings of each module (legacy: timeout 2 s, one retry, `MAXOIDS` per host as deployed; `0.2.0`: its default profile), and the comparison criteria for each metric of T2 to T4, in this plan.
+2. With the owner, fix the record set of the comparison (the same objects for both modules), the settings of each module (legacy: timeout 2 s, one retry, `MAXOIDS` per host as deployed; `0.2.0`: its default profile), in this plan; the comparison criteria are in Scope.
 3. Rehearse the whole path with each tool once on each module, so that the log lines, the update intervals and the first valid value can be read from the real output; the rehearsal runs are not counted.
-4. Run T2, T3 and T4 alternately between the two modules, one IOC at a time, each run at a start time of its own.
+4. Run T2, T3 and T4 alternately between the two modules, one IOC at a time, each run at a start time of its own: 20 counted runs (six of T2, ten starts of T3, four cuts of T4), about two hours on the units.
 5. Record the numbers and mark each criterion met or not met.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Document | Collect the recorded numbers of both modules from Release Verification 7 and the register of the tag `0.1.0` into one table | The register at the tag `0.1.0` and this document | One table holds each number with its source, and a metric with no record is named |
-| T2 | Device | Three matched pairs of 300 s per module, run in turn, with `measure_run.pl` | Laboratory IOC with both units, GET only | The numbers of both modules for each metric of the Scope are recorded, and each criterion is marked met or not met |
-| T3 | Device | Five starts of the IOC per module, the time to the first valid value of every input record and the `LO read error` lines before it | Laboratory IOC with both units | The numbers of both modules are recorded, and each criterion is marked met or not met |
-| T4 | Device | Two cuts of the link of PDU2 per module, by the owner, with `link_check.pl` | Laboratory IOC with both units | The gap on PDU1, the records in alarm and the time to the first valid value on PDU2 are recorded for both modules, and each criterion is marked met or not met |
+| T1 | Document | Collect the recorded numbers of both modules from Release Verification 7 and the register of the tag `0.1.0` into one table | The register at the tag `0.1.0` and this document | One table holds each number with its source, and a metric with no record is named (C1) |
+| T2 | Device | Three matched pairs of 300 s per module, run in turn, with `measure_run.pl` | Laboratory IOC with both units, GET only | The numbers of both modules for each metric of the Scope are recorded, and C2, C3 and C4 are marked met or not met |
+| T3 | Device | Five starts of the IOC per module, the time to the first valid value of every input record and the `LO read error` lines before it | Laboratory IOC with both units | The numbers of both modules are recorded, and C5 and C6 are marked met or not met |
+| T4 | Device | Two cuts of the link of PDU2 per module, by the owner, with `link_check.pl` and, for the intervals, `interval_stats.pl` on the `camonitor.log` of the run directory of `measure_run.pl` | Laboratory IOC with both units | The gap on PDU1, the records in alarm and the time to the first valid value on PDU2 are recorded for both modules, and C7 and C8 are marked met or not met |
 
 ##### Verification Results
 
