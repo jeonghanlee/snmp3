@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. M19, the comparison of the release with the installed legacy module in numbers (D38), is Blocked on G2, the legacy IOC, and its plan is a draft whose comparison criteria the owner has not fixed. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18, two defects of the code that the survey of the documents found, are Not started and Ready, and their plans are drafts that the owner has not accepted. M19, the comparison of the release with the installed legacy module in numbers (D38), is Blocked on G2, the legacy IOC, and its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST), with the comparison criteria still to be fixed by the owner before the first run. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
 
 
 ## Scope
@@ -1339,9 +1339,9 @@ Out of scope: the second-client probe, a new measurement of the time of a SET (T
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-21 (2026-12-20 PST), with the comparison criteria of item 2 still to be fixed by the owner before the first run
+Implementation Authorization: authorized by the owner on 2026-12-21 (2026-12-20 PST); G2 still blocks the work, and the standing rules of Dependencies And Decisions apply to every run on a unit
 Superseded Plan Artifacts: none
 
 1. Collect the recorded numbers of both modules in one table with their sources (T1).
