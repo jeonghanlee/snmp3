@@ -126,8 +126,11 @@ no SET.
 `--mode drop-protected` forwards requests unchanged and drops only responses
 with SNMPv3 authPriv flags. Cleartext discovery REPORTs pass. Controlled mode
 reads `SNMP3_RECORD_FAULT_CONTROL`; write `pass` or `drop-protected` to that
-file for baseline, loss and recovery. Metadata contains flags and counts,
-without decrypted values or credentials. A separate proxy is unnecessary.
+file for baseline, loss and recovery. `drop-count N TOKEN` drops the responses
+of the next N application requests, counted afresh for each new TOKEN, and
+lets the later ones pass; each dropped response is the event `fault_dropped`.
+Metadata contains flags and counts, without decrypted values or credentials.
+A separate proxy is unnecessary.
 
 Post-submit-to-callback time is not wire RTT. Received callbacks are not
 validated-PDU success counts. Resource CPU deltas cover their sampled process

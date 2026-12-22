@@ -67,12 +67,13 @@ class Bench:
         time.sleep(1.0)
         return port
 
-    def proxy(self, agent_port, delay_ms):
-        name = f"proxy-{delay_ms}ms"
-        mode = "delay" if delay_ms else "pass"
+    def proxy(self, agent_port, delay_ms, control=None):
+        """With control, a file that names the response mode, the proxy runs in its controlled mode."""
+        name = "proxy-" + control.name if control else f"proxy-{delay_ms}ms"
+        mode = "controlled" if control else ("delay" if delay_ms else "pass")
         argv = [sys.executable, str(ROOT / "tests/rewrite/helpers/udp_fault.py"), "--family", "4",
                 "--agent-port", str(agent_port), "--mode", mode, "--delay-ms", str(delay_ms)]
-        child = self.spawn(name, argv)
+        child = self.spawn(name, argv, dict(self.env, SNMP3_RECORD_FAULT_CONTROL=str(control)) if control else None)
         end = time.monotonic() + 10
         while time.monotonic() < end and child.poll() is None:
             for line in (self.output / (name + ".stdout")).read_text().splitlines():

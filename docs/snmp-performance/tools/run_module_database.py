@@ -28,11 +28,11 @@ stamped at completion). The 45 ms start-up cost of a caput process is outside it
 Stop rules (test-procedure.md), evaluated from the monitor events of every record while the run goes on (every
 0.5 s in --once, every 2 s in the sustained schedule), so a stop takes effect within about a second and the IOC is
 closed at once (its worker answers the requests in flight with Stopping): a member with status READ stops the
-run; members with status COMM and no message are lost requests, and two or more above 0.5 percent of the requests
-processed so far stop it; a member expired with "deadline before send" was never sent: the run is invalid and
-ends at once. A loss is counted at every processing of a record, so it is neither overwritten by the next cycle
-nor merged with the loss of the same record in the next cycle. A direct pass that stopped, lost a request or
-returned fewer passes than asked stops the run and gives no ratio. The numbers of a stopped run are those taken
+run; members with status COMM, other than an unsent member, are lost requests, and two or more above 0.5 percent of
+the requests processed so far stop it; a member expired with "deadline before send" was never sent: the run is
+invalid and ends at once. A loss is counted at every processing of a record, so it is neither overwritten by the
+next cycle nor merged with the loss of the same record in the next cycle. A direct pass that stopped, lost a request
+or returned fewer passes than asked stops the run and gives no ratio. The numbers of a stopped run are those taken
 at the moment of the stop, before the IOC shut down.
 
 --groups on writes one group per chunk and ends a chunk by a counter (`C###_Cnt`, `C###_Chk`, reset by
@@ -409,7 +409,8 @@ def classify(rows, requests, chunk_of=None):
     """The stop rules as the module shows them after one pass (state read back from the records). chunk_of maps
     a record position to its request (a group in --groups on), so that one lost group request counts once."""
     read = sum(1 for sev, stat, msg in rows if stat == "READ")
-    lost_records = [i for i, (sev, stat, msg) in enumerate(rows) if stat == "COMM" and not msg]
+    # A lost request is a processing with status COMM other than an unsent record (test-reference.md, term lost).
+    lost_records = [i for i, (sev, stat, msg) in enumerate(rows) if stat == "COMM" and "deadline before send" not in msg]
     lost = len({chunk_of[i] for i in lost_records}) if chunk_of else len(lost_records)
     unsent = sum(1 for sev, stat, msg in rows if "deadline before send" in msg)
     other = sum(1 for sev, stat, msg in rows if sev != "NO_ALARM" and stat != "UDF") - read - len(lost_records) \
@@ -618,6 +619,11 @@ def run_once(case, env, record_names, markers, tier_end, args, requests, rest, c
     for index in range(args.passes):
         baseline = read_text(case / "monitor.out").count("\n")
         watch = Watch(case / "monitor.out", baseline, chunk_of)
+        control = getattr(args, "fault_control", None)
+        if control and index == 0:
+            # The proxy drops the responses of the first --drop-responses requests of this pass.
+            control.write_text(f"drop-count {args.drop_responses} pass{index + 1}\n")
+            result["drop_responses"] = args.drop_responses
         started = time.monotonic()
         putter = popen([str(CA / "caput"), "-c", "-w", str(args.pass_wait), "Pass_Trig.PROC", "1"], env=env,
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -635,6 +641,8 @@ def run_once(case, env, record_names, markers, tier_end, args, requests, rest, c
                 break
         time.sleep(0.3)
         watch.poll()
+        if control:
+            control.write_text("pass\n")
         if not (reason or invalid):
             reason, invalid = watch.verdict()
         stamps = parse_stamps(case / "monitor.out", baseline)
@@ -911,7 +919,12 @@ def run_case(bench, args, rows, label, agent_port, version, delay, target=None):
             files = (target["authSecretFile"], target["privSecretFile"])
         else:
             address = "127.0.0.1"
-            port, proxy = bench.proxy(agent_port, delay)
+            control = None
+            if args.drop_responses:
+                control = bench.output / f"fault-control-{label}"
+                control.write_text("pass\n")
+            args.fault_control = control
+            port, proxy = bench.proxy(agent_port, delay, control)
             profile = profile_for(version, bench.paths, timeout_ms, 0, max_varbinds)
             user, auth, priv = USER, "SHA", "AES"
             peer = f"udp:127.0.0.1:{port}"
@@ -1064,6 +1077,8 @@ def main():
     parser.add_argument("--n", type=int, default=100, help="records of the flat shape")
     parser.add_argument("--sweeps", type=int, default=3, help="repeats of the flat shape")
     parser.add_argument("--deadline-ms", type=int, default=60000)
+    parser.add_argument("--drop-responses", type=int, default=0,
+                        help="fixture, --once: the proxy drops the responses of this many requests of the first pass")
     parser.add_argument("--timeout-ms", type=int, default=None,
                         help="profile timeoutMs (default 3000; 5000 for the flat shape)")
     parser.add_argument("--max-varbinds", type=int, default=None,
@@ -1098,6 +1113,9 @@ def main():
         raise SystemExit(f"the second client records at most {PROBE_SAMPLE_LIMIT} samples: use --seconds "
                          f"{PROBE_SAMPLE_LIMIT - 24} or less")
     OCTETS_CAPACITY[0] = args.octets_capacity
+    if args.drop_responses and (args.drop_responses < 0 or args.targets or not args.once or args.shape != "tiers"
+                                or args.delays != "0"):
+        raise SystemExit("--drop-responses runs on the fixture with --once, the tiers shape and --delays 0")
     if args.shape == "flat" and args.targets:
         raise SystemExit("the flat shape runs on the fixture only")
     if args.targets and not args.confirm_authorized:

@@ -208,6 +208,8 @@ def main():
     size_reads = {}
     read_open = {}
     read_used = {}
+    drop_token = None
+    drop_left = 0
     counts = {"requests": 0, "responses": 0, "application_requests": 0, "discovery_requests": 0, "size_read_requests": 0}
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
@@ -281,6 +283,19 @@ def main():
                     mode = args.mode
                     if mode == "controlled":
                         mode = Path(os.environ["SNMP3_RECORD_FAULT_CONTROL"]).read_text().strip()
+                        if mode.startswith("drop-count "):
+                            # "drop-count N TOKEN": the responses of the next N application requests are dropped,
+                            # counted from the first response seen under a new TOKEN; the later ones pass.
+                            words = mode.split()
+                            if len(words) != 3 or not words[1].isdigit():
+                                raise ValueError("invalid controlled response mode")
+                            if words[2] != drop_token:
+                                drop_token, drop_left = words[2], int(words[1])
+                            if drop_left:
+                                drop_left -= 1
+                                emit("fault_dropped", mode="drop-count", token=drop_token, left=drop_left, **metadata)
+                                continue
+                            mode = "pass"
                         if mode not in CONTROL_MODES:
                             raise ValueError("invalid controlled response mode")
                         if mode not in ("pass", "drop-all", "drop-protected", "duplicate"):

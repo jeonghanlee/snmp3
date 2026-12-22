@@ -202,6 +202,7 @@ The object of the second client is `--probe-oid` (`sysUpTime` on devices, as in 
 - `--tier state|meas|slow` runs one tier alone.
 - `--shape flat` is the 100-record measurement of `run_fixture_module.py`. It uses `--n`, `--sweeps`, `timeoutMs` 5000, no `maxVarbinds`, and the same `interval_ms` per record.
 - `--timeout-ms` and `--max-varbinds` default to 3000 and 32.
+- `--drop-responses <n>` makes the proxy of the fixture drop the responses of the first `<n>` requests of the first pass. It runs only on the fixture with `--once`, the tiers shape and `--delays 0`, and serves the test of the count of lost requests.
 - `--sample-seconds <n>` samples the resources of the IOC and of every worker every `<n>` seconds during a sustained run. The default 0 switches sampling off.
 - `--groups on` writes one group per chunk. A product without declared groups rejects the `group` field (`unknown configuration field`), and the case ends with an `error` row.
 
