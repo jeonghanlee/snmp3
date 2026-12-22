@@ -107,7 +107,7 @@ When the K\* rule gives `kstar: null`, phases 2 and 3 use the best K of phase 1.
 | gate | A record that holds every scan until the idle phase has ended |
 | second client | `device_sweep probefor`: sequential GET attempts of one object (`sysUpTime` on devices), sleeping one second after each result, alone during idle and then alongside the schedule |
 | lost | A processing of a record with status COMM, other than an unsent record |
-| unsent | A record that expired with the message `deadline before send` |
+| unsent | A record that expired with the message `deadline before send`. A request that expires before it is sent while its endpoint has not answered since a timeout carries `no reply` and is lost, not unsent |
 | invalid | A run with an unsent record: the deadline is shorter than the queue wait |
 
 ### How a run is built
@@ -159,13 +159,13 @@ The tool watches the records while the run goes on: every 0.5 s with `--once`, a
 | `stopped` or state | Meaning | At the bench |
 | --- | --- | --- |
 | `read-status` | A member returned status READ: a native failure that is not a transport failure, such as an SNMP error status like `tooBig`, or a value that does not decode or fit. Rule 5 applies. | The run ends at once. Find the cause before a rerun. |
-| `loss-above-0.5-percent` | Two or more lost requests above 0.5 percent of the requests processed so far. Rule 6 applies to the requests of the run so far, not of the step, so two losses among the first 400 requests stop a sustained run. | The run ends. One isolated lost request is recorded and the run goes on. |
+| `loss-above-0.5-percent` | Two or more lost requests above 0.5 percent of the requests processed so far. Rule 6 applies to the requests of the run so far, not of the step, so two losses among the first 400 requests stop a sustained run. | The run ends. One isolated lost request is recorded and the run goes on. With a short `--deadline-ms`, an expired request can count as lost instead of unsent; check `--deadline-ms` before reading a loss as a loss of the device. |
 | `pass-did-not-finish` | The markers of all chunks were not seen within `--pass-wait` (default 120 s). | The tool closes the IOC at once and the run ends. The next pass does not start on top of it. |
 | `direct-pass-failed` | The direct pass stopped, lost a request, or gave fewer passes than asked. | The tool gives no ratio. Find the cause. |
 | `invalid` (exit 12) | An unsent record. The run ends at once and is not a measurement. | Raise `--deadline-ms` (default 60000) or lower the load, then rerun. |
 | `error` | The IOC did not initialize, exited during the run, or an exception occurred. | Read `error` and `ioc.stderr` of the case directory. The passes finished before the failure stay in the row. |
 
-When a rule fires, the tool closes the IOC at once, and the worker answers the requests in flight with Stopping. The tool ends the second client, does not start the direct pass, and writes the document. The tool sees a lost request only after its timeout of 3 s, so a stop cannot come sooner. A request already sent to the device is not recalled.
+When a rule fires, the tool closes the IOC at once, and the worker answers the requests in flight with Stopping. The tool ends the second client, does not start the direct pass, and writes the document. With the default `--deadline-ms`, the tool sees a request without an answer as lost only after its timeout of 3 s, so a stop for such a loss cannot come sooner. A request already sent to the device is not recalled.
 
 After a stop or an error, the invocation ends and the later devices of the targets file are not measured. Run them again with a targets file that holds the rest. In a device run, passes are at least 3 s apart (`--pass-rest`) and devices are 10 s apart (`--device-rest`).
 
