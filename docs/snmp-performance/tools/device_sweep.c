@@ -54,6 +54,8 @@ static int callback(int op, netsnmp_session *s, int reqid, netsnmp_pdu *pdu, voi
     unsigned long index = (unsigned long)(uintptr_t)magic;
     (void)s; (void)reqid;
     if (op == NETSNMP_CALLBACK_OP_RESEND || op == NETSNMP_CALLBACK_OP_CONNECT) return 1;
+    /* A request ends once: a refused authentication calls this a second time for the same request. */
+    if (outcome[index]) return 1;
     latency[index] = now_ms() - sent_at[index];
     outcome[index] = -1;
     if (op == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE && pdu) {
