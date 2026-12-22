@@ -55,6 +55,8 @@ The set of the reference run is [inputs/ap8932-oids.tsv](https://github.com/jeon
 | 9 | A difference below the spread of the repeats | Not reported as a difference |
 | 10 | Record with every result | Model, card generation, firmware, Net-SNMP version, tool hashes, run order, date |
 
+Rules 6 and 7 use the lost requests as the running program counts them; see [Lost requests by program](#lost-requests-by-program).
+
 ## Metrics of the measurements
 
 | Metric | Definition |
@@ -62,11 +64,32 @@ The set of the reference run is [inputs/ap8932-oids.tsv](https://github.com/jeon
 | Pass time | Time to read the whole object list once, from the first request sent to the last reply |
 | Per-object time | Pass time divided by the number of objects |
 | Request time p50, p95, max | Per request, over the requests of one pass |
-| Lost requests | Requests that ended in a timeout or send failure |
+| Lost requests | Requests that a program counts as lost; see [Lost requests by program](#lost-requests-by-program) |
 | Cycle time | Time from the due time of a tier to the reply of its last request |
 | Overrun | A tier due again while its previous cycle is unfinished |
 | Idle probe | Sequential `sysUpTime` GET attempts with a one-second sleep after each result, for the selected idle duration; p50, p95, max |
 | Second client p95 ratio | p95 of the probe during a schedule divided by p95 when idle |
+
+### Lost requests by program
+
+Each program counts lost requests by its own rule. For the same requests, the counts differ when a reply carries an SNMP error status or the unit refuses the authentication.
+
+| Program | Ends of a request that count as lost | Reply with an SNMP error status | One count is |
+| --- | --- | --- | --- |
+| `device_sweep` (phases 0 to 3, and the direct pass of the module tool) | Every end other than a response to the request, such as a timeout, a send failure, or a refused authentication | Not lost; counted in `error_status` | One request of K objects |
+| `device_monitor` (phase 4) | The same ends, and a response with an SNMP error status | Lost, and also counted in `error_status` | One request of K objects |
+| `run_module_database.py` | A processing of a record with status COMM, other than an unsent record | Not lost: status READ, which stops the run | With `--groups off`, one processing of one record; with `--groups on`, one group request |
+
+The module gives the status COMM for these ends of a request:
+
+- A timeout, a failure to open or to send, or a cancellation.
+- An expired deadline, or a failure of the worker or of its channel. A request that expires before it is sent is unsent, not lost, unless its endpoint has not answered since a timeout.
+- The stop of the IOC. The tool does not count these requests, because it takes the numbers before it closes the IOC.
+- An engine ID of the unit that changed or is unverified, whether or not a request was sent or answered.
+
+A refused authentication gives the status READ, unless the engine ID of the unit changed or is unverified. A status READ is not a loss.
+
+With `--groups on`, the tool counts a group request once, not each of its records. While a run goes on, the tool takes the records of one group whose time stamps lie in the same 2 s interval as one request. A group request whose records lie on both sides of an interval limit counts twice, and that can fire the stop rule. The count in `passes[].alarms` after a `--once` pass has no such interval.
 
 ## Decision rules for results
 
@@ -74,7 +97,7 @@ The set of the reference run is [inputs/ap8932-oids.tsv](https://github.com/jeon
 2. **Requests in flight W** is the smallest W after which the pass time improves by less than the spread of the repeats, and at which the request p95 stays below 60 percent of the timeout. The reference run measured 49 percent at K = 20 and W = 3, and 35 percent at K = 28 and W = 3, on NMC2.
 3. **Timeout** is above the highest request p95 seen at the chosen K and W, with a margin. The reference run used 3000 ms against a p95 of up to 1.5 s.
 4. **Order**: no order is preferred unless it beats the best by more than the spread.
-5. **A schedule passes** when all of these hold: no tier overruns its period, lost requests are below 0.5 percent, and the second client p95 ratio is at most 2.
+5. **A schedule passes** when all of these hold: no tier overruns its period, lost requests (see [Lost requests by program](#lost-requests-by-program)) are below 0.5 percent, and the second client p95 ratio is at most 2.
 
 For the module path, the module ratio must be at most 1.25 times the direct ratio of the same session. A pair whose ratio lies between 1.15 and 1.35 is repeated once, and the median of the two is used. The tool reports `second_client.p95_ratio`. The direct ratio comes from `phase4.json`.
 
@@ -106,7 +129,7 @@ When the K\* rule gives `kstar: null`, phases 2 and 3 use the best K of phase 1.
 | sustained | Without `--once`: the tiers run on their own periods of 5, 10, and 60 s for `--seconds` (default 900) |
 | gate | A record that holds every scan until the idle phase has ended |
 | second client | `device_sweep probefor`: sequential GET attempts of one object (`sysUpTime` on devices), sleeping one second after each result, alone during idle and then alongside the schedule |
-| lost | A processing of a record with status COMM, other than an unsent record |
+| lost | A processing of a record with status COMM, other than an unsent record; see [Lost requests by program](#lost-requests-by-program) |
 | unsent | A record that expired with the message `deadline before send`. A request that expires before it is sent while its endpoint has not answered since a timeout carries `no reply` and is lost, not unsent |
 | invalid | A run with an unsent record: the deadline is shorter than the queue wait |
 
@@ -143,12 +166,12 @@ The module sends about 25 times as many requests as the direct pass for the same
 
 | Judgement | Field |
 | --- | --- |
-| T2 module pass time p50, valid passes | `pass_p50_ms`, `valid_passes`. A pass with a lost, READ, or unsent record, or one that did not finish, is left out. |
-| T2 direct pass time p50, ratio | `direct_p50_ms` (the median of the `total_ms` of `device_sweep`; `p50_ms` of its rows is a request time) and `module_to_direct_ratio`, at most 1.5. There is no ratio when the direct pass stopped, lost a request, or returned fewer passes (`direct.sound` is false and `stopped` is `direct-pass-failed`). |
+| T2 module pass time p50, valid passes | `pass_p50_ms`, `valid_passes`. A pass with a lost (as the module tool counts it), READ, or unsent record, or one that did not finish, is left out. |
+| T2 direct pass time p50, ratio | `direct_p50_ms` (the median of the `total_ms` of `device_sweep`; `p50_ms` of its rows is a request time) and `module_to_direct_ratio`, at most 1.5. There is no ratio when the direct pass stopped, lost a request by the rule of `device_sweep`, or returned fewer passes (`direct.sound` is false and `stopped` is `direct-pass-failed`). |
 | Per tier and per chunk | `passes[].tier_ms`, `passes[].chunk_ms` |
 | Per record | `per_record_ms` |
 | T3 cycles and overruns | `schedule.tiers.<tier>.cycles`, `completed`, `incomplete`, `overruns`, `p50_ms`, `max_ms`, and `schedule.overruns` (0). `incomplete` can be 1 for the cycle that runs when the run ends. |
-| T3 loss | `schedule.requests` (requests processed), `schedule.lost`, and `schedule.loss_percent` (below 0.5). The tool counts every processing of every record from its monitor, so the next cycle does not overwrite a loss. |
+| T3 loss | `schedule.requests` (requests processed), `schedule.lost`, and `schedule.loss_percent` (below 0.5), as the module tool counts a lost request ([Lost requests by program](#lost-requests-by-program)). The tool counts every processing of every record from its monitor, so the next cycle does not overwrite a loss. |
 | T3 second client | `second_client.idle.p95_ms`, `second_client.run.p95_ms`, and `second_client.p95_ratio`. The direct ratio is `probe_during.p95_ms` divided by `idle_probe.p95_ms` of `phase4.json`. At the default 900 s load, module probing selects 900 s and direct phase 4 selects 890 s. Read the selected duration from the run inputs and the sample count from the results; slow responses lower the sample count. |
 | Stop and invalid | `stopped`, `ended_early`, `invalid`, `passes[].alarms`, `passes[].watch`, `error`, `authorization` |
 
@@ -159,9 +182,9 @@ The tool watches the records while the run goes on: every 0.5 s with `--once`, a
 | `stopped` or state | Meaning | At the bench |
 | --- | --- | --- |
 | `read-status` | A member returned status READ: a native failure that is not a transport failure, such as an SNMP error status like `tooBig`, or a value that does not decode or fit. Rule 5 applies. | The run ends at once. Find the cause before a rerun. |
-| `loss-above-0.5-percent` | Two or more lost requests above 0.5 percent of the requests processed so far. Rule 6 applies to the requests of the run so far, not of the step, so two losses among the first 400 requests stop a sustained run. | The run ends. One isolated lost request is recorded and the run goes on. With a short `--deadline-ms`, an expired request can count as lost instead of unsent; check `--deadline-ms` before reading a loss as a loss of the device. |
+| `loss-above-0.5-percent` | Two or more lost requests, as the module tool counts them ([Lost requests by program](#lost-requests-by-program)), above 0.5 percent of the requests processed so far. Rule 6 applies to the requests of the run so far, not of the step, so two losses among the first 400 requests stop a sustained run. | The run ends. One isolated lost request is recorded and the run goes on. With a short `--deadline-ms`, an expired request can count as lost instead of unsent; check `--deadline-ms` before reading a loss as a loss of the device. |
 | `pass-did-not-finish` | The markers of all chunks were not seen within `--pass-wait` (default 120 s). | The tool closes the IOC at once and the run ends. The next pass does not start on top of it. |
-| `direct-pass-failed` | The direct pass stopped, lost a request, or gave fewer passes than asked. | The tool gives no ratio. Find the cause. |
+| `direct-pass-failed` | The direct pass stopped, lost a request by the rule of `device_sweep`, or gave fewer passes than asked. | The tool gives no ratio. Find the cause. |
 | `invalid` (exit 12) | An unsent record. The run ends at once and is not a measurement. | Raise `--deadline-ms` (default 60000) or lower the load, then rerun. |
 | `error` | The IOC did not initialize, exited during the run, or an exception occurred. | Read `error` and `ioc.stderr` of the case directory. The passes finished before the failure stay in the row. |
 
