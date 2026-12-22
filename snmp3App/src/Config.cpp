@@ -369,7 +369,7 @@ void validateGroups(const Configuration& configuration)
         total.endpoint = binding.endpoint;
         ++total.count;
         total.request = ipc::add(total.request, 48);
-        total.response = ipc::add(total.response, ipc::add(48, ipc::responseBytes(binding)));
+        total.response = ipc::add(total.response, ipc::add(ipc::ResultRecordBytes, ipc::responseBytes(binding)));
     }
     for (const auto& entry : groups) {
         const Totals& total = entry.second;

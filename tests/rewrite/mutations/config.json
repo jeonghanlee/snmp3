@@ -1,6 +1,6 @@
 {
  "cell": "config",
- "note": "Names in intended and also are the check names of the cell, equal to the names of the checks of the former Python cell. Both cells stop at the first failed check, so a mutant fails exactly one check of the cell: the first check in the order of the cell that the mutant breaks. The predictions below are that check. A mutant makes one change in one source of the module or of its probe; the cell builds nothing of the module itself (the nested lifecycle cell rebuilds it), so each mutant is built before the cell runs. The checks that no mutant of this table is aimed at are listed under unproven.",
+ "note": "Names in intended and also are the check names of the cell, equal to the names of the checks of the former Python cell except the two of C9 and C10, which that cell does not have. Both cells stop at the first failed check, so a mutant fails exactly one check of the cell: the first check in the order of the cell that the mutant breaks. The predictions below are that check. A mutant makes one change in one source of the module or of its probe; the cell builds nothing of the module itself (the nested lifecycle cell rebuilds it), so each mutant is built before the cell runs. The checks that no mutant of this table is aimed at are listed under unproven.",
  "mutations": [
   {
    "id": "C1",
@@ -93,6 +93,26 @@
     "helper-timeout_bounded"
    ],
    "also": []
+  },
+  {
+   "id": "C9",
+   "file": "snmp3App/src/Config.cpp",
+   "old": "ipc::add(ipc::ResultRecordBytes, ipc::responseBytes(binding))",
+   "new": "ipc::add(48, ipc::responseBytes(binding))",
+   "intended": [
+    "group-over-result-maximum_exit"
+   ],
+   "also": []
+  },
+  {
+   "id": "C10",
+   "file": "snmp3App/src/Config.cpp",
+   "old": "ipc::add(ipc::ResultRecordBytes, ipc::responseBytes(binding))",
+   "new": "ipc::add(ipc::ResultRecordBytes + 1, ipc::responseBytes(binding))",
+   "intended": [
+    "group-at-result-maximum_exit"
+   ],
+   "also": []
   }
  ],
  "unproven": [
@@ -122,5 +142,6 @@
   }
  ],
  "predictions_written": "2026-11-25T16:19Z, before any mutant of the series was built",
- "c7_replaced": "2026-11-25T16:49Z, before the run of the new C7"
+ "c7_replaced": "2026-11-25T16:49Z, before the run of the new C7",
+ "c9_c10_predictions_written": "2026-12-22, before the mutants C9 and C10 were built"
 }

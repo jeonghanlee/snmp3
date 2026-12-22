@@ -386,16 +386,23 @@ sub main {
         $binding;
     } 0 .. 32]);
     $negative->('group-over-maxvarbinds', $document, { reason => 'group exceeds profile maxVarbinds' });
-    $document = clone($seed);
-    $document->set('bindings', [map {
-        my $binding = clone($seed->get('bindings')->[2]);
-        $binding->set('id', "Large$_");
-        $binding->set('endpoint', 'Device');
-        $binding->set('group', 'Batch');
-        $binding->set('capacity', N(1024 * 1024));
-        $binding;
-    } 0 .. 1]);
-    $negative->('group-over-frame', $document, { reason => 'group exceeds the request frame' });
+    # Two octets members of one group with the given capacities. With the nine arcs of the seed object, the result maximum of
+    # docs/snmp-worker-reference.md is 208 bytes and the two capacities, against the limit of 2097152 bytes.
+    my $large_group = sub {
+        my @capacities = @_;
+        my $large = clone($seed);
+        $large->set('bindings', [map {
+            my $binding = clone($seed->get('bindings')->[2]);
+            $binding->set('id', "Large$_");
+            $binding->set('endpoint', 'Device');
+            $binding->set('group', 'Batch');
+            $binding->set('capacity', N($capacities[$_]));
+            $binding;
+        } 0 .. $#capacities]);
+        return $large;
+    };
+    $negative->('group-over-frame', $large_group->(1024 * 1024, 1024 * 1024), { reason => 'group exceeds the request frame' });
+    $negative->('group-over-result-maximum', $large_group->(1024 * 1024, 1048376), { reason => 'group exceeds the request frame' });
     $changed->("v2-forbids-$_", 'profiles', 1, $_, 'unused')
         for qw(user securityLevel authAlgorithm authSecretFile privAlgorithm privSecretFile contextName securityEngineId contextEngineId);
     $changed->('v3-forbids-community', 'profiles', 2, 'communityFile', 'community.txt');
@@ -539,6 +546,7 @@ sub main {
     $alone->set('group', 'Single');
     $document->set('bindings', [@members, $alone]);
     push @positive, ['group-at-maxvarbinds', $document];
+    push @positive, ['group-at-result-maximum', $large_group->(1024 * 1024, 1048368)];
     my $empty = OJ->new;
     $empty->set('schema', N(1));
     $empty->set('profiles', []);

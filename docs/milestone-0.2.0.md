@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18 are two defects of the code that the survey of the documents found. M17 is Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`. M18 is Not started and Ready, and its plan is a draft that the owner has not accepted. M20, one definition of a lost request in the performance reference (D41, found by M17), is Not started and Ready, and its plan is a draft. M19, the comparison of the release with the installed legacy module in numbers (D38), is In progress: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1 after its cable is moved behind the switch of PDU2; it is not yet planned in the detail of M19, and the unit stays open until the owner decides on that run. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is not yet created. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18 are two defects of the code that the survey of the documents found. M17 is Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`. M18 is In progress: its plan was accepted and authorized by the owner on 2026-12-22 (2026-12-21 PST), T1 passed and T2 was observed on the same day, and the unit closes after the review and the landing of its change. M20, one definition of a lost request in the performance reference (D41, found by M17), is Not started and Ready, and its plan is a draft. M19, the comparison of the release with the installed legacy module in numbers (D38), is In progress: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1 after its cable is moved behind the switch of PDU2; it is not yet planned in the detail of M19, and the unit stays open until the owner decides on that run. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is not yet created. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
 
 
 ## Scope
@@ -909,7 +909,7 @@ Superseded Plan Artifacts: none
 | Performance | M9 | Predictable acquisition performance and second-client impact | Carry-forward | Deferred | No | D2 | Existing performance criteria met on their identified scope or changed by an explicit decision; [detail](#m9---predictable-acquisition-performance-and-second-client-impact) |
 | Documents | M16 | Automated build of the documentation book | Milestone | Open | No | D26 | A continuous integration job builds the book and fails on a warning, a leftover file, or a broken internal link or anchor, after the three open questions are decided; [detail](#m16---automated-build-of-the-documentation-book) |
 | Performance | M17 | Lost requests counted by the module database tool | Milestone | Complete | No | D34 | A `--once` run with one request left without a reply reports it as lost, and without the change it does not; [detail](#m17---lost-requests-counted-by-the-module-database-tool) |
-| Configuration | M18 | Result record size in the group frame check of the configuration | Milestone | Not started | Yes | D34 | A group that exceeds the response frame by 52 bytes for each member is rejected at load, and without the change it loads; [detail](#m18---result-record-size-in-the-group-frame-check-of-the-configuration) |
+| Configuration | M18 | Result record size in the group frame check of the configuration | Milestone | In progress | No | D34 | A group whose response exceeds the frame when a member counts 52 bytes before its value, and not when it counts 48, is rejected at load, and without the change it loads; [detail](#m18---result-record-size-in-the-group-frame-check-of-the-configuration) |
 | Performance | G2 | Legacy IOC for the comparison on the laboratory units | External gate | Complete | No | D38 | The IOC of the earlier comparison, linked to the installed legacy module `snmp-1.1.0.4ja`, runs on the two laboratory units with the record set and the settings of the comparison |
 | Performance | M20 | One definition of a lost request in the performance reference | Milestone | Not started | Yes | D41 | `docs/snmp-performance/test-reference.md` states for each tool which requests it counts as lost, and each statement agrees with the code of that tool; [detail](#m20---one-definition-of-a-lost-request-in-the-performance-reference) |
 | Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | In progress | No | G2, D38, D39 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met, and C7 and C8 also by their revision D39; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
@@ -1276,23 +1276,30 @@ The checks A and C fail under no mutation of this table, because `classify()` do
 Origin: 0.2.0 / M18
 Identity History: none
 GitHub Issue: none
-Status: Not started
+Status: In progress
 
 ##### Summary
 
-The check of a declared group at the load of a configuration (`snmp3App/src/Config.cpp`, the rejection `group exceeds the request frame`) adds 48 bytes for each member to the response total. A result record is 52 bytes before its value (`ResultRecordBytes` of `snmp3App/src/Ipc.h`), and the scheduler and the channel use 52. The check at load is therefore looser than the account at run time by 4 bytes for each member, at most 4096 bytes for 1024 members against the limit of 2097152 bytes. What the module does at run time with a group between the two totals is not yet observed.
+The check of a declared group at the load of a configuration (`validateGroups` of `snmp3App/src/Config.cpp`, the rejection `group exceeds the request frame`) adds 48 bytes for each member to the response total. A result record is 52 bytes before its value (`ResultRecordBytes` of `snmp3App/src/Ipc.h`), and the scheduler, the supervisor and the channel use 52; `docs/snmp-worker-reference.md` gives the result maximum as `8 + sum(52 + R)`. The check at load is therefore looser than the account at run time by 4 bytes for each member, at most 4096 bytes for 1024 members against the limit of 2097152 bytes.
+
+The same function runs when a record that names its object in its own link (`@<session> <object> group=<label>`) is initialized. There the record that takes the group above the limit is rejected alone with `record initialization rejected`, and the IOC starts without it. With the change this also happens to a record that takes its group between the two totals; the unchanged code registers it.
+
+By the code, a group between the two totals does not fail at run time: `Scheduler::dispatch` ends the batch at the member that would exceed the limit, and that member leaves in a next request, so the group is read in two requests and no message says so. T2 showed it on 2026-12-22 (2026-12-21 PST) (Verification Results). Only a group with octets members can come near the limit: 1024 members of any other type need at most 1118216 bytes. The capacities add up to nearly 2097152 bytes with two members and to about 1.5 MB with 1024 members of 128 arcs. By the charge formulas of `docs/snmp-worker-reference.md`, the records of such a group need about 25 MB or more of the queue of the address, above its default limit of 16777216 bytes, so the split needs a limit raised with `snmp3QueueLimit`.
 
 ##### Scope
 
-- The check at load uses the size of a result record that the channel uses.
+- The check at load uses the size of a result record that the channel uses. The change is in the one function that checks a configuration file and a record that names its object in its own link.
+- The configuration cell `tests/rewrite/test_config.bash` gets one case on each side of the limit, and its mutation table `tests/rewrite/mutations/config.json` one row for each of the two cases.
 - The behavior at run time of a group that passes the present check and exceeds the frame is observed and recorded.
 
-Out of scope: the limits themselves, the request total of the same check, and groups below the limit.
+Out of scope: the limits themselves, the request total of the same check, groups away from the limit, the mutations C1 to C8 of the table, a run on a unit, and a test of the changed check on a record that names its object in its own link: both paths call the same function, and T1 tests it through a configuration file. `docs/snmp-rewrite-config.md` already states the rule that the change implements and is not changed.
 
 ##### Completion Criteria
 
-- A configuration whose group exceeds the response frame by the account of 52 bytes is rejected at load with `group exceeds the request frame`.
+- A configuration whose group exceeds the response frame by the account of 52 bytes, and not by the account of 48, is rejected at load with `group exceeds the request frame`.
 - With the change removed, the same configuration loads.
+- The behavior that the change must keep holds: a configuration whose group equals the limit by the account of 52 bytes loads, and the other checks of the configuration cell pass.
+- Each of the two new cases was seen to fail under the mutation that the plan names for it.
 - What the code of `0.2.0` does at run time with a group between the two totals is recorded in this detail.
 
 ##### Dependencies And Decisions
@@ -1301,28 +1308,61 @@ Out of scope: the limits themselves, the request total of the same check, and gr
 
 ##### Implementation Plan
 
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-22 (2026-12-21 PST)
+Implementation Authorization: authorized by the owner on 2026-12-22 (2026-12-21 PST)
 Superseded Plan Artifacts: none
 
-1. Build a configuration whose group lies between the two totals, load it on the present code, and record what the module does when the group is requested.
-2. Use `ResultRecordBytes` in the check at load.
-3. Load the same configuration with and without the change.
+1. Observe the run time on the unchanged code (T2).
+2. Use `ipc::ResultRecordBytes` in the response total of `validateGroups` (`snmp3App/src/Config.cpp`).
+3. Add the two cases of the table below to `tests/rewrite/config_fixtures.pl`, and the rows C9 and C10 to `tests/rewrite/mutations/config.json`.
+4. Build the products, and build the two mutants in scratch copies of the tree.
+5. Run the configuration cell on C9, on the changed tree, and on C10 (T1).
+
+##### Cases and mutations (T1)
+
+Both cases are a group of two octets bindings with the nine-arc object identifier of the binding `Text` of the seed configuration, so one member needs `52 + 4 + 36 + 8` bytes and its capacity. The expected result comes from the result maximum and the limit of `docs/snmp-worker-reference.md`, not from the code under test. The present case `group-over-frame` exceeds the limit by 200 bytes with the account of 48, so it does not show the defect.
+
+| Case | Capacities | Total with 48 | Total with 52 | Unchanged code | Changed code |
+| --- | --- | --- | --- | --- | --- |
+| `group-over-result-maximum` | 1048576 and 1048376 | 2097152 | 2097160 | loads | rejected with `group exceeds the request frame` |
+| `group-at-result-maximum` | 1048576 and 1048368 | 2097144 | 2097152 | loads | loads |
+
+| Mutation | Change in a scratch copy of the changed tree | Check that must fail |
+| --- | --- | --- |
+| C9 | The 48 of the unchanged code | `group-over-result-maximum_exit` |
+| C10 | One byte more for each member (`ipc::ResultRecordBytes + 1`) | `group-at-result-maximum_exit` |
+
+C9 is the unchanged code with the new cases, so its run also shows that the case reproduces the defect. The cell stops at the first stage with a failed check; a mutant counts only when the failed check is the one the table names. The judge of the cell names a mutant run by the SHA-256 of `Config.cpp` and of the products it used.
+
+##### Observation at run time (T2)
+
+The IOC of the unchanged code reads the two octets objects `1.3.6.1.4.1.53864.4.6.0` and `1.3.6.1.4.1.53864.4.27.0` of the fixture agent through the proxy `tests/rewrite/helpers/udp_fault.py` with SNMPv2c, so the log of the proxy names the number of values of each request. Two waveform records of one group are processed together ten times, each time after both records have ended the time before, with `snmp3QueueLimit` raised to 67108864 bytes. The two runs differ only in the capacity of the second binding. The objects have ten arcs and not nine, so the second capacity is 8 bytes smaller than in T1 for the same totals.
+
+A throwaway script makes the two runs and is not added to the repository. It starts the agent, the proxy and the IOC as `tests/rewrite/test_request_sizing.bash` does, and processes the two records through one fanout record as `tests/rewrite/db/request-sizing.db` does.
+
+| Run | Capacities | Total with 48 | Total with 52 | Expected by the code |
+| --- | --- | --- | --- | --- |
+| Group at the limit | 1048576 and 1048360 | 2097144 | 2097152 | 10 requests with two values each |
+| Group between the totals | 1048576 and 1048368 | 2097152 | 2097160 | 20 requests with one value each |
+
+The run of the group at the limit is the control: the scheduler also splits a group whose second record arrives more than 500 microseconds after the first, so the observation is Incomplete unless each of its ten requests has two values. The run between the totals has no pass or fail; what it shows is recorded.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Configuration | Load of a configuration whose group lies between the totals of 48 and of 52 bytes for each member, with the change and without it | Linux host, shipped products | Rejected with the change; loaded without it |
-| T2 | Run time | A request of that group on the code without the change, against the fixture agent | Linux host, shipped products | The observed behavior is recorded |
+| T1 | Configuration | `tests/rewrite/test_config.bash`, once on C9, once on the changed tree, once on C10 | Linux host, products built from each tree | C9 fails `group-over-result-maximum_exit`, the changed tree passes every check, C10 fails `group-at-result-maximum_exit` |
+| T2 | Run time | The two runs of the table above on the unchanged code, by a throwaway script | Linux host, shipped products, fixture agent and proxy | The control shows ten requests with two values each; the number of requests and of values of each request of the other run is recorded |
+
+Size: two new cases, two mutations, three runs of the configuration cell and two runs of an IOC. A run that is Incomplete because of the environment is repeated once; a result that differs from the expected one stops the work and is reported. Each run keeps its output, its exit status and the SHA-256 of the files it used. No comparison of times and no large volume of evidence is part of these tests.
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
-| T1 | Not run | none | Pending | none |
-| T2 | Not run | none | Pending | none |
+| T1 | 2026-12-22T05:43Z to 05:46Z (2026-12-21 21:43 to 21:46 PST) | Linux host of the laboratory, EPICS Base 7.0.10, the products built from each tree; `config_fixtures.pl` with SHA-256 `2e17405b83b581b6b3306cb81d3c7a9bc3269017e9b71dbf8db5fc06135a4a75` and `snmp3ConfigTest` with `7f84a5089bbffcb8883a9bf6504d9046449fe1e07e487eeb5f53aef88719a8a8` in the three runs; `Config.cpp` with SHA-256 `a9865198d38ac2d401d3d67f4ec0ea53fee6533411eadc3ac6cbfe10c0574500` in C9 (the bytes of the commit `5ed864f`), `b1b6210252969b61915bb83bfd557352b0e50864f58e30d2eb762e9e513f63fb` in the changed tree and `ee06731f574cdb8d28e3f4cb4f71f5ecc6788f6606ee7c956aed6146e142ee41` in C10 | Passed: each run ends as the plan names | C9: exit 1, the only failed check is `group-over-result-maximum_exit`, because the configuration was accepted (`candidate rejected` is the assertion that failed). Changed tree: exit 0, 727 checks, all passed; `group-over-result-maximum` is rejected with `group exceeds the request frame` and `group-at-result-maximum` loads. C10: exit 1, the only failed check is `group-at-result-maximum_exit`, with `group exceeds the request frame`. In each run the case `V3.3_wrong_owner` is listed under `not_run`, because the user of the run cannot create a file of another owner. The run directories are kept outside the repository |
+| T2 | 2026-12-22T05:42Z (2026-12-21 21:42 PST) | Linux host of the laboratory, EPICS Base 7.0.10, fixture agent and proxy in the mode `pass`, SNMPv2c; the products of the commit `5ed864f`, whose `snmp3App` equals that of the tag `0.2.0` (SHA-256 `snmp3Ioc` `9a662193d61555674ac371f95f59f5df6e511784ac02e32abd3219ed55020086`, `snmp3Worker` `0bdb54073cea6d76a5cd3fa9a6e5e60970f766fd9bd4b339f2c096ee0c08ec36`, `libsnmp3.so.1` `679d9023d93293700b6bf4559bca1ad66785afc03cfde90cbe9f23cd171b2821`), equal in the two runs | Observed: a group between the two totals is read in two requests | Control, the group at the limit: 10 requests at the proxy, each with two values. Group between the totals: 20 requests, each with one value, two in each of the ten rounds. In both runs every record ended each round with severity `NO_ALARM` and its five bytes, and the IOC printed no line on the split; `splits` of the runtime report stayed 0, because it counts the reductions after a rejection of the unit. The two records of a round reached the scheduler within 22 microseconds in the control and 20 in the other run (`burstSpanMaxUs`), below the 500 microseconds after which it splits a group for time. The run directories are kept outside the repository |
 
 ##### Closure Evidence
 
