@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18 are two defects of the code that the survey of the documents found. M17 is Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`. M18 is Complete on 2026-12-22 (2026-12-21 PST): T1 passed, T2 was observed, and its change is on `origin/master` at `6f324be`. M20, one definition of a lost request in the performance reference (D41, found by M17), is Not started and Ready, and its plan is a draft. M19, the comparison of the release with the installed legacy module in numbers (D38), is In progress: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1 after its cable is moved behind the switch of PDU2; it is not yet planned in the detail of M19, and the unit stays open until the owner decides on that run. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is not yet created. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18 are two defects of the code that the survey of the documents found. M17 is Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`. M18 is Complete on 2026-12-22 (2026-12-21 PST): T1 passed, T2 was observed, and its change is on `origin/master` at `6f324be`. M20, the definitions of a lost request in the performance reference (D41, found by M17), is Not started and Ready, and its plan is a draft. M21, the pass of `device_sweep` that does not end on a refused authentication (D42, found by the plan review of M20), is In progress: its plan was accepted and authorized by the owner on 2026-12-22 (2026-12-22 PST), the change of `docs/snmp-performance/tools/device_sweep.c` is made, and T1 and T2 passed on 2026-12-22; its review and its commit remain. M19, the comparison of the release with the installed legacy module in numbers (D38), is In progress: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1 after its cable is moved behind the switch of PDU2; it is not yet planned in the detail of M19, and the unit stays open until the owner decides on that run. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is not yet created. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal.
 
 
 ## Scope
@@ -81,6 +81,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | D39 | Two clauses of the comparison criteria of M19 are revised after its runs. Each compared a longest value of a few runs, so it followed the spread of the unit and of the link and not the module. C7, third clause: in each cut of PDU2, the median interval between new values of the `EngineTime` record of PDU1 in the cut window is not more than 10 percent above the median of that interval in T2 of `0.2.0`; the longest interval is recorded and not judged. C8, second clause: in each cut, the time from the first reply of PDU2 that reaches the relay after the restore to the first line of the `EngineTime` record of PDU2 without an alarm status is not above 1 s. The other clauses of C7 and C8 stand. For these two clauses only, this decision revises the rule of D38 that no run changes the criteria. The marks by the wording of the plan stay in the Verification Results beside the marks by this decision. The owner decided this on 2026-12-21, after T5 and T6. | 2026-12-21 |
 | D40 | The programs of the session that M19 used and that the repository does not hold are added to `docs/snmp-performance/tools` as a work unit of their own, after the run of M19 with the moved cable: a switch of `udp_relay.pl` that stops the forwarding of requests, the time from the start of the IOC to the first valid value of every input record, the time from the restore of a link and from the first reply of the unit to the first valid value, and the number of records in alarm in a time window. Until then they stay outside the repository, and the Verification Results of M19 name them as programs of the session. The owner decided this on 2026-12-21. | 2026-12-21 |
 | D41 | The difference that M17 found between the metric `Lost requests` of `docs/snmp-performance/test-reference.md` (a request that ended in a timeout or send failure) and the term `lost` of the same page (a processing of a record with status `COMM`, other than an unsent record) is the Backlog unit M20. M17 keeps the term `lost` for the count of `run_module_database.py`. | 2026-12-22 |
+| D42 | The defect that the plan review of M20 found in `device_sweep`, a pass that does not end when the unit refuses the authentication, is the Backlog unit M21 and is not corrected in M20. | 2026-12-22 |
 
 ### Assignment History
 
@@ -911,7 +912,8 @@ Superseded Plan Artifacts: none
 | Performance | M17 | Lost requests counted by the module database tool | Milestone | Complete | No | D34 | A `--once` run with one request left without a reply reports it as lost, and without the change it does not; [detail](#m17---lost-requests-counted-by-the-module-database-tool) |
 | Configuration | M18 | Result record size in the group frame check of the configuration | Milestone | Complete | No | D34 | A group whose response exceeds the frame when a member counts 52 bytes before its value, and not when it counts 48, is rejected at load, and without the change it loads; [detail](#m18---result-record-size-in-the-group-frame-check-of-the-configuration) |
 | Performance | G2 | Legacy IOC for the comparison on the laboratory units | External gate | Complete | No | D38 | The IOC of the earlier comparison, linked to the installed legacy module `snmp-1.1.0.4ja`, runs on the two laboratory units with the record set and the settings of the comparison |
-| Performance | M20 | One definition of a lost request in the performance reference | Milestone | Not started | Yes | D41 | `docs/snmp-performance/test-reference.md` states for each tool which requests it counts as lost, and each statement agrees with the code of that tool; [detail](#m20---one-definition-of-a-lost-request-in-the-performance-reference) |
+| Performance | M20 | Definitions of a lost request in the performance reference | Milestone | Not started | Yes | D41 | `docs/snmp-performance/test-reference.md` states for each tool which requests it counts as lost, and each statement agrees with the code of that tool; [detail](#m20---definitions-of-a-lost-request-in-the-performance-reference) |
+| Performance | M21 | Pass of the direct tool that does not end on a refused authentication | Milestone | In progress | No | D42 | `device_sweep` with a wrong authentication key ends by its stop rule and counts each request as lost, and without the change it does not end; [detail](#m21---pass-of-the-direct-tool-that-does-not-end-on-a-refused-authentication) |
 | Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | In progress | No | G2, D38, D39 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met, and C7 and C8 also by their revision D39; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
 
 ### Backlog Details
@@ -1506,7 +1508,7 @@ Four metrics have no record for `0.2.0`. The new values in 300 s and the respons
 
 - none
 
-#### M20 - One definition of a lost request in the performance reference
+#### M20 - Definitions of a lost request in the performance reference
 
 Origin: 0.2.0 / M20
 Identity History: none
@@ -1515,22 +1517,36 @@ Status: Not started
 
 ##### Summary
 
-`docs/snmp-performance/test-reference.md` defines a lost request twice. The metric `Lost requests` of the measurements is a request that ended in a timeout or send failure; the term `lost` of the module tool is a processing of a record with status `COMM`, other than an unsent record. `snmp3App/src/DeviceSupport.cpp` gives the status `COMM` to a request that ends in a timeout (message `no reply`), a failure to open or to send, a cancellation, a deadline after it was sent (or before, with the message `no reply`, while its endpoint has not answered since a timeout), a loss of the worker, or the stop of the IOC, and to a record of a unit whose engine ID changed or is unverified, whether or not a request was sent or answered, so the term covers more than the metric. A request answered at the stop of the IOC is not counted by `run_module_database.py`, because the numbers of a stopped run are taken before the IOC is closed. M17 found this by reading the code; no run made each kind of end.
+`docs/snmp-performance/test-reference.md` defines a lost request twice: the metric `Lost requests` of the measurements (a request that ended in a timeout or send failure) and the term `lost` of the module tool (a processing of a record with status `COMM`, other than an unsent record). Three programs count lost requests, and each counts by its own rule:
+
+| End of a request | `device_sweep` | `device_monitor` (phase 4) | `run_module_database.py` |
+| --- | --- | --- | --- |
+| Timeout or send failure | `lost` | `pdus_lost` | `lost` |
+| Reply with an SNMP error status | `error_status` only | `pdus_lost` and `error_status` | not lost: status `READ`, which stops the run |
+| Authentication refused by the unit | `lost`, since M21 | `pdus_lost` only | not lost: status `READ`, which stops the run |
+| Deadline after the request was sent, loss of the worker, stop of the IOC, cancellation | does not occur | does not occur | `lost` |
+| Engine ID of the unit changed or unverified | does not occur | does not occur | `lost`, whether or not a request was sent or answered |
+
+The metric therefore does not describe `device_monitor`, which also counts a reply with an error status and a refused authentication, and does not name the refused authentication that `device_sweep` counts. The term does not describe the unit of the count: with `--groups on` the module tool counts a group request and not each record of it. While a run goes on (`Watch`), it takes the records of one group whose time stamps lie in the same interval of 2 s as one request, so a group request whose records lie on both sides of the limit of an interval counts twice, and one such loss can fire the stop rule; the count after a pass of `--once` (`classify()`) has no such interval. A request that expires before it is sent carries the status `COMM` too; with the message `deadline before send` it is unsent, and with `no reply`, while its endpoint has not answered since a timeout, it is lost. A request answered at the stop of the IOC is not counted by `run_module_database.py`, because the numbers of a stopped run are taken before the IOC is closed. The table was read from the code of the programs and of `snmp3App/src/DeviceSupport.cpp`; M17 found the difference by reading the code. Probes on the fixture on 2026-12-22 (2026-12-21 PST), with a wrong authentication key, showed the row of the refused authentication: `device_monitor` counted its 10 requests under `pdus_lost` with `error_status` 0, and `device_sweep` did not end within 120 s. M21 corrected that defect, and its T1 observed `lost` 4 of 4 requests for `device_sweep`. No run made each kind of end.
 
 ##### Scope
 
-- The page states, for the direct pass (`device_sweep`) and for the module tool (`run_module_database.py`), which ends of a request each counts as lost, and each statement agrees with the code of that tool.
-- Where the owner decides that the two tools count the same thing, the page holds one definition.
+- The page states for `device_sweep`, `device_monitor` and `run_module_database.py` which ends of a request each counts as lost, and each statement agrees with the program.
+- The page states what one lost request is with `--groups on`, the interval of 2 s included, and with `--groups off`.
+- Each limit of 0.5 percent and each result field on the page that uses a lost request names or links the definition it uses.
 
-Out of scope: a change of the alarm status that the module gives to a request, a change of the stop rules, and new measurements on a unit.
+Out of scope: a change of the programs, of the stop rules or of the alarm status that the module gives to a request, a correction of recorded measurements, and new measurements on a unit.
 
 ##### Completion Criteria
 
-- Each definition of a lost request on the page names the tool it applies to and the ends of a request it counts, and agrees with the code of that tool.
+- Each definition of a lost request on the page names the program it applies to and the ends of a request it counts.
+- The definition of `device_sweep` and that of `device_monitor` give the counts that T1 observed in each of its six runs.
+- The definition of `run_module_database.py` agrees with the recorded runs of M17 for the unit of the count and with the code for the ends that give the status `COMM`; the ends that no run made are named in Closure Evidence.
 
 ##### Dependencies And Decisions
 
 - D41 (2026-12-22) places this work here.
+- The owner decided on 2026-12-22 (2026-12-21 PST) that the page keeps one definition for each program. One definition for all would need a change of `device_monitor` at least, and later results of phase 4 would then not count as the recorded ones do.
 
 ##### Implementation Plan
 
@@ -1539,21 +1555,105 @@ Plan Acceptance: none
 Implementation Authorization: none
 Superseded Plan Artifacts: none
 
-1. Read which ends of a request `device_sweep.c` counts as lost, and which ends `classify()` and `Watch` of `run_module_database.py` count.
-2. With the owner, decide whether the page keeps one definition per tool or one definition for both.
-3. Correct the page.
+1. Run T1 on the unchanged programs.
+2. Correct `docs/snmp-performance/test-reference.md`: the metric `Lost requests` for `device_sweep` and for `device_monitor`, the term `lost` for `run_module_database.py`, and the places that use them.
+3. Check the corrected page (T2).
+
+##### Runs of the direct programs (T1)
+
+`device_sweep` (mode `sweep`) and `device_monitor`, built by `docs/snmp-performance/tools/build.sh` from the unchanged source, read integer objects of the fixture agent `snmp3NativeAgent` through the proxy `tests/rewrite/helpers/udp_fault.py` in its controlled mode, with SNMPv3 `authPriv`, one object in each request, one request in flight, a timeout of 1000 ms and no retry. Each program runs once for each case:
+
+| Case | Fault | `device_sweep`: `lost` / `error_status` | `device_monitor`: `pdus_lost` / `error_status` | Lost by the present page |
+| --- | --- | --- | --- | --- |
+| N | none | 0 / 0, exit 0 | 0 / 0, exit 0 | 0 |
+| L | the proxy drops one response (`drop-count 1`) | 1 / 0, exit 0 | 1 / 0, exit 0 | 1 |
+| E | one object of the list, `1.3.6.1.4.1.53864.4.12.0`, is answered with `genErr` | 0 / 1, exit 10 | 1 / 1, exit 10 | 0 |
+
+The counts of `device_sweep` are those of the line that follows its line `repeat`: the result line before it belongs to a warm-up request for the first object of the list. The counts of `device_monitor` are those of its line `summary`, because the line of a tier has no `error_status`. The object of E is not the first of the list, because `device_sweep` would then end at the warm-up request.
+
+The expected counts of N and L come from the definition of the page. Those of E for `device_monitor` come from its code and contradict the page: this run shows the defect. The page does not say how a reply with an error status is counted, so the `error_status` of E also comes from the code, and rule 5 of the page gives the stop.
+
+Exposure is read before the counts: in L the proxy logs one event `fault_dropped`, in E the agent logs the read of the object with index 12, and in N neither occurs. A run without its exposure is Incomplete. Both numbers take the value 0 and the value 1 across the cases, so no check passes for every outcome; the programs are not changed, so no mutation is made.
+
+A throwaway script makes the six runs with `docs/snmp-performance/tools/fixture_harness.py` and is not added to the repository. Each run keeps its output, exit status and logs, and the SHA-256 of the programs, the agent and the proxy.
 
 ##### Test Plan
 
 | Label | Layer | Method | Environment | Expected Result |
 | --- | --- | --- | --- | --- |
-| T1 | Document | Compare each definition of a lost request on the page with the code of the tool it names | The repository | Every definition names its tool and agrees with its code |
+| T1 | Tool | The six runs of the table above on the unchanged programs | Linux host, fixture agent and proxy | Each run shows its exposure and the counts and the exit status of the table |
+| T2 | Document | Apply each corrected definition to its source: the metric to the six runs of T1, the refused authentication to the code of `device_monitor` and to T1 of M21, the term `lost` to the checks B and E of M17 for the unit of the count and to `run_module_database.py` and `DeviceSupport.cpp` for the interval of 2 s and the ends with status `COMM` | The repository and the results of T1 | Every definition gives the observed count, and names no end that the code does not count and omits none that it counts |
+
+The checks of M17 are not repeated while `run_module_database.py` has the SHA-256 of its T2. Size: six runs of a few seconds each. A run that is Incomplete because of the environment is repeated once; a result that differs from the expected one stops the work and is reported. A comparison of times, a large volume of evidence and an installation are not part of these tests.
 
 ##### Verification Results
 
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | T1 | Not run | none | Pending | none |
+| T2 | Not run | none | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### M21 - Pass of the direct tool that does not end on a refused authentication
+
+Origin: 0.2.0 / M21
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+`docs/snmp-performance/tools/device_sweep.c` does not end when the unit refuses the authentication of its requests, for example with a wrong authentication key. On the fixture it was still running after 120 s, where a pass of four requests without a reply takes about 4 s with its timeout of 1000 ms, and its result line of the warm-up request gave `ok` 1 and `lost` 0. A run of the tool under a debugger on 2026-12-22 showed the cause: Net-SNMP 5.9.4 calls the callback of the tool twice for one refused request, first with the operation 7 (`NETSNMP_CALLBACK_OP_SEC_ERROR`) and then with the operation 1 (`NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE`). `callback()` ends the request at each call: the second call replaces the outcome of the first with a success, and lowers `outstanding`, an unsigned count, below 0, so `pass()` sends no further request and waits without end.
+
+`run_device_phases.py` starts the tool with a limit of 7200 s in the phases that use the mode `sweep`, so a wrong key there costs up to two hours instead of an error at once.
+
+##### Scope
+
+- A request of `device_sweep` ends once, at its first callback that ends it.
+- A refused authentication counts as `lost`, as `device_monitor` counts it, and the stop rule of the tool then applies.
+- `docs/snmp-performance/test-reference.md` states how `device_sweep` counts a refused authentication, when the page already describes that end (M20).
+
+Out of scope: a change of `device_monitor` and of `run_module_database.py`, a change of the stop rules, a message of the tool that names the cause, and a run on a unit.
+
+##### Completion Criteria
+
+- With a wrong authentication key the tool ends by its stop rule, and its result line counts every request of the list as `lost` and none as `ok`.
+- With the change removed, the same run does not end.
+- A pass with every reply, a pass with one dropped response and a pass with one reply with an SNMP error status give the same counts and exit status as before the change.
+
+##### Dependencies And Decisions
+
+- D42 (2026-12-22) places this work here.
+- M20 is no dependency: each unit can be done first. The one that is done later brings the page into agreement with the tool.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: accepted by the owner on 2026-12-22 (2026-12-22 PST)
+Implementation Authorization: authorized by the owner on 2026-12-22 (2026-12-22 PST)
+Superseded Plan Artifacts: none
+
+1. Run case A of T1 on the unchanged tool.
+2. Change `callback()` of `docs/snmp-performance/tools/device_sweep.c` so that a request that has ended is not ended again.
+3. Build the tool with `docs/snmp-performance/tools/build.sh` and run T1 and T2 on it.
+4. Correct the page when it describes the refused authentication.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Tool | Case A: `device_sweep sweep` reads a list of four objects with a wrong authentication key, one object in each request, one request in flight, a timeout of 1000 ms, under a limit of 30 s; once on the unchanged tool and once on the changed tool | Linux host, fixture agent and proxy | Unchanged: the limit ends the run. Changed: the line of the list gives `lost` 4 and `ok` 0, the tool prints the stop `loss` and exits with 10. In both runs the proxy logs responses that report cause 5 (wrong digest) |
+| T2 | Tool | The cases N, L and E of M20 for `device_sweep` on the changed tool | Linux host, fixture agent and proxy | The counts and the exit status that M20 names for each case |
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-22T18:10Z to 18:11Z (2026-12-22 10:10 to 10:11 PST) | Linux host of the laboratory, Net-SNMP 5.9.4, fixture agent `snmp3NativeAgent` (SHA-256 `95bffcd1ac7adc6c54d2168b0bee35986c3e5452e8332286c804291e0cc3a798`) and the proxy `udp_fault.py` (`5cd2d5c9a3f4f9c41b4d3dac6984a09f89872463d8b2971ce7e31b5b94c4dd09`) in both runs; `device_sweep.c` with SHA-256 `a64e2ab82f5f7cdd0bd1af160d8e1c3dfd7b06e9461c35b99e09e8a264560200` unchanged (the file of the commit `6ea85bd`) and `c2850af99654afb36b72c06ac86515e86937c34cd3f4d4f33d552b5fd8c7ea4b` changed, each built by `build.sh` without a warning | Passed | Unchanged: the limit of 30 s ended the run (exit 124) after the result line of the warm-up request, with `ok` 1 and `lost` 0; the proxy logged 3 responses with report cause 5. Changed: exit 10 after 2.0 s, the warm-up line `lost` 1, the line of the list `lost` 4 and `ok` 0, then the stop `loss`; 9 responses with report cause 5. The run directories are kept outside the repository |
+| T2 | 2026-12-22T18:10Z to 18:11Z (2026-12-22 10:10 to 10:11 PST) | The changed tool, agent and proxy of T1 | Passed: each case gives the counts and the exit status of M20 | N: `lost` 0, `error_status` 0, exit 0. L: `lost` 1, `error_status` 0, exit 0, with one dropped response in the proxy log. E: `lost` 0, `error_status` 1, exit 10, with one read of the object of index 12 in the agent log. No run of N, L or E logged a response with report cause 5 |
 
 ##### Closure Evidence
 
