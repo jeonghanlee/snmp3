@@ -378,12 +378,32 @@ void mapBulk(const Request& request, netsnmp_pdu* pdu, NativeResult& result)
 }
 int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, void* data) noexcept
 {
-    auto& request = *static_cast<Request*>(data);
-    auto& session = *request.session;
+    auto& attempt = *static_cast<Attempt*>(data);
+    auto& session = *attempt.session;
     auto& owner = *session.owner;
     try {
-        owner.event("native_callback", session.identity.session, request.token, operation, requestId);
-        if (request.terminal) return 1;
+        owner.event("native_callback", session.identity.session, attempt.token, operation, requestId);
+        if (operation == NETSNMP_CALLBACK_OP_RESEND) {
+            // The library holds it for another timeout, so it now expires after every other one.
+            attempt.held = true;
+            auto& attempts = session.attempts;
+            const auto found = std::find_if(attempts.begin(), attempts.end(),
+                [&](const std::unique_ptr<Attempt>& value) { return value.get() == &attempt; });
+            std::rotate(found, found + 1, attempts.end());
+            session.setRetries();
+        } else if (operation == NETSNMP_CALLBACK_OP_TIMED_OUT || operation == NETSNMP_CALLBACK_OP_SEND_FAILED) {
+            attempt.held = false;
+            session.setRetries();
+        }
+        // The first send of a request measures its time; a second send can only bring its reply.
+        if (attempt.second && !session.closing && operation != NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) return 0;
+    } catch (...) { std::terminate(); }
+    if (!attempt.request) {
+        if (operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) { attempt.held = false; session.setRetries(); }
+        return 1;
+    }
+    auto& request = *attempt.request;
+    try {
         NativeResult result;
         if (session.closing) result.outcome = NativeOutcome::Cancelled;
         else if (operation == NETSNMP_CALLBACK_OP_RESEND || operation == NETSNMP_CALLBACK_OP_CONNECT)
@@ -425,9 +445,11 @@ int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, v
                 if (variable) throw NativeError(NativeOutcome::ResponseRejected, "native response extra variable");
             }
         } else return 0;
+        if (operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) attempt.held = false;
         owner.finish(request, std::move(result));
         return 1;
     } catch (...) {
+        if (operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) attempt.held = false;
         try {
             NativeResult result;
             result.outcome = NativeOutcome::ResponseRejected;
@@ -437,10 +459,71 @@ int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, v
         return 1;
     }
 }
+Pdu requestPdu(const Session& session, const Request& request)
+{
+    const auto& bindings = request.bindings;
+    const auto operation = request.operation;
+    Pdu pdu(snmp_pdu_create(request.bulk ? SNMP_MSG_GETBULK : operation == Operation::Get ? SNMP_MSG_GET : SNMP_MSG_SET));
+    if (!pdu) throw std::bad_alloc();
+    for (size_t index = 0; index < bindings.size(); ++index) {
+        const auto& binding = bindings[index];
+        if (!binding || binding->definition().operation != operation ||
+            binding->endpoint().id != session.identity.endpoint.id || !sameProfile(binding->profile(), session.profile) ||
+            binding->endpoint().address != session.identity.endpoint.address ||
+            binding->endpoint().port != session.identity.endpoint.port ||
+            !sameCapabilities(binding->capabilities(), nativeCapabilities()))
+            throw NativeError(NativeOutcome::InvalidRequest, "native binding session mismatch");
+        requireOid(binding->definition().oid);
+        if (operation == Operation::Set) append(*pdu, binding->definition(), request.payload[index]);
+        else if (request.bulk) {
+            // GETBULK returns the rows after the OID it names, so it names the instance before the first row.
+            if (index == 0) {
+                auto object = nativeOid(binding->definition().oid);
+                --object.back();
+                pdu->non_repeaters = 0; pdu->max_repetitions = static_cast<long>(bindings.size());
+                if (!snmp_add_null_var(pdu.get(), object.data(), object.size())) throw std::bad_alloc();
+            }
+        } else {
+            const auto object = nativeOid(binding->definition().oid);
+            if (!snmp_add_null_var(pdu.get(), object.data(), object.size())) throw std::bad_alloc();
+        }
+    }
+    return pdu;
+}
+// Hands one request to the library, which owns the PDU after a send. Returns false when the send failed.
+bool send(Session& session, Request& request, Pdu pdu, bool second)
+{
+    auto& owner = *session.owner;
+    session.attempts.emplace_back(new Attempt(session, request, request.token, second));
+    auto* attempt = session.attempts.back().get();
+    const int sent = snmp_sess_async_send(session.handle, pdu.get(), callback, attempt);
+    owner.event(second ? "native_send_again" : "native_send", session.identity.session, request.token, 0, sent);
+    if (sent) pdu.release();
+    else {
+        attempt->held = false;
+        pdu.reset();
+        owner.event("caller_pdu_freed", session.identity.session, request.token);
+    }
+    session.setRetries();
+    return sent != 0;
+}
 }
 Session::~Session()
 {
     if(owner && reservation) { owner->release(reservation); --owner->liveCount; }
+}
+// The library reads the retries of the session, not of a request, when a request expires. The value therefore follows the
+// request that expires next: the retries of the profile for the first send of a pending application request, and none
+// for a second send or for a request whose application request has ended, which would only repeat a GET without a use.
+void Session::setRetries()
+{
+    if (closing || !handle) return;
+    auto* in_use = snmp_sess_session(handle);
+    if (!in_use) return;
+    const auto next = std::find_if(attempts.begin(), attempts.end(),
+        [](const std::unique_ptr<Attempt>& attempt) { return attempt->held; });
+    const bool resend = next == attempts.end() || ((*next)->request && !(*next)->second);
+    in_use->retries = resend ? static_cast<int>(profile.retries) : 0;
 }
 std::vector<uint8_t> discoverEngine(Service& owner, const Profile& profile, const Endpoint& endpoint,
                                    uint64_t waitBoundUs)
@@ -630,47 +713,28 @@ uint64_t submit(Session& session, const std::vector<std::shared_ptr<const Bindin
         rows.push_back(&binding->definition());
     }
     request->bulk = consecutiveColumn(session.profile.version, rows);
-    Pdu pdu(snmp_pdu_create(request->bulk ? SNMP_MSG_GETBULK : operation == Operation::Get ? SNMP_MSG_GET : SNMP_MSG_SET));
-    if (!pdu) throw std::bad_alloc();
-    for (size_t index = 0; index < bindings.size(); ++index) {
-        const auto& binding = bindings[index];
-        if (!binding || binding->definition().operation != operation ||
-            binding->endpoint().id != session.identity.endpoint.id || !sameProfile(binding->profile(), session.profile) ||
-            binding->endpoint().address != session.identity.endpoint.address ||
-            binding->endpoint().port != session.identity.endpoint.port ||
-            !sameCapabilities(binding->capabilities(), nativeCapabilities()))
-            throw NativeError(NativeOutcome::InvalidRequest, "native binding session mismatch");
-        requireOid(binding->definition().oid);
-        if (operation == Operation::Set) append(*pdu, binding->definition(), request->payload[index]);
-        else if (request->bulk) {
-            // GETBULK returns the rows after the OID it names, so it names the instance before the first row.
-            if (index == 0) {
-                auto object = nativeOid(binding->definition().oid);
-                --object.back();
-                pdu->non_repeaters = 0; pdu->max_repetitions = static_cast<long>(bindings.size());
-                if (!snmp_add_null_var(pdu.get(), object.data(), object.size())) throw std::bad_alloc();
-            }
-        } else {
-            const auto object = nativeOid(binding->definition().oid);
-            if (!snmp_add_null_var(pdu.get(), object.data(), object.size())) throw std::bad_alloc();
-        }
-    }
+    Pdu pdu = requestPdu(session, *request);
     const uint64_t token = request->token;
     auto* context = request.get();
     session.requests.emplace(token, std::move(request));
     owner.enter();
     context->parseErrors = snmp_get_statistic(STAT_SNMPINASNPARSEERRS);
-    const int sent = snmp_sess_async_send(session.handle, pdu.get(), callback, context);
-    owner.event("native_send", session.identity.session, token, 0, sent);
-    if (sent) pdu.release();
-    else {
-        pdu.reset();
-        owner.event("caller_pdu_freed", session.identity.session, token);
+    if (!send(session, *context, std::move(pdu), false)) {
         NativeResult result; result.outcome = NativeOutcome::SendFailure;
         owner.finish(*context, std::move(result));
     }
     owner.leave();
     return token;
+}
+void sendAgain(Session& session)
+{
+    for (auto& entry : session.requests) {
+        auto& request = *entry.second;
+        // The unit may have carried out a SET whose reply was lost, so a SET is never sent again here.
+        if (request.terminal || request.sentAgain || request.operation != Operation::Get) continue;
+        request.sentAgain = true;
+        send(session, request, requestPdu(session, request), true);
+    }
 }
 }}
 namespace snmp3 {

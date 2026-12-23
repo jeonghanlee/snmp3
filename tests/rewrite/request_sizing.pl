@@ -18,6 +18,9 @@ my $MEMBERS = 8;
 my $STEP_SECONDS = 15;
 my $ROUND_SECONDS = 15;
 my $POLL_SECONDS = 0.02;
+my $TIMEOUT_MS = 300;
+# Longer than the last timeout of a request with one retry, so that a send that should not happen has happened.
+my $QUIET_SECONDS = 1;
 my $OID_BASE = '1.3.6.1.4.1.53864.4.';
 my $OID_VALUE = 1;
 my $OID_TOO_BIG = 11;
@@ -25,7 +28,10 @@ my $OID_GEN_ERR = 12;
 
 # Case table: SNMP version, proxy mode (empty: the agent is addressed directly), the object of the eighth binding,
 # and per round the expected limit, split count, and alarm message of the first seven records and of the eighth.
-# An undefined message means the field is not judged for that round.
+# An undefined message means the field is not judged for that round. mutations: responses that the proxy changes (0:
+# all, 1 when absent); retries: retries of the profile (0 when absent); sends: the requests that the proxy has seen after
+# all rounds and a further wait, one entry for each request after the first, with the time since the first request
+# against the timeout of the profile.
 my %CASES = (
     'toobig-v2c' => { version => '2c', proxy => '', last => $OID_TOO_BIG, rounds => [
         [4, 1, 'tooBig', 'tooBig'], [2, 2, undef, undef], [1, 3, undef, undef], [1, 3, '', 'tooBig'] ] },
@@ -35,8 +41,17 @@ my %CASES = (
     'other-status' => { version => '2c', proxy => '', last => $OID_GEN_ERR, never => 'tooBig', rounds => [
         [0, 0, undef, 'genErr index 8'], [0, 0, undef, 'genErr index 8'] ] },
     'answered' => { version => '2c', proxy => '', last => $OID_VALUE, rounds => [ [0, 0, '', ''], [0, 0, '', ''] ] },
-    'unreadable' => { version => '3', proxy => 'malformed', last => $OID_VALUE, engine => 1, event => 'fault_mutation',
+    # Both sends of the first request lose their reply; the ones of the second round arrive whole.
+    'unreadable' => { version => '3', proxy => 'malformed', mutations => 2, last => $OID_VALUE, engine => 1, event => 'fault_mutation',
         rounds => [ [4, 1, 'unreadable rejection', 'unreadable rejection'], [4, 1, '', ''] ] },
+    # A GET whose reply cannot be parsed is sent again at once and completes; the first send is not repeated later.
+    'unreadable-once' => { version => '3', proxy => 'malformed', retries => 1, last => $OID_VALUE, engine => 1,
+        event => 'fault_mutation', sends => [ 'below', 'any' ],
+        rounds => [ [0, 0, '', ''], [0, 0, '', ''] ] },
+    # Every reply is lost: one immediate second send, then the retry of the library at its timeout, and no other.
+    'unreadable-always' => { version => '3', proxy => 'malformed', mutations => 0, retries => 1, last => $OID_VALUE,
+        engine => 1, event => 'fault_mutation', sends => [ 'below', 'atleast' ],
+        rounds => [ [4, 1, 'unreadable rejection', 'unreadable rejection'] ] },
     'no-reply' => { version => '2c', proxy => 'drop-all', last => $OID_VALUE, event => 'fault_dropped', rounds => [
         [0, 0, 'no reply', 'no reply'], [0, 0, 'no reply', 'no reply'] ] },
 );
@@ -58,11 +73,12 @@ sub read_file {
     return defined $text ? $text : '';
 }
 
-# Prints the proxy mode of a case, an empty line for a case without a proxy.
+# Prints the fault options of the proxy of a case, an empty line for a case without a proxy.
 sub command_proxy {
     my ($case) = @_;
     exists $CASES{$case} or die "unknown case $case\n";
-    print "$CASES{$case}{proxy}\n";
+    my $spec = $CASES{$case};
+    print $spec->{proxy} eq '' ? "\n" : "--mode $spec->{proxy} --mutations " . ($spec->{mutations} // 1) . "\n";
     return 0;
 }
 
@@ -83,7 +99,7 @@ sub command_port {
 sub command_config {
     my ($case, $port, $secrets, $path) = @_;
     my $spec = $CASES{$case} or die "unknown case $case\n";
-    my %profile = (id => 'Device', version => $spec->{version}, timeoutMs => 300, retries => 0,
+    my %profile = (id => 'Device', version => $spec->{version}, timeoutMs => $TIMEOUT_MS, retries => $spec->{retries} // 0,
                    maxVarbinds => $MEMBERS);
     if ($spec->{version} eq '3') {
         %profile = (%profile, user => $USER, securityLevel => 'authPriv', authAlgorithm => 'SHA',
@@ -208,11 +224,25 @@ sub command_drive {
     }
     check($run, "message-$spec->{never}-never-shown", $seen{ $spec->{never} } ? 'shown' : 'absent', 'absent')
         if defined $spec->{never};
+    sleep $QUIET_SECONDS if defined $spec->{sends};
     if ($spec->{proxy} ne '') {
         my @events = proxy_events($proxy_out);
         if (defined $spec->{event}) {
             my $count = grep { $_->{event} eq $spec->{event} } @events;
             check($run, "proxy-$spec->{event}-occurred", $count > 0 ? 'yes' : 'no', 'yes');
+        }
+        if (defined $spec->{sends}) {
+            my @at = map { $_->{monotonic_ns} / 1e6 } grep { $_->{event} eq 'fault_request' && !$_->{discovery} } @events;
+            my @expected = $spec->{sends}->@*;
+            check($run, 'requests-sent', scalar(@at), 1 + @expected);
+            for my $index (1 .. @expected) {
+                my $relation = $expected[$index - 1];
+                next if $relation eq 'any';
+                my $after = defined $at[$index] ? $at[$index] - $at[0] : undef;
+                my $actual = !defined $after ? undef : $after < $TIMEOUT_MS ? 'below' : 'atleast';
+                printf "INFO %s:request-%d after %.1f ms\n", $run->{case}, $index + 1, $after if defined $after;
+                check($run, 'request-' . ($index + 1) . '-against-the-timeout', $actual, $relation);
+            }
         }
         if ($spec->{advertised}) {
             # The engine discovery request of the library carries the library default and no object; the size

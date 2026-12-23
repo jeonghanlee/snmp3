@@ -915,6 +915,18 @@ def adapter(runner):
                     runner.check(name + ":actual-foreign-report-delivered", any(e.get("event") == "fault_foreign_report" for e in packets))
                 else:
                     runner.check(name + ":actual-outer-mutation", any(e.get("event") in ("fault_duplicate", "fault_mutation") for e in packets))
+        # The unit may have carried out a SET whose reply cannot be parsed, so only the retry of the profile sends it again,
+        # at the timeout of 100 ms. The library counts the reply that the proxy cuts off for SNMPv3,
+        # but not for SNMPv2c.
+        name = f"adapter-ipv{family}-set-unreadable"
+        proxy, child = runner.fault(name + "-proxy", family, peer, "malformed")
+        config, _ = adapter_configuration(runner, name, family, proxy, paths, 3)
+        events = runner.invoke(name, [driver, "set-once", str(config), helper, "Main"])
+        runner.stop_entry(child)
+        packets = [json.loads(line) for line in (runner.output / (name + "-proxy.stdout")).read_text().splitlines()]
+        sent = [e["monotonic_ns"] for e in packets if e.get("event") == "fault_request" and not e.get("discovery")]
+        runner.check(name + ":no-second-set-before-the-timeout", len(sent) == 2 and sent[1] - sent[0] >= 100000000 and
+            any(e.get("event") == "fault_mutation" for e in packets))
         restart_peer, restart_paths = runner.agent(family)
         agent_entry = runner.children[-1]
         name = f"adapter-ipv{family}-same-engine-restart"

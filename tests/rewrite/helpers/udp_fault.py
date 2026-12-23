@@ -190,7 +190,11 @@ def main():
     parser.add_argument("--delay-ms", type=int, default=75)
     parser.add_argument("--read-attempts", type=int, default=2,
                         help="most requests of a client that belong to the size read: the request and its retries")
+    parser.add_argument("--mutations", type=int, default=1,
+                        help="application responses of each client that a mutating mode changes, from the first one; 0: all")
     args = parser.parse_args()
+    if args.mutations < 0:
+        parser.error("--mutations takes 0 or a positive count")
     family = socket.AF_INET if args.family == 4 else socket.AF_INET6
     host = "127.0.0.1" if args.family == 4 else "::1"
     if not 1024 <= args.agent_port <= 65535 or not 0 <= args.delay_ms <= 1000:
@@ -204,7 +208,7 @@ def main():
     pending = []
     serial = itertools.count()
     reports = {}
-    mutated = set()
+    mutated = {}
     size_reads = {}
     read_open = {}
     read_used = {}
@@ -320,8 +324,8 @@ def main():
                         heapq.heappush(pending, (time.monotonic_ns() + args.delay_ms * 1000000,
                                                 next(serial), packet, client))
                         continue
-                    if client not in mutated and mode != "pass":
-                        mutated.add(client)
+                    if mode != "pass" and (not args.mutations or mutated.get(client, 0) < args.mutations):
+                        mutated[client] = mutated.get(client, 0) + 1
                         if mode == "foreign-report":
                             report = reports.get(client, reports.get("latest"))
                             if report is None:

@@ -97,7 +97,7 @@ An endpoint becomes silent when one of its requests ends with a native timeout, 
 | `no reply` | COMM, INVALID | The request timed out and no unparsable reply was counted, or the endpoint is silent and the request reached its deadline |
 | `<status> index <n>` | READ or WRITE, INVALID | The unit answered the request with another error status: its name as RFC 3416 lists it and the error index, the position in the request of the value it names, for example `wrongType index 1` |
 
-The count of unparsable replies is the `snmpInASNParseErrs` statistic of the Net-SNMP library, read by the worker when it sends the request and when the request times out. It rises for an unparsable reply on an SNMPv3 session. On an SNMPv2c session it was observed not to rise, so such a reply is reported as `no reply`; SNMPv1 was not run.
+The count of unparsable replies is the `snmpInASNParseErrs` statistic of the Net-SNMP library, read by the worker when it sends the request and when the request times out. It rises for an unparsable reply on an SNMPv3 session. On an SNMPv2c session it rises for a reply whose PDU cannot be parsed. It does not rise for a reply that is damaged outside its PDU, such as a reply that is cut off, so a request with only such replies is reported as `no reply`. SNMPv1 was not run.
 
 ## Request size per address
 

@@ -10,6 +10,7 @@
 namespace snmp3 { namespace detail {
 struct Service;
 struct Request;
+struct Attempt;
 struct Session {
     Service* owner = nullptr;
     void* handle = nullptr;
@@ -18,7 +19,22 @@ struct Session {
     Profile profile;
     NativeIdentity identity;
     std::map<uint64_t, std::unique_ptr<Request>> requests;
+    // What the library holds for this session, in the order in which it expires: every send and every resend starts
+    // the same timeout.
+    std::vector<std::unique_ptr<Attempt>> attempts;
     ~Session();
+    void setRetries();
+};
+// One request held by the library, and the data of its callback. The library keeps it until a reply that it can parse
+// or its last timeout, which can be after the end of the application request.
+struct Attempt {
+    Session* session;
+    Request* request;       // null after the end of the application request
+    uint64_t token;
+    bool second;            // the immediate second send of a GET whose reply could not be parsed
+    bool held;              // false after the callback through which the library gives it up
+    Attempt(Session& owner, Request& sent, uint64_t id, bool again)
+        : session(&owner), request(&sent), token(id), second(again), held(true) {}
 };
 struct Request {
     Session* session;
@@ -27,6 +43,7 @@ struct Request {
     // Library count of unparsable replies when the request was sent; a larger count at its timeout means
     // that a reply arrived and could not be read. One request is in flight per worker process.
     unsigned parseErrors = 0;
+    bool sentAgain = false;
     Operation operation;
     // The request is one GETBULK for consecutive instances of one column; the reply is mapped to the bindings by OID.
     bool bulk = false;
@@ -74,5 +91,7 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
                               const Capabilities& expected, uint64_t waitBoundUs);
 uint64_t submit(Session& session, const std::vector<std::shared_ptr<const Binding>>& bindings,
                 const std::vector<Value>& payload, Native::Completion completion);
+// Sends every pending GET of the session a second time, once for each request.
+void sendAgain(Session& session);
 }}
 #endif

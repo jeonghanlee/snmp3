@@ -87,12 +87,13 @@ function start_agent {
 
 # Runs one case and returns the status of the judge: 0 or 1 judged, 2 not judged.
 function run_case {
-    local case="$1" agent_port="$2" directory="${OUTPUT}/$1" mode port proxy_pid="" ioc_pid status=0 tries=0
+    local case="$1" agent_port="$2" directory="${OUTPUT}/$1" fault port proxy_pid="" ioc_pid status=0 tries=0
     mkdir "${directory}" || return 2
-    mode="$(perl "${JUDGE}" proxy "${case}")" || return 2
+    fault="$(perl "${JUDGE}" proxy "${case}")" || return 2
     port="${agent_port}"
-    if [[ -n "${mode}" ]]; then
-        python3 "${PROXY}" --family 4 --agent-port "${agent_port}" --mode "${mode}" \
+    if [[ -n "${fault}" ]]; then
+        # shellcheck disable=SC2086
+        python3 "${PROXY}" --family 4 --agent-port "${agent_port}" ${fault} \
             > "${directory}/proxy.stdout" 2> "${directory}/proxy.stderr" &
         proxy_pid=$!
         CHILDREN+=("${proxy_pid}")

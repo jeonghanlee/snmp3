@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Product
+
+- A GET or GETBULK whose reply Net-SNMP cannot parse is sent again at once, once for a request. Before, it waited for `timeoutMs`. It still waits after an SNMPv1 or SNMPv2c reply that is damaged outside its PDU, because the library does not count such a reply. A SET is not sent again this way. The timeout, the retries and the latest end of a request do not change.
+- A declared group is checked against the frame limit with the full size of a result record, 52 bytes before each value in place of 48. A group between the two totals is rejected with `group exceeds the request frame`, or, for records that name their object in their own link, the record that takes the group above the limit is rejected. Before, such a group was accepted and read in two requests without a message.
+
+### Tests
+
+- The fault proxy `tests/rewrite/helpers/udp_fault.py` takes the number of replies that it changes (`--mutations`). The request sizing cell has the cases `unreadable-once` and `unreadable-always`, and the native adapter cell checks that a SET whose reply cannot be parsed is not sent again before its timeout.
+
 ## 0.2.0 — Worker Kept Through Unsent Deadlines And Per-Unit Startup
 
 This release takes up the known limits of `0.1.0`. The worker of an address keeps running when requests reach their deadline before they are sent or while a unit does not answer the engine discovery, the queue of an address takes the records of a PDU by default, and an IOC of several units loads one startup file per unit.

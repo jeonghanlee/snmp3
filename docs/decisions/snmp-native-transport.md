@@ -66,6 +66,10 @@ timeouts even during another session's traffic or EINTR. Do not add application
 retries or replay SET. Apply native wire/storage limits independently of the
 configuration's checkRanges setting or broader owned Value representation.
 
+Exception by D43 of `docs/milestone-0.2.0.md` (2026-12-23): a GET or GETBULK
+whose reply cannot be parsed is sent again at once, once for a request. A SET is
+not.
+
 ## Consequences
 
 Compatible contexts can progress through distinct sessions sharing safe USM

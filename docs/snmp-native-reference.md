@@ -29,6 +29,18 @@ Abbreviations on this page: SNMP is the Simple Network Management Protocol.
 
 Open and admission errors throw `NativeError`. Wrong credentials can produce a native timeout rather than SecurityFailure. A key-derivation failure counts as SecurityFailure only when a native call fails; a failed open does not prove it.
 
+## A second send after a reply that cannot be parsed
+
+Net-SNMP drops a reply that it cannot parse without a callback and counts it. Without another send, the request would wait for the timeout of the profile. When the count rises while a GET or GETBULK is pending, the module sends that request again at once.
+
+- The module does this once for a request. When the second reply cannot be parsed either, the request waits for its timeout, and a retry of the profile that is left can still complete it. Without a reply that can be parsed, the request ends as `Unreadable` at its last timeout.
+- The first send measures the time of the request. The timeout, the retries of the profile, and the latest end of the request are as they are without the second send.
+- A SET is never sent again this way, because the unit may have carried it out. Only the retries of the profile repeat it.
+- For SNMPv1 and SNMPv2c the library counts a reply whose PDU it cannot parse, but not one whose message around the PDU is damaged, such as a reply that is cut off. After a reply that is not counted, the request waits for its timeout.
+- The read of `snmpEngineMaxMessageSize.0` and the engine discovery at the open of a session wait for their timeout.
+
+One cause is an SNMPv3 unit that writes another engine time in the message header than the one it encrypted with: AES takes the engine time as a part of its initialization vector, so the reply cannot be decrypted.
+
 ## The message size of a session
 
 After a session opens, the library reads `snmpEngineMaxMessageSize.0` of the unit (SNMP-FRAMEWORK-MIB) with one synchronous GET, with the timeout and the retries of the profile, for every version. `NativeIdentity.unitMessageSize` holds the value, 0 when it was not read: no reply, an error status, an exception, or a value that is not a positive integer. The read never fails the open. `NativeIdentity.messageSize` holds the message size of the session, which an SNMPv3 request carries as `msgMaxSize`: the lower of the value read and the configured `maxMessageSize`, never below 484, and the configured size when the value was not read. The worker returns `unitMessageSize` with every completed result of the session, and the IOC process shows it per endpoint.

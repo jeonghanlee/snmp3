@@ -1,6 +1,7 @@
 #include "NativeInternal.h"
 #include <net-snmp/library/large_fd_set.h>
 #include <net-snmp/library/lcd_time.h>
+#include <algorithm>
 #include <chrono>
 #include <cerrno>
 #include <atomic>
@@ -62,6 +63,9 @@ void Service::leave()
                 if (it->second->terminal) it = session->requests.erase(it);
                 else ++it;
             }
+            auto& attempts = session->attempts;
+            attempts.erase(std::remove_if(attempts.begin(), attempts.end(),
+                [](const std::unique_ptr<Attempt>& attempt) { return !attempt->held; }), attempts.end());
         }
     }
     if (delivering) return;
@@ -100,6 +104,9 @@ void Service::finish(Request& request, NativeResult result)
     result.token = request.token;
     completions.emplace_back(request.completion, std::move(result));
     request.terminal = true;
+    for (auto& attempt : request.session->attempts)
+        if (attempt->request == &request) attempt->request = nullptr;
+    request.session->setRetries();
     event("terminal", request.session->identity.session, request.token);
 }
 void Service::close(Session& session)
@@ -165,8 +172,11 @@ void Service::poll(uint64_t maximumWaitUs, int channel, bool channelWrite)
     }
     for (auto& session : active) {
         if (ready > 0) {
+            const unsigned parseErrors = snmp_get_statistic(STAT_SNMPINASNPARSEERRS);
             const int result = snmp_sess_read2(session->handle, &readable);
             event("native_read", session->identity.session, 0, 0, result);
+            // The library drops a reply that it cannot parse without a callback; only its count shows it.
+            if (snmp_get_statistic(STAT_SNMPINASNPARSEERRS) != parseErrors) sendAgain(*session);
         }
         snmp_sess_timeout(session->handle);
     }
