@@ -31,7 +31,7 @@ public:
     uint64_t bind(const std::string& definition);
     uint64_t bind(std::shared_ptr<const Binding> binding,uint64_t retainedBytes,uint64_t generationBytes);
     std::vector<ipc::Identity> admit(const std::vector<uint64_t>& handles,
-                                   const std::vector<Value>& payload,unsigned budgetMs);
+                                   const std::vector<Value>& payload,unsigned budgetMs,uint64_t subscription=0);
     void queueLimit(const std::string& address,uint64_t count,uint64_t bytes);
     std::shared_ptr<Scheduler> schedulerOwner();
     void setQualification(const Qualification& mode);

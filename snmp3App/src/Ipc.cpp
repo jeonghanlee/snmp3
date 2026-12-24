@@ -516,12 +516,32 @@ void Channel::finishBody()
     require(bodyAccepted && !retaining && rxOffset==rxLength);
     rxHeaderOffset=rxOffset=0; rxOrigin=0; bodyAccepted=false;
 }
-void BatchReader::begin(Channel& channel, uint32_t length, uint64_t floor)
+bool Admissions::taken(uint64_t admission) const
+{
+    if(admission>highest)return false;
+    auto run=skipped.upper_bound(admission);
+    return run==skipped.begin() || (--run)->second<admission;
+}
+void Admissions::take(uint64_t admission)
+{
+    require(!taken(admission));
+    if(admission>highest) {
+        if(admission-highest>1)skipped[highest+1]=admission-1;
+        highest=admission;
+        if(skipped.size()>RunLimit)skipped.erase(skipped.begin());
+        return;
+    }
+    auto run=std::prev(skipped.upper_bound(admission)); const auto first=run->first,last=run->second;
+    skipped.erase(run);
+    if(first<admission)skipped[first]=admission-1;
+    if(admission<last)skipped[admission+1]=last;
+}
+void BatchReader::begin(Channel& channel, uint32_t length, const Admissions* earlier)
 {
     require(!started && length>=56 && length<=DataBytes && pending.empty());
     channel.acceptBody(false); remaining=length; count=valueLength=0;
     prefixUsed=valueUsed=0; haveCount=haveMember=false; started=true;
-    admissionFloor=floor;
+    admissions=earlier;
 }
 void BatchReader::discard()
 { std::vector<Command>().swap(pending); started=false; }
@@ -540,7 +560,7 @@ bool BatchReader::read(Channel& channel, size_t& budget, std::vector<Command>& c
                 pending.reserve(count); haveCount=true; continue;
             }
             Command c; c.definition=r.u64(); c.id=identity(r); c.deadline=r.u64();
-            if(c.id.admission<=admissionFloor)throw StaleIdentity();
+            if(admissions && admissions->taken(c.id.admission))throw StaleIdentity();
             const auto operation=r.u16(); require(operation==1 || operation==2); require(r.u16()==0);
             c.operation=operation==1 ? Operation::Get:Operation::Set; valueLength=r.u32();
             const auto& binding=*definitions.at(c.definition); const auto& spec=binding.definition();

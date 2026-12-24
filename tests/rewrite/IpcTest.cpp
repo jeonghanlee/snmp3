@@ -131,6 +131,22 @@ void streaming()
     auto bad=bytes; bad[55]=13; run(bad,false);
     bad=bytes; bad[48]=0; bad[49]=1; run(bad,false);
     bad=bytes; bad.push_back(0); run(bad,false);
+    // A request is stale when its admission was taken, by whatever binding; an admission that a later one passed over is
+    // a request that waited longer.
+    auto accepted=[&](std::vector<uint64_t> earlier,uint64_t admission) {
+        ipc::Admissions admissions; for(auto value:earlier)admissions.take(value);
+        int sockets[2]; check(socketpair(AF_UNIX,SOCK_STREAM|SOCK_CLOEXEC,0,sockets)==0);
+        ipc::Channel sender(sockets[0]),receiver(sockets[1]); ipc::BatchReader reader(definitions);
+        ipc::Header h; h.kind=ipc::Kind::Batch; h.activation=h.epoch=h.address=h.revision=h.batch=h.sequence=1;
+        auto request=c; request.id.admission=admission; sender.queue(h,ipc::encodeCommands({request})); size_t quota=4096; sender.write(quota);
+        std::vector<ipc::Command> commands; quota=4096; check(receiver.readHeader(quota,1,h)); reader.begin(receiver,h.length,&admissions);
+        try { return reader.read(receiver,quota,commands) && commands.size()==1; } catch(const ipc::StaleIdentity&) { return false; }
+    };
+    check(accepted({},5)); check(accepted({4},5)); check(!accepted({5},5)); check(accepted({3,9},5));
+    // Runs are cut at the start, in the middle and at the end.
+    for(uint64_t value=1;value<=10;++value)check(accepted({2,10,3,9,6},value)==(value==1 || value==4 || value==5 || value==7 || value==8));
+    ipc::Admissions many; for(uint64_t value=2;value<=2*4097;value+=2)many.take(value);
+    check(many.taken(1) && !many.taken(3) && !many.taken(2*4097-1)); rejects([&]{many.take(4);});
     ipc::Result result; result.id=c.id; result.outcome=ipc::Outcome::Complete;
     ipc::Writer content(ipc::DataBytes); content.oid(spec.oid); content.raw(c.value.data(),c.value.size()); result.value=content.finish();
     std::vector<ipc::ResultReservation> expected={{c.id,&spec}};

@@ -25,6 +25,12 @@ constexpr uint64_t BurstGapUs=5000;
 // bound has passed since the admission of its queue-front member.
 constexpr uint64_t QuietGapUs=500;
 constexpr uint64_t HoldBoundUs=2000;
+// A unit is lost from the second request in a row that ends with a native timeout; one missing reply can be a lost
+// message.
+constexpr unsigned LostAfter=2;
+// Largest number of values in the first request of a subscription after a silence. That request is the one in flight
+// when the unit answers again, so its reply must be a short one.
+constexpr size_t FirstRequestLimit=4;
 void require(bool v) { if(!v)throw std::runtime_error("scheduler request rejected"); }
 uint64_t next(uint64_t& value)
 {
@@ -84,7 +90,7 @@ void Scheduler::reserveConfiguration(uint64_t bytes)
     require(ipc::add(total,registrationBytes)<=268435456); configurationBytes=total;
 }
 std::vector<ipc::Identity> Scheduler::admit(const std::vector<uint64_t>& ids, const std::vector<Value>& values,
-                                         unsigned budgetMs, uint64_t nowUs)
+                                         unsigned budgetMs, uint64_t nowUs, uint64_t subscription)
 {
     require(!ids.empty() && ids.size()<=ipc::MaxCount && budgetMs>=1 && budgetMs<=600000);
     const auto deadline=ipc::add(nowUs,ipc::multiply(budgetMs,1000));
@@ -118,14 +124,14 @@ std::vector<ipc::Identity> Scheduler::admit(const std::vector<uint64_t>& ids, co
     }
     std::map<Key,std::unique_ptr<Generation>> candidates;
     std::vector<ipc::Identity> admitted; admitted.reserve(ids.size());
-    auto admission=a.nextAdmission;
+    auto admission=a.nextAdmission; const auto round=subscription ? admission:0;
     for(size_t index=0;index<ids.size();++index) {
         auto id=ids[index]; auto& h=handles.at(id); const auto& b=h.binding->definition();
         require(h.generation<UINT64_MAX && admission && admission<UINT64_MAX);
         auto g=std::unique_ptr<Generation>(new Generation);
         g->command.definition=h.definition; g->command.id.binding=id; g->command.id.generation=h.generation+1;
         g->command.id.admission=admission++; g->command.deadline=deadline; g->command.operation=operation;
-        g->admittedUs=nowUs;
+        g->admittedUs=nowUs; g->subscription=subscription; g->round=round;
         g->q=ipc::add(ipc::charge(b),h.generationBytes); g->behind=behind[index]; require(ipc::add(8+ipc::ResultRecordBytes,ipc::responseBytes(b))<=ipc::DataBytes);
         if(operation==Operation::Set) {
             auto encoded=ipc::encodeValue(values[index]); ipc::Reader check(encoded);
@@ -209,35 +215,74 @@ uint64_t Scheduler::holdLocked(const Address& a) const
 }
 uint64_t Scheduler::holdRelease(uint64_t address) const
 { std::lock_guard<std::mutex> guard(mutex); return holdLocked(queues.at(address)); }
+// Number of requests of one batch that begins at ids[from] and ends before ids[end].
+template<typename List> size_t Scheduler::batchSize(const Address& a, const List& ids, size_t from, size_t end, uint64_t nowUs) const
+{
+    const auto first=ids[from].first; const auto& initial=*a.generations.at(ids[from]);
+    auto maximum=std::min<unsigned>(handles.at(first).binding->profile().maxVarbinds,ipc::MaxMembers);
+    if(a.batchLimit)maximum=std::min<unsigned>(maximum,unsigned(a.batchLimit));
+    uint64_t commandBytes=8,resultBytes=8; size_t count=0;
+    for(size_t index=from;index<end && count<maximum;++index,++count) {
+        const auto& id=ids[index]; const auto& g=*a.generations.at(id);
+        if(g.command.deadline<=nowUs || !compatible(first,id.first,initial,g))break;
+        commandBytes=ipc::add(commandBytes,ipc::add(48,g.command.value.size()));
+        resultBytes=ipc::add(resultBytes,ipc::add(ipc::ResultRecordBytes,ipc::responseBytes(handles.at(id.first).binding->definition())));
+        if(commandBytes>ipc::DataBytes || resultBytes>ipc::DataBytes)break;
+    }
+    return count;
+}
+// The queue positions of the request that leaves before the front of the queue: the smallest one of the rounds whose
+// subscription has had no reply since its unit was lost, the earliest one among equals, cut to FirstRequestLimit
+// values; the others of it stay in the queue. Nothing goes before a SET, which could change what a later request
+// reads. A count of 0 leaves the front of the queue in its turn.
+std::pair<size_t,size_t> Scheduler::firstAfterSilence(const Address& a, uint64_t nowUs) const
+{
+    std::pair<size_t,size_t> smallest(0,0);
+    if(std::none_of(a.contacts.begin(),a.contacts.end(),[](const std::pair<const std::string,Contact>& c) { return c.second.lost; }))return smallest;
+    for(size_t begin=0;begin<a.queue.size();) {
+        const auto& g=*a.generations.at(a.queue[begin]);
+        if(g.command.operation==Operation::Set)break;
+        if(!g.subscription) { ++begin; continue; }
+        size_t end=begin+1;
+        while(end<a.queue.size() && a.generations.at(a.queue[end])->round==g.round)++end;
+        const auto known=a.contacts.find(handles.at(a.queue[begin].first).binding->endpoint().id);
+        if(known!=a.contacts.end() && known->second.lost && !known->second.answered.count(g.subscription)) {
+            for(size_t from=begin;from<end;) {
+                const auto count=batchSize(a,a.queue,from,end,nowUs);
+                if(!count)break;
+                if(!smallest.second || count<smallest.second)smallest=std::make_pair(from,count);
+                from+=count;
+            }
+        }
+        begin=end;
+    }
+    smallest.second=std::min(smallest.second,FirstRequestLimit);
+    return smallest;
+}
 Dispatch Scheduler::dispatch(uint64_t address, uint64_t nowUs)
 {
     std::lock_guard<std::mutex> guard(mutex); auto& a=queues.at(address); Dispatch d; d.address=address;
     if(!accepting || a.batch || a.queue.empty())return d;
     if(a.nextBatch==UINT64_MAX) { a.accepting=false; return d; }
-    const auto first=a.queue.front(); const auto& initial=*a.generations.at(first);
-    if(initial.command.deadline<=nowUs)return d;
-    const auto release=holdLocked(a);
-    if(release && nowUs<release)return d;
-    auto maximum=std::min<unsigned>(handles.at(first.first).binding->profile().maxVarbinds,ipc::MaxMembers);
-    if(a.batchLimit)maximum=std::min<unsigned>(maximum,unsigned(a.batchLimit));
-    uint64_t commandBytes=8,resultBytes=8;
-    for(auto id:a.queue) {
-        const auto& g=*a.generations.at(id);
-        if(g.command.deadline<=nowUs || !compatible(first.first,id.first,initial,g) || d.commands.size()>=maximum)break;
-        const auto request=ipc::add(commandBytes,ipc::add(48,g.command.value.size()));
-        const auto response=ipc::add(resultBytes,ipc::add(ipc::ResultRecordBytes,ipc::responseBytes(handles.at(id.first).binding->definition())));
-        if(request>ipc::DataBytes || response>ipc::DataBytes)break;
-        d.commands.push_back(g.command); commandBytes=request; resultBytes=response;
+    auto chosen=firstAfterSilence(a,nowUs);
+    if(!chosen.second) {
+        if(a.generations.at(a.queue.front())->command.deadline<=nowUs)return d;
+        const auto release=holdLocked(a);
+        if(release && nowUs<release)return d;
+        chosen=std::make_pair(size_t(0),batchSize(a,a.queue,0,a.queue.size(),nowUs));
     }
-    require(!d.commands.empty()); std::vector<Key> active; active.reserve(d.commands.size());
+    require(chosen.second);
+    const auto begin=a.queue.begin()+std::ptrdiff_t(chosen.first),end=begin+std::ptrdiff_t(chosen.second);
+    std::vector<Key> active(begin,end); d.commands.reserve(active.size());
+    for(const auto& id:active)d.commands.push_back(a.generations.at(id)->command);
     // One request has one deadline: the earliest of its members, so completion, expiry and the retire grace
     // give every member the same outcome.
     uint64_t earliest=UINT64_MAX;
     for(const auto& c:d.commands)earliest=std::min(earliest,c.deadline);
     for(auto& c:d.commands) { c.deadline=earliest; a.generations.at(key(c.id))->command.deadline=earliest; }
-    for(const auto& c:d.commands)active.push_back(key(c.id));
     d.batch=next(a.nextBatch); a.batch=d.batch; a.active=std::move(active);
-    for(auto id:a.active) { a.generations.at(id)->active=true; require(a.queue.front()==id); a.queue.pop_front(); }
+    for(const auto& id:a.active)a.generations.at(id)->active=true;
+    a.queue.erase(begin,end);
     return d;
 }
 void Scheduler::transmitted(uint64_t address, uint64_t batch)
@@ -266,6 +311,37 @@ bool Scheduler::matches(const Address& a, uint64_t batch, const std::vector<ipc:
     for(size_t i=0;i<ids.size();++i)if(!(a.generations.at(a.active[i])->command.id==ids[i]))return false;
     return true;
 }
+// Follows whether the unit of a batch answers. While it is lost, the requests of the same round that have not left end
+// as the batch did: the next round then begins with its smallest request, which is the one in flight when the unit
+// answers again.
+void Scheduler::contact(Address& a, const std::vector<ipc::Result>& results)
+{
+    if(results.empty())return;
+    const auto& first=results.front();
+    const bool unanswered=first.outcome==ipc::Outcome::NativeFailure && first.nativeOutcome==ipc::NativeTimeout;
+    const bool answered=first.outcome==ipc::Outcome::Complete || (first.outcome==ipc::Outcome::NativeFailure &&
+        (first.nativeOutcome==ipc::NativeProtocolFailure || first.nativeOutcome==ipc::NativeSecurityFailure ||
+         first.nativeOutcome==ipc::NativeUnreadable));
+    if(!unanswered && !answered)return;
+    auto& unit=a.contacts[handles.at(first.id.binding).binding->endpoint().id]; std::set<uint64_t> rounds;
+    for(const auto& r:results) {
+        const auto& g=*a.generations.at(key(r.id));
+        if(!g.subscription)continue;
+        rounds.insert(g.round);
+        if(answered && unit.lost)unit.answered.insert(g.subscription);
+    }
+    if(answered) { unit.unanswered=0; return; }
+    if(unit.unanswered<LostAfter)++unit.unanswered;
+    if(unit.unanswered<LostAfter)return;
+    unit.lost=true; unit.answered.clear();
+    for(auto it=a.queue.begin();it!=a.queue.end();) {
+        const auto id=*it; auto& g=*a.generations.at(id);
+        if(!g.round || !rounds.count(g.round)) { ++it; continue; }
+        if(g.behind)++a.behindNeverSent;
+        select(g,ipc::Outcome::NativeFailure); g.result.nativeOutcome=ipc::NativeTimeout;
+        std::vector<uint8_t>().swap(g.command.value); g.retired=true; it=a.queue.erase(it); collect(a,id);
+    }
+}
 bool Scheduler::complete(uint64_t address, uint64_t batch, std::vector<ipc::Result> results, uint64_t nowUs)
 {
     std::lock_guard<std::mutex> guard(mutex); auto& a=queues.at(address); std::vector<ipc::Identity> ids;
@@ -291,6 +367,7 @@ bool Scheduler::complete(uint64_t address, uint64_t batch, std::vector<ipc::Resu
         const uint64_t reduced=std::max<uint64_t>(1,results.size()/2);
         if(!a.batchLimit || reduced<a.batchLimit) { a.batchLimit=reduced; ++a.splits; ++sizing; }
     }
+    contact(a,results);
     for(auto& r:results) {
         auto& g=*a.generations.at(key(r.id)); if(g.selected)continue;
         if(nowUs>=g.command.deadline)select(g,ipc::Outcome::Deadline);

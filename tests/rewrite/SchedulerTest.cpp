@@ -622,6 +622,118 @@ void bulkHalves()
     check(s.snapshot(1).batchLimit==4); expectBulks("after the halved round",s.snapshot(1).bulks,3);
 }
 
+// Order of the requests of two subscriptions after a silence of their unit. Requests hold at most 4 values, so a round
+// of subscription 1 (10 values) is the requests 0-3, 4-7 and 8-9 and a round of subscription 2 (6 values) 10-13 and 14-15.
+// A request is named by its first value and its number of values; the expected orders are literals of the rules.
+std::shared_ptr<const Configuration> subscribedConfiguration(unsigned maxVarbinds)
+{
+    auto c=std::make_shared<Configuration>(*sizedConfiguration(17,0,maxVarbinds));
+    BindingDefinition b; b.id="Write"; b.endpoint="Main"; b.oid={1,3,6,1,4,1,53864,1,0}; b.operation=Operation::Set; c->bindings[b.id]=b;
+    return c;
+}
+struct Subscriptions {
+    explicit Subscriptions(unsigned maxVarbinds=4) : s(subscribedConfiguration(maxVarbinds),1,1) {}
+    Scheduler s;
+    const std::vector<uint64_t> all=handles(s,0,17);
+    const uint64_t write=handle(s,"Write");
+    uint64_t now=1000;
+    std::vector<ipc::Identity> first, second;
+    void admitFirst() { first=s.admit(std::vector<uint64_t>(all.begin(),all.begin()+10),{},100000,now,1); }
+    // Two rounds have different deadlines, as the clock of the module gives them; equal ones would share a request.
+    void admitSecond() { second=s.admit(std::vector<uint64_t>(all.begin()+10,all.begin()+16),{},100001,now,2); }
+    // Sends the next request, ends it with the outcome code and gives its name.
+    std::string send(uint16_t code)
+    {
+        const auto d=s.dispatch(1,now); if(d.commands.empty())return "none";
+        s.transmitted(1,d.batch); check(s.complete(1,d.batch,code==AnsweredCode ? results(d):failures(d,code,0),now+1));
+        check(s.retired(1,d.batch,identities(d)));
+        for(const auto& c:d.commands)consume(s,c.id,code==AnsweredCode ? ipc::Outcome::Complete:ipc::Outcome::NativeFailure);
+        now+=1000; const auto handle=d.commands.front().id.binding;
+        const auto place=std::find(all.begin(),all.end(),handle);
+        return (place==all.end() ? std::string("write"):std::to_string(place-all.begin()))+"x"+std::to_string(d.commands.size());
+    }
+    std::string send(uint16_t code, unsigned count)
+    { std::string names; for(unsigned i=0;i<count;++i)names+=(i ? " ":"")+send(code); return names; }
+    // Takes the values of a round that ended without being sent, and gives their number.
+    size_t ended(const std::vector<ipc::Identity>& round)
+    {
+        size_t count=0;
+        for(const auto& id:round) {
+            const auto terminal=s.take(id); if(!terminal.result)continue;
+            check(terminal.result->outcome==ipc::Outcome::NativeFailure && terminal.result->nativeOutcome==TimeoutCode && !terminal.sent);
+            s.release(terminal.id); ++count;
+        }
+        return count;
+    }
+};
+void expectOrder(const char* label, const std::string& got, const std::string& want)
+{
+    ++checks;
+    if(got!=want)throw std::runtime_error(std::string(label)+": requests "+got+", expected "+want);
+}
+void silenceOrder()
+{
+    Subscriptions q; q.admitFirst(); q.admitSecond();
+    expectOrder("a unit that answers",q.send(AnsweredCode,5),"0x4 4x4 8x2 10x4 14x2");
+    q.admitFirst(); q.admitSecond();
+    // One request without a reply is not a silence: the others of its round are sent.
+    expectOrder("first request without a reply",q.send(TimeoutCode),"0x4"); check(q.ended(q.first)==0);
+    // The second one in a row is: the unsent rest of its round ends, the round of the other subscription stays.
+    expectOrder("second request without a reply",q.send(TimeoutCode),"4x4"); check(q.ended(q.first)==2 && q.ended(q.second)==0);
+    expectOrder("smallest request of the other subscription",q.send(TimeoutCode),"14x2"); check(q.ended(q.second)==4 && q.s.settled());
+    q.admitSecond(); q.admitFirst();
+    // The unit answers again: each subscription first gets its smallest request answered, in the order of admission.
+    expectOrder("return of the unit",q.send(AnsweredCode,5),"14x2 8x2 10x4 0x4 4x4"); check(q.s.settled());
+    q.admitFirst(); q.admitSecond();
+    expectOrder("the round after",q.send(AnsweredCode,5),"0x4 4x4 8x2 10x4 14x2");
+}
+void silenceSmallest()
+{
+    // The smallest request of all subscriptions that wait for an answer is the first one, also when the larger ones of
+    // another subscription were admitted earlier.
+    Subscriptions q; const auto large=[&]{ q.first=q.s.admit(std::vector<uint64_t>(q.all.begin(),q.all.begin()+8),{},100000,q.now,3); };
+    large(); expectOrder("silence",q.send(TimeoutCode,2),"0x4 4x4"); large(); q.admitSecond();
+    expectOrder("return of the unit",q.send(AnsweredCode,4),"14x2 0x4 4x4 10x4");
+}
+void silenceLimit()
+{
+    // With 8 values in a request the rounds are the requests 0-7, 8-9 and 10-15. In a silence a request holds at most 4 of
+    // them, and the others of the round follow it in the order of the queue when the unit has answered.
+    Subscriptions q(8); q.admitSecond(); expectOrder("before the silence",q.send(TimeoutCode),"10x6");
+    q.admitSecond(); expectOrder("second request without a reply",q.send(TimeoutCode),"10x6");
+    q.admitSecond(); expectOrder("silence",q.send(TimeoutCode),"10x4"); check(q.ended(q.second)==2);
+    q.admitSecond(); q.admitFirst(); expectOrder("return of the unit",q.send(AnsweredCode,4),"8x2 10x4 14x2 0x8"); check(q.s.settled());
+}
+void silenceLateRound()
+{
+    // The unit answers the subscription that asked last; a round that is admitted after that still begins small.
+    Subscriptions q; q.admitSecond(); expectOrder("silence",q.send(TimeoutCode,2),"10x4 14x2");
+    q.admitSecond(); expectOrder("the unit answers",q.send(AnsweredCode),"14x2"); q.admitFirst();
+    expectOrder("a later round",q.send(AnsweredCode,4),"8x2 10x4 0x4 4x4");
+}
+void silenceSingle()
+{
+    // A record that reads by itself keeps its place behind the smallest requests and is not ended with a round.
+    Subscriptions q; const auto single=q.s.admit({q.all[16]},{},100002,q.now).front(); q.admitFirst();
+    expectOrder("silence",q.send(TimeoutCode,2),"16x1 0x4"); check(q.ended(q.first)==6 && q.s.settled());
+    check(q.s.admit({q.all[16]},{},100002,q.now).front().generation==single.generation+1); q.admitFirst();
+    expectOrder("return of the unit",q.send(AnsweredCode,4),"8x2 16x1 0x4 4x4");
+}
+void silenceWrite()
+{
+    // No request goes before a SET that was admitted earlier; the requests behind it keep the rule after it left.
+    Subscriptions q; q.admitFirst(); expectOrder("silence",q.send(TimeoutCode,2),"0x4 4x4"); check(q.ended(q.first)==2);
+    q.s.admit({q.write},{Value::integer(1)},100002,q.now); q.admitFirst();
+    expectOrder("return of the unit",q.send(AnsweredCode,4),"writex1 8x2 0x4 4x4");
+}
+void silenceEnds()
+{
+    // An error status is an answer: it ends the count of requests without a reply.
+    Subscriptions q; q.admitFirst(); expectOrder("no reply",q.send(TimeoutCode),"0x4");
+    expectOrder("error status",q.send(ProtocolFailureCode),"4x4"); expectOrder("no reply again",q.send(TimeoutCode),"8x2");
+    q.admitFirst(); expectOrder("no silence",q.send(AnsweredCode,3),"0x4 4x4 8x2");
+}
+
 int main(int argc,char** argv)
 {
     // One ordered list drives both modes: with no argument every cell runs in order; with exactly one
@@ -637,7 +749,9 @@ int main(int argc,char** argv)
         {"toobig-halving",tooBigHalving},{"toobig-per-address",tooBigPerAddress},{"toobig-reset",tooBigReset},
         {"toobig-other-status",tooBigOtherStatus},{"unreadable-halves",unreadableHalves},{"no-reply-keeps",noReplyKeeps},
         {"split-count",splitCount},{"bulk-consecutive",bulkConsecutive},{"bulk-break",bulkBreak},
-        {"bulk-version-one",bulkVersionOne},{"bulk-halves",bulkHalves}};
+        {"bulk-version-one",bulkVersionOne},{"bulk-halves",bulkHalves},
+        {"silence-order",silenceOrder},{"silence-smallest",silenceSmallest},{"silence-limit",silenceLimit},{"silence-late-round",silenceLateRound},{"silence-single",silenceSingle},
+        {"silence-write",silenceWrite},{"silence-ends",silenceEnds}};
     if(argc>2) { std::fprintf(stderr,"Usage: snmp3SchedulerTest [cell]\n"); return 2; }
     try {
         if(argc==2) {

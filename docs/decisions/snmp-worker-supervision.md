@@ -5,6 +5,7 @@ Amended: 2026-10-03 (per-handle generations behind retirement; containment of an
 Amended: 2026-10-10 (declared groups relax the equal-deadline rule for members of one declared group)
 Amended: 2026-10-20 (the retire grace covers a transmitted request that reaches its deadline; the worker discards its sessions when it ends a batch at the deadline)
 Amended: 2026-12-15 (a dispatched batch no byte of which was transmitted is withdrawn at a deadline of one of its requests, and the worker keeps running)
+Amended: 2026-12-24 (a worker keeps the session of a GET that ends at its deadline when the unit has answered since the batch began; the first request of a subscription after a silence of its unit is its smallest one and leaves before the queue front)
 Decision evidence: [committed decisions and acceptance](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#decisions).
 Status: accepted for the verified R5 component and IOC supervision boundary
 Checkpoint boundary: this ADR records worker component acceptance. Its references to record integration as R6 describe that boundary. See the [record contract](../snmp-rewrite-contract.md) and [qualified products](../introduction.md#verification-status-of-the-module) for integrated support and evidence.
@@ -67,8 +68,11 @@ unwind or reap, and restart with a new epoch only after old PID wait. A member
 selected Complete or NativeFailure, or selected Deadline after its batch was
 transmitted, triggers containment only when its Retired frame is missing
 1000 ms after its deadline: the worker ends a transmitted batch at the deadline
-on its own and discards its native sessions, so only a worker that sends
-nothing within the grace is contained. A dispatched batch no byte of which was
+on its own, so only a worker that sends nothing within the grace is contained.
+At that deadline it discards its native sessions, except the session of a GET
+in which the unit has answered since the batch began: the library sends the
+ended GET no more, and a new session would cost the unit that has just returned
+two more requests. A dispatched batch no byte of which was
 transmitted is withdrawn when a deadline of one of its requests passes, and the
 worker keeps running: the requests past their deadline end with Deadline, and
 the others return to the front of the queue in their order. A matched Retired
@@ -86,6 +90,17 @@ The contiguous queue-front members of one declared group batch whatever their
 deadlines and share the earliest one. The scheduler holds such a group for at
 most 2 ms. Ungrouped bindings, and a group of one, keep the exact equal-deadline
 rule.
+
+The first request of a subscription after a silence (decision of 2026-12-24)
+departs from the FIFO prefix. When two requests of an endpoint in a row ended
+with a native timeout, each of its subscriptions asks with its smallest batch, cut to
+4 members, until one of its requests is answered, and these batches leave before
+the queue front, the smallest one first, but never before a SET. In this state a
+batch that ends with a native timeout ends the rest of its round as well. A
+request that ends at its deadline does not count. The dispatch of a unit
+that answers stays FIFO, with no priority between subscriptions. The worker
+therefore rejects a request whose admission number it has already taken, and no
+longer every number below the highest one.
 
 The [worker reference](../snmp-worker-reference.md) lists the exact wire, charge,
 numeric policy, and operator contracts. The [supervision page](../snmp-worker-supervision.md)

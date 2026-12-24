@@ -14,6 +14,7 @@ ROOT="$(cd "${HERE}/../.." && pwd)"
 readonly ROOT
 readonly TOOL="${HERE}/reply_driven.pl"
 readonly PROXY="${HERE}/helpers/udp_fault.py"
+readonly DELAY_PROXY="${HERE}/helpers/udp_delay.pl"
 readonly AGENT_USER="fixtureUser"
 readonly AGENT_VIEW=".1.3.6.1.4.1.53864"
 readonly OTHER_ENGINE="80000000010a0b0c0d"
@@ -29,6 +30,9 @@ readonly STATE_SECONDS=40
 readonly AFTER_SECONDS=5
 readonly PASS_SECONDS=30
 readonly WRONG_SECONDS=30
+readonly REPLY_DELAY_MS=400
+readonly DEADLINE_SECONDS=12
+readonly PUT_SECONDS=4
 
 declare -a CHILDREN=()
 
@@ -120,6 +124,18 @@ function start_proxy {
     CHILDREN+=("${pid}")
     wait_for_text "${stem}.stdout" '"event": "fault_ready"' "${pid}" || return 1
     PROXY_PORT="$(sed -n 's/.*"event": "fault_ready".*"port": \([0-9]*\).*/\1/p' "${stem}.stdout")"
+    [[ -n "${PROXY_PORT}" ]]
+}
+
+# Starts a proxy that delays every response of an agent, those of the open of a session included. Arguments: output
+# file stem, agent port, delay in ms. Sets PROXY_PORT.
+function start_delay_proxy {
+    local stem="$1" port="$2" delay="$3" pid
+    perl "${DELAY_PROXY}" --family 4 --agent-port "${port}" --delay-ms "${delay}" > "${stem}.stdout" 2> "${stem}.stderr" &
+    pid=$!
+    CHILDREN+=("${pid}")
+    wait_for_text "${stem}.stdout" '"event":"delay_ready"' "${pid}" || return 1
+    PROXY_PORT="$(sed -n 's/.*"event":"delay_ready","port":\([0-9]*\).*/\1/p' "${stem}.stdout")"
     [[ -n "${PROXY_PORT}" ]]
 }
 
@@ -274,6 +290,74 @@ function case_one_request {
     finish_ioc
 }
 
+# Three records of one subscription in two requests, whose replies come 400 ms apart.
+function case_each_reply {
+    local port
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    start_delay_proxy "${CASE_DIR}/proxy" "${port}" "${REPLY_DELAY_MS}" || return 2
+    prepare "${PROXY_PORT}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    # The last record on the forward links of a round tells that the round is over; the next one begins later.
+    tool await "${CASE_DIR}" R_CountC 4 "${PASS_SECONDS}" || return 2
+    tool observe "${CASE_DIR}" rounds "agent=${CASE_DIR}/agent.stdout" R_CountA R_CountB R_CountC R_Order R_GapMin R_GapMax || return 2
+    finish_ioc
+}
+
+# A GET or a SET with a deadline of 1000 ms on a new session, whose open takes 800 ms and whose request 400 ms.
+function case_deadline_delayed {
+    local port count
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    start_delay_proxy "${CASE_DIR}/proxy" "${port}" "${REPLY_DELAY_MS}" || return 2
+    prepare "${PROXY_PORT}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    if [[ "${CASE}" == deadline-late ]]; then
+        sleep "${DEADLINE_SECONDS}"
+        tool observe "${CASE_DIR}" late "agent=${CASE_DIR}/agent.stdout" K_In K_In.SEVR K_InCount || return 2
+    else
+        for count in 1 2 3; do
+            tool send "${CASE_DIR}" "dbpf \"K_Out\" \"${count}\"" || return 2
+            sleep "${PUT_SECONDS}"
+            tool observe "${CASE_DIR}" "put-${count}" "agent=${CASE_DIR}/agent.stdout" K_Out.SEVR K_Out.STAT || return 2
+        done
+    fi
+    finish_ioc
+}
+
+# A subscription of a request of two objects and one of one object, whose unit answers no request for a time and then
+# every request.
+function case_silence_return {
+    local port
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    printf "pass\n" > "${CASE_DIR}/response-mode.txt"
+    SNMP3_RECORD_FAULT_CONTROL="${CASE_DIR}/response-mode.txt" start_proxy "${CASE_DIR}/proxy" 4 "${port}" controlled 0 || return 2
+    prepare "${PROXY_PORT}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    sleep "${SETTLE_SECONDS}"
+    printf "drop-all\n" > "${CASE_DIR}/response-mode.txt"
+    sleep "${SETTLE_SECONDS}"
+    tool observe "${CASE_DIR}" silent Q_A.SEVR Q_B.SEVR Q_C.SEVR || return 2
+    printf "pass\n" > "${CASE_DIR}/response-mode.txt"
+    sleep "${SETTLE_SECONDS}"
+    tool observe "${CASE_DIR}" returned Q_A.SEVR Q_B.SEVR Q_C.SEVR || return 2
+    finish_ioc
+}
+
+# A subscription whose unit answers the open of a session and no request.
+function case_deadline_silent {
+    local port
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    start_proxy "${CASE_DIR}/proxy" 4 "${port}" drop 0 || return 2
+    prepare "${PROXY_PORT}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    sleep "${DEADLINE_SECONDS}"
+    tool observe "${CASE_DIR}" silent "proxy=${CASE_DIR}/proxy.stdout" K_In.SEVR K_InCount || return 2
+    finish_ioc
+}
+
 # Two records of one subscription on an address whose queue takes one request.
 function case_refused {
     local port
@@ -350,6 +434,10 @@ function run_case {
         loss) case_loss || status=$? ;;
         engine) case_engine || status=$? ;;
         one-request) case_one_request || status=$? ;;
+        each-reply) case_each_reply || status=$? ;;
+        deadline-late|deadline-set) case_deadline_delayed || status=$? ;;
+        deadline-silent) case_deadline_silent || status=$? ;;
+        silence-return) case_silence_return || status=$? ;;
         wrong-records) case_wrong_records || status=$? ;;
         refused) case_refused || status=$? ;;
         session-count) case_session_count || status=$? ;;

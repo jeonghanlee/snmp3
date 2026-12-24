@@ -63,7 +63,7 @@ This page lists each defined term once, in alphabetical order, with the definiti
 | SIOL | The simulation input link field of an EPICS record. |
 | SNMP | The Simple Network Management Protocol. |
 | STAT | The alarm status field of an EPICS record. |
-| Subscription | A named periodic read set on one session (`snmp3Subscription`) whose reply triggers `SCAN="I/O Intr"` processing on its records. |
+| Subscription | A named periodic read set on one session (`snmp3Subscription`) whose replies each trigger the processing of their `SCAN="I/O Intr"` records. |
 | Successor | A generation admitted behind a retirement-pending predecessor of the same handle. |
 | Terminal | The final result of one generation. A consumer borrows it with `take` and completes it with `release`. |
 | Tier | A reading priority group of a monitoring set: state, measurement, or slow. |

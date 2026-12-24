@@ -15,6 +15,8 @@ struct Session {
     Service* owner = nullptr;
     void* handle = nullptr;
     bool closing = false;
+    // Messages of the unit that reached the session, the engine discovery of its open included.
+    uint64_t replies = 0;
     uint64_t reservation = 0;
     Profile profile;
     NativeIdentity identity;
@@ -80,6 +82,9 @@ struct Service {
                int operation = 0, long detail = 0);
     void finish(Request& request, NativeResult result);
     void close(Session& session);
+    // Ends the pending requests of the session as Cancelled and keeps the session. What the library still holds of
+    // them is not sent again, and a late reply to it changes nothing.
+    void abandon(Session& session);
     void poll(unsigned maximumWaitMs);
     // Waits for a library socket, the owner's channel (read, and write while it has unsent bytes), a
     // library timer or maximumWaitUs (UINT64_MAX: none), then serves what is ready.

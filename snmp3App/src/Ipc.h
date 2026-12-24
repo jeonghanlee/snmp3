@@ -175,12 +175,26 @@ private:
     bool bodyAccepted = false, retaining = false;
 };
 
+// The admission numbers of the requests that a worker has taken. Requests can leave in another order than that of their
+// admission, so a number below the highest one is stale only when it was taken itself.
+class Admissions {
+public:
+    bool taken(uint64_t admission) const;
+    void take(uint64_t admission);
+private:
+    // First and last number of each run that was passed over. Requests that end unsent leave their runs here; beyond
+    // the limit the oldest runs count as taken.
+    static const size_t RunLimit=4096;
+    std::map<uint64_t,uint64_t> skipped;
+    uint64_t highest=0;
+};
+
 // Member prefixes establish immutable bounds before any SET storage is allocated.
 class BatchReader {
 public:
     using Definitions = std::map<uint64_t,std::shared_ptr<const Binding>>;
     explicit BatchReader(const Definitions& definitions) : definitions(definitions) {}
-    void begin(Channel& channel, uint32_t length, uint64_t admissionFloor=0);
+    void begin(Channel& channel, uint32_t length, const Admissions* earlier=nullptr);
     bool read(Channel& channel, size_t& budget, std::vector<Command>& commands);
     void discard();
 private:
@@ -188,7 +202,7 @@ private:
     std::array<uint8_t,48> prefix{};
     std::vector<Command> pending;
     uint32_t remaining=0, count=0, valueLength=0;
-    uint64_t admissionFloor=0;
+    const Admissions* admissions=nullptr;
     size_t prefixUsed=0, valueUsed=0;
     bool started=false, haveCount=false, haveMember=false;
 };

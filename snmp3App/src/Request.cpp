@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <alarm.h>
 #include <chrono>
+#include <iterator>
 #include <dbCommon.h>
+#include <dbAccess.h>
 #include <dbLock.h>
 #include <dbScan.h>
 #include <recGbl.h>
@@ -20,21 +22,23 @@ const uint64_t ContextStorageLimit=8192;
 void require(bool condition)
 { if(!condition)throw std::runtime_error("record request rejected"); }
 }
-// The requests of one subscription. A cycle is one request for all its records: it is admitted when the period
-// has passed and the cycle before it has ended, its results are given to the records together by one scan
-// request, and it ends when Base has processed the records of every priority.
+// The requests of one subscription. A cycle is one round of requests for all its records: it is admitted when the
+// period has passed and the cycle before it has ended, the results of each request are given to their records when
+// that request has ended, and it ends when every record has been processed with its result.
 struct Cycle {
-    enum class State { Idle, Admitted, Delivered };
-    std::string name;
+    // The records of one priority, which one callback of that priority processes. busy: the callback is queued or runs.
+    struct Lane { epicsCallback callback{}; Cycle* cycle=nullptr; int priority=0; bool busy=false; };
+    const uint64_t number;
     unsigned periodMs=0;
+    // The I/O Intr list that Base keeps for the records; the module reads from it only which records are on it.
     IOSCANPVT scan=nullptr;
     std::vector<RecordContext*> members;
-    State state=State::Idle;
-    // listed: records on the I/O Intr list; a subscription without one sends no request. pending: priorities
-    // whose records Base still processes.
+    Lane lanes[NUM_CALLBACK_PRIORITIES];
+    bool running=false;
+    // listed: records on the I/O Intr list; a subscription without one sends no request.
     size_t listed=0;
-    unsigned pending=0;
     uint64_t dueUs=0;
+    explicit Cycle(uint64_t value) : number(value) {}
 };
 RecordContext::RecordContext(RecordBinding spec,dbCommon* rec,std::string address,
                             bool (*valid)(RecordContext&),
@@ -78,8 +82,12 @@ RecordContext& Requests::attach(RecordBinding binding,dbCommon* record,const std
     if(!subscription.empty()) {
         auto& cycle=cycles[subscription];
         if(!cycle) {
-            cycle.reset(new Cycle); cycle->name=subscription;
-            scanIoInit(&cycle->scan); scanIoSetComplete(cycle->scan,&Requests::cycleProcessed,cycle.get());
+            cycle.reset(new Cycle(cycles.size())); scanIoInit(&cycle->scan);
+            for(int priority=0;priority<NUM_CALLBACK_PRIORITIES;++priority) {
+                auto& lane=cycle->lanes[priority]; lane.cycle=cycle.get(); lane.priority=priority;
+                callbackSetCallback(&Requests::processReady,&lane.callback);
+                callbackSetPriority(priority,&lane.callback); callbackSetUser(&lane,&lane.callback);
+            }
         }
         cycle->periodMs=periodMs; cycle->members.push_back(&result); result.subscription=cycle.get();
     }
@@ -96,8 +104,9 @@ bool Requests::interrupt(RecordContext& context,bool added,IOSCANPVT* scan)
         // The first request of a subscription leaves at once when a record joins a list that held none; no
         // request leaves while the list holds none.
         auto& cycle=*context.subscription;
-        if(added) { if(!cycle.listed++)cycle.dueUs=0; }
-        else if(cycle.listed)--cycle.listed;
+        if(added && !context.listed) { if(!cycle.listed++)cycle.dueUs=0; }
+        else if(!added && context.listed)--cycle.listed;
+        context.listed=added;
     }
     Runtime::instance().poke();
     return true;
@@ -119,12 +128,13 @@ void Requests::outcomeTaken(RecordContext& context)
     std::lock_guard<std::mutex> guard(mutex);
     finish(context); --entered;
 }
-// One request for the records of a subscription. A record of an endpoint whose unit shows another engine ID is
-// not asked for, except system information while the responder may still authenticate or has done so; it gets
+// One round of requests for the records of a subscription. A record of an endpoint whose unit shows another engine
+// ID is not asked for, except system information while the responder may still authenticate or has done so; it gets
 // the alarm of that state as its outcome. A refused admission gives its records a read alarm with a message.
 void Requests::startCycle(Cycle& cycle,uint64_t nowUs)
 {
     const uint64_t period=ipc::multiply(cycle.periodMs,1000);
+    cycle.running=true;
     cycle.dueUs=cycle.dueUs && ipc::add(cycle.dueUs,period)>nowUs ? ipc::add(cycle.dueUs,period):ipc::add(nowUs,period);
     std::vector<uint64_t> handles; std::vector<RecordContext*> asked; unsigned budgetMs=0;
     for(auto* member:cycle.members) {
@@ -141,11 +151,10 @@ void Requests::startCycle(Cycle& cycle,uint64_t nowUs)
     }
     if(!handles.empty()) {
         try {
-            const auto identities=Runtime::instance().admit(handles,std::vector<Value>(),budgetMs);
+            const auto identities=Runtime::instance().admit(handles,std::vector<Value>(),budgetMs,cycle.number);
             for(size_t index=0;index<asked.size();++index) {
                 asked[index]->identity=identities[index]; asked[index]->active=true; asked[index]->terminal=TerminalView();
             }
-            cycle.state=Cycle::State::Admitted; return;
         } catch(const std::exception&) {
             // The queue of the address did not take the request, for its count or its bytes.
             for(auto* member:asked) {
@@ -153,39 +162,81 @@ void Requests::startCycle(Cycle& cycle,uint64_t nowUs)
             }
         }
     }
-    deliver(cycle);
 }
-// Gives the outcomes of a cycle to its records: Base processes every record of the I/O Intr list, in the order
-// of PHAS among the records of one priority.
-void Requests::deliver(Cycle& cycle)
-{
-    if(stopping || !scanOpen) { settle(cycle); return; }
-    cycle.state=Cycle::State::Delivered; cycle.pending=0;
-    const unsigned queued=scanIoRequest(cycle.scan);
-    for(unsigned priority=0;priority<NUM_CALLBACK_PRIORITIES;++priority)if(queued & (1u<<priority))++cycle.pending;
-    if(!cycle.pending)settle(cycle);
-}
-// Ends a cycle: an outcome that no processing took is dropped, so the next cycle starts from nothing.
-void Requests::settle(Cycle& cycle)
+// Takes the outcomes of the requests of a cycle that have ended since the last call.
+void Requests::collect(Cycle& cycle)
 {
     for(auto* member:cycle.members) {
-        if(member->callbackState==CallbackState::Running)continue;
-        if(member->active || member->ready) {
-            if(member->active && !member->terminal.result)continue;
-            member->ready=false; member->syntheticAlarm=0; member->syntheticMessage=nullptr;
-            finish(*member);
-        }
+        if(!member->active || member->ready || member->callbackState==CallbackState::Running)continue;
+        member->terminal=member->owner->take(member->identity);
+        if(!member->terminal.result)continue;
+        require(member->terminal.id==member->identity);
+        member->ready=true;
     }
-    cycle.state=Cycle::State::Idle; cycle.pending=0;
 }
-void Requests::cycleProcessed(void* user,IOSCANPVT,int)
+// Gives the outcomes that have arrived to their records, by one callback for each priority. A record that is not on
+// the I/O Intr list takes none, and none is taken while Base does not scan.
+void Requests::deliver(Cycle& cycle)
 {
-    auto& self=instance(); auto& cycle=*static_cast<Cycle*>(user);
+    bool waiting[NUM_CALLBACK_PRIORITIES]={};
+    for(auto* member:cycle.members) {
+        if(!member->ready || member->callbackState==CallbackState::Running)continue;
+        if(stopping || !scanOpen || !member->listed || !member->record)drop(*member);
+        else waiting[std::min<unsigned>(member->record->prio,NUM_CALLBACK_PRIORITIES-1)]=true;
+    }
+    for(auto& lane:cycle.lanes) {
+        if(!waiting[lane.priority] || lane.busy)continue;
+        lane.busy=true;
+        if(callbackRequest(&lane.callback)) { lane.busy=false; ++enqueueFailures; refused=true; }
+    }
+}
+// Ends an outcome that no processing took.
+void Requests::drop(RecordContext& context)
+{
+    context.ready=false; context.syntheticAlarm=0; context.syntheticMessage=nullptr;
+    finish(context);
+}
+// Processes the records of one priority that have an outcome, in the order of PHAS, then of record type and loading,
+// as Base does for an I/O Intr list. Outcomes that arrive meanwhile are processed by the same callback after these.
+void Requests::processReady(epicsCallback* callback)
+{
+    auto& lane=*static_cast<Cycle::Lane*>(callback->user); auto& self=instance();
     {
         std::lock_guard<std::mutex> guard(self.mutex);
-        if(cycle.state!=Cycle::State::Delivered || !cycle.pending || --cycle.pending)return;
-        self.settle(cycle);
-        ++self.changes; self.changed.notify_all();
+        if(!self.entryOpen) { lane.busy=false; ++self.changes; self.changed.notify_all(); return; }
+        ++self.entered;
+    }
+    for(;;) {
+        std::vector<RecordContext*> records;
+        {
+            std::lock_guard<std::mutex> guard(self.mutex);
+            if(self.entryOpen && !self.stopping)
+                for(auto* member:lane.cycle->members)
+                    if(member->ready && member->listed && member->record && member->callbackState==CallbackState::Idle &&
+                       std::min<int>(member->record->prio,NUM_CALLBACK_PRIORITIES-1)==lane.priority)records.push_back(member);
+            if(records.empty()) {
+                lane.busy=false; --self.entered; ++self.changes; self.changed.notify_all();
+                break;
+            }
+        }
+        std::stable_sort(records.begin(),records.end(),
+                         [](const RecordContext* a,const RecordContext* b) { return a->record->phas<b->record->phas; });
+        for(auto* member:records) {
+            auto* record=member->record;
+            dbScanLock(record);
+            bool process=false;
+            {
+                std::lock_guard<std::mutex> guard(self.mutex);
+                process=self.entryOpen && !self.stopping && self.scanOpen && member->ready && member->listed;
+            }
+            if(process)dbProcess(record);
+            {
+                // A record that is disabled or simulated does not reach the device support: its outcome ends here.
+                std::lock_guard<std::mutex> guard(self.mutex);
+                if(member->ready && member->callbackState==CallbackState::Idle)self.drop(*member);
+            }
+            dbScanUnlock(record);
+        }
     }
     Runtime::instance().poke();
 }
@@ -195,24 +246,16 @@ uint64_t Requests::serviceCycles(uint64_t nowUs)
     for(auto& entry:cycles) {
         auto& cycle=*entry.second;
         if(cycle.members.empty())continue;
-        if(cycle.state==Cycle::State::Admitted) {
-            bool complete=true;
-            for(auto* member:cycle.members) {
-                if(!member->active || member->ready)continue;
-                if(!member->terminal.result) {
-                    member->terminal=member->owner->take(member->identity);
-                    if(!member->terminal.result) { complete=false; continue; }
-                    require(member->terminal.id==member->identity);
-                }
-                member->ready=true;
+        for(;;) {
+            if(cycle.running) {
+                collect(cycle); deliver(cycle);
+                cycle.running=std::any_of(cycle.members.begin(),cycle.members.end(),[](const RecordContext* member) {
+                        return member->active || member->ready || member->callbackState!=CallbackState::Idle; }) ||
+                    std::any_of(std::begin(cycle.lanes),std::end(cycle.lanes),[](const Cycle::Lane& lane) { return lane.busy; });
             }
-            if(complete)deliver(cycle);
-        }
-        // A stop does not wait for records that Base no longer processes.
-        if(cycle.state==Cycle::State::Delivered && stopping)settle(cycle);
-        if(cycle.state==Cycle::State::Idle && cycle.listed && scanOpen && !stopping) {
-            if(nowUs>=cycle.dueUs)startCycle(cycle,nowUs);
-            if(cycle.state==Cycle::State::Idle)timer=std::min(timer,cycle.dueUs);
+            if(cycle.running || !cycle.listed || !scanOpen || stopping)break;
+            if(nowUs<cycle.dueUs) { timer=std::min(timer,cycle.dueUs); break; }
+            startCycle(cycle,nowUs);
         }
     }
     return timer;
@@ -232,7 +275,7 @@ void Requests::start(std::shared_ptr<Scheduler> owner)
     for(const auto& context:contexts)require(!context->active && context->owner==owner && context->record);
     activation=std::move(owner);
     initializing=false; detachAllowed=false; entryOpen=true; producers=true; stopping=false;
-    for(auto& cycle:cycles) { cycle.second->state=Cycle::State::Idle; cycle.second->pending=0; cycle.second->dueUs=0; }
+    for(auto& cycle:cycles) { cycle.second->running=false; cycle.second->dueUs=0; }
     cursor=contexts.begin(); visited=0;
 }
 void Requests::admit(RecordContext& context,const std::vector<Value>& payload)
@@ -287,8 +330,8 @@ ServiceOutcome Requests::service()
     visited+=count;
     if(visited>=contexts.size())visited=0;
     else outcome.more=true;
-    outcome.retry=refused;
     outcome.timerUs=serviceCycles(monotonicUs());
+    outcome.retry=refused;
     return outcome;
 }
 void Requests::finish(RecordContext& context)

@@ -40,8 +40,11 @@ public:
     Scheduler(std::shared_ptr<const Configuration> config, uint64_t revision, uint64_t activation);
     uint64_t registerBinding(std::shared_ptr<const Binding> binding,
                              uint64_t retainedBytes=0, uint64_t generationBytes=0);
+    // subscription: number of the subscription whose round these requests are; 0 for the requests of a record that
+    // reads or writes by itself.
     std::vector<ipc::Identity> admit(const std::vector<uint64_t>& handles,
-                                   const std::vector<Value>& payload, unsigned budgetMs, uint64_t nowUs);
+                                   const std::vector<Value>& payload, unsigned budgetMs, uint64_t nowUs,
+                                   uint64_t subscription=0);
     void limits(const std::string& address, uint64_t count, uint64_t bytes);
     QueueSnapshot snapshot(uint64_t address) const;
     std::vector<uint64_t> addresses() const;
@@ -91,6 +94,8 @@ private:
         ipc::Command command;
         ipc::Result result;
         uint64_t q=0, admittedUs=0;
+        // The subscription and the admission number of the first request of its round; 0 for any other request.
+        uint64_t subscription=0, round=0;
         // recovered: put back at the queue front after a worker loss, so it leaves without a new hold.
         bool selected=false, borrowed=false, consumed=false, retired=false, sent=false, active=false, behind=false,
              recovered=false;
@@ -100,8 +105,12 @@ private:
         uint64_t address=0, definition=0, generation=0;
         uint64_t generationBytes=0;
     };
+    // Requests in a row that ended with a native timeout. The second one makes the unit lost, and from then on a
+    // subscription asks with its smallest request until one of its requests is answered.
+    struct Contact { unsigned unanswered=0; bool lost=false; std::set<uint64_t> answered; };
     struct Address {
         std::string key;
+        std::map<std::string,Contact> contacts;
         uint64_t countLimit=ipc::DefaultCount, byteLimit=ipc::DefaultQueueBytes;
         uint64_t count=0, bytes=0, nextAdmission=1, nextBatch=1, batch=0;
         uint64_t behindAdmitted=0, behindNeverSent=0;
@@ -114,6 +123,9 @@ private:
         std::vector<Key> active;
         std::map<Key,std::unique_ptr<Generation>> generations;
     };
+    template<typename List> size_t batchSize(const Address& a, const List& ids, size_t from, size_t end, uint64_t nowUs) const;
+    std::pair<size_t,size_t> firstAfterSilence(const Address& a, uint64_t nowUs) const;
+    void contact(Address& a, const std::vector<ipc::Result>& results);
     void select(Generation& g, ipc::Outcome outcome);
     void collect(Address& a, const Key& id);
     bool matches(const Address& a, uint64_t batch, const std::vector<ipc::Identity>& ids) const;

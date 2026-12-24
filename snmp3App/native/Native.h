@@ -52,6 +52,11 @@ public:
     uint64_t submit(const std::vector<std::shared_ptr<const Binding>>& bindings,
                     const std::vector<Value>& payload, Completion completion);
     void close();
+    // Ends the pending GETs without a reply and keeps the session for later requests; the library sends none of them
+    // again. Rejected while a SET is pending, because the library may still send it.
+    void abandon();
+    // Number of messages of the unit that reached this session.
+    uint64_t replies() const;
     const NativeIdentity& identity() const;
 private:
     friend class Worker;

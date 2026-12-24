@@ -14,6 +14,11 @@
 #     that answers later than the period, and the record is never scanned while it is active;
 #   a request without a reply is COMM/INVALID with "no reply" at each attempt, the value stays, and the record is
 #     without alarm within 30 s of the return of the unit; another address keeps its period meanwhile;
+#   the records of one reply process when it arrives, without the wait for the other requests of the subscription,
+#     and every record once in a round;
+#   a GET that reaches its deadline after its unit has answered in the session, here its open, leaves the session to
+#     the next request, and is not sent again; after the deadline of a SET, and of a GET in whose time the unit did
+#     not answer, the next request opens a session;
 #   an endpoint whose unit shows another engine ID sends nothing but the reading of system information, shown with
 #     the alarm of the state ("engine ID changed: restart IOC") and the value of the responder;
 #   the objects of one subscription leave in one request while the request size rules allow, and their records of
@@ -70,6 +75,32 @@
 #   one-request-idle          one-request  the three records taken off the      request datagrams at the proxy    none in 5 s (a subscription
 #                                          I/O Intr list by SCAN "Passive"      in the 5 s after that             without a record on its list
 #                                                                                                                 sends nothing)
+#   each-reply-once           each-reply   records A and B (PHAS 1 and 0) in    counters on the forward links     equal, at least 4, within 1
+#                                          one request and C in a second one,
+#                                          each reply 400 ms after its request                                    of the rounds at the agent
+#   each-reply-order          each-reply   the same rounds                      rounds in which A did not         0
+#                                                                               process right after B
+#   each-reply-gap            each-reply   the same rounds                      least and largest time from A to  both in 350 to 700 ms (0
+#                                                                               C of a round                      when they process together)
+#   deadline-late-value       deadline-late  a GET with a deadline of 1000 ms;  SEVR and VAL after 12 s           NO_ALARM -123 (every request
+#                                          open 800 ms, reply 400 ms                                              expires when each opens a
+#                                                                                                                 session)
+#   deadline-late-once        deadline-late  the same time                      objects and requests at the       equal, at least 5; within 1
+#                                                                               agent; passes of the record       of the passes
+#   deadline-silent-open      deadline-silent  the open is answered and no GET  discoveries and GETs at the       one discovery for two GETs,
+#                                          is; deadline 500 ms                  proxy in 12 s                     within 1; at least 8 GETs
+#   deadline-silent-once      deadline-silent  the same time                    GETs at the proxy; passes         within 1 of each other
+#   deadline-set-alarm        deadline-set  three puts, 4 s apart, on the       SEVR and STAT after each put      INVALID COMM each time (a kept
+#                                          timing of deadline-late                                                session answers the second)
+#   deadline-set-once         deadline-set  the same puts                       SETs at the agent after each put  1 2 3
+#   silence-return-alarm      silence-return  objects A and B in one request     SEVR after 3 s without a reply    INVALID three times, then
+#                                          and C in a second one; no request    and 3 s after the return          NO_ALARM three times
+#                                          is answered for 3 s
+#   silence-return-order      silence-return  the first request that is         objects of it and of the next     1 2
+#                                          answered and the one after it        one at the proxy
+#   silence-return-next       silence-return  the same requests                 time between them                 at most 0.5 s (the deadline
+#                                                                                                                 of 5 s when the worker drops
+#                                                                                                                 the second one)
 #   reject-intr-on-session    wrong-records  SCAN "I/O Intr", link to a session   "record initialization          rejected
 #   reject-scan-on-subscription          SCAN "1 second", link to a           rejected" lines; a valid record   rejected
 #                                          subscription                         beside them is not named
@@ -113,6 +144,10 @@ my $STEP_SECONDS = 15;
 my $POLL_SECONDS = 0.02;
 my $RETURN_SECONDS = 30;
 my $MODE_GET = 160;
+my $MODE_SET_ACTION = 2;
+my $MIN_GAP_SECONDS = 0.35;
+my $MAX_GAP_SECONDS = 0.7;
+my $NEXT_SECONDS = 0.5;
 my $BEFORE = '-123';
 my $RESPONDER = '77';
 my $STATE_MESSAGE = 'engine ID changed: restart IOC';
@@ -144,7 +179,8 @@ sub read_file {
 sub encode { return JSON::PP->new->canonical->pretty->encode($_[0]); }
 
 sub command_cases {
-    print join(' ', 'period', 'loss', 'engine', 'one-request', 'wrong-records', 'refused', 'session-count', 'session-bytes',
+    print join(' ', 'period', 'loss', 'engine', 'one-request', 'each-reply', 'deadline-late', 'deadline-silent',
+        'deadline-set', 'silence-return', 'wrong-records', 'refused', 'session-count', 'session-bytes',
         'session-output', map { "wrong-$_" } sort keys %WRONG), "\n";
     return 0;
 }
@@ -224,6 +260,48 @@ sub command_prepare {
         # Counts the passes in which the three numbers do not rise by one in the order B, C, A.
         $db .= "record(calc, \"O_Check\") {\n    field(INPA, \"O_StampB\")\n    field(INPB, \"O_StampC\")\n"
             . "    field(INPC, \"O_StampA\")\n    field(INPD, \"O_Check\")\n    field(CALC, \"((B=A+1)&&(C=B+1))?D:D+1\")\n}\n";
+    } elsif ($case eq 'each-reply') {
+        my ($proxy) = @ports;
+        push @lines, "snmp3Session R 127.0.0.1:$proxy version=2c communityFile=$secrets/community timeoutMs=2000 retries=0 maxVarbinds=2",
+            "snmp3Subscription SR R $SLOW_PERIOD_MS";
+        # A and B fill the first request, C is the second one. Each forward link counts the record; the one of A also
+        # keeps its time, and the one of C compares.
+        my %phase = (A => 1, B => 0, C => 0);
+        for my $name (qw(A B C)) {
+            $db .= plain('longin', "R_$name", 'INP', "\@SR $OID type=integer", 'SCAN, "I/O Intr"', "PHAS, \"$phase{$name}\"",
+                         "FLNK, \"R_Count$name\"");
+            $db .= "record(calc, \"R_Count$name\") {\n    field(INPA, \"R_Count$name\")\n    field(CALC, \"A+1\")\n"
+                . "    field(FLNK, \"R_" . { A => 'Order', B => 'Seen', C => 'TimeC' }->{$name} . "\")\n}\n";
+        }
+        $db .= "record(calc, \"R_Seen\") {\n    field(INPA, \"R_CountA\")\n    field(CALC, \"A\")\n}\n";
+        # When A processes, B has seen the count of A before this pass and has the same count.
+        $db .= "record(calc, \"R_Order\") {\n    field(INPA, \"R_CountA\")\n    field(INPB, \"R_Seen\")\n    field(INPC, \"R_CountB\")\n"
+            . "    field(INPD, \"R_Order\")\n    field(CALC, \"(A=B+1&&A=C)?D:D+1\")\n    field(FLNK, \"R_TimeA\")\n}\n";
+        for my $name (qw(A C)) {
+            $db .= "record(ai, \"R_Time$name\") {\n    field(DTYP, \"Soft Timestamp\")\n    field(INP, \"\@\")\n"
+                . ($name eq 'C' ? "    field(FLNK, \"R_Gap\")\n" : '') . "}\n";
+        }
+        $db .= "record(calc, \"R_Gap\") {\n    field(INPA, \"R_TimeC\")\n    field(INPB, \"R_TimeA\")\n    field(CALC, \"A-B\")\n"
+            . "    field(FLNK, \"R_GapMin\")\n}\n";
+        $db .= "record(calc, \"R_GapMin\") {\n    field(INPA, \"R_Gap\")\n    field(INPB, \"R_GapMin\")\n    field(INPC, \"R_CountC\")\n"
+            . "    field(CALC, \"(C=1||A<B)?A:B\")\n    field(PREC, \"3\")\n    field(FLNK, \"R_GapMax\")\n}\n";
+        $db .= "record(calc, \"R_GapMax\") {\n    field(INPA, \"R_Gap\")\n    field(INPB, \"R_GapMax\")\n    field(INPC, \"R_CountC\")\n"
+            . "    field(CALC, \"(C=1||A>B)?A:B\")\n    field(PREC, \"3\")\n}\n";
+    } elsif ($case eq 'silence-return') {
+        my ($proxy) = @ports;
+        push @lines, "snmp3Session Q 127.0.0.1:$proxy " . community_options($secrets) . ' maxVarbinds=2', "snmp3Subscription SQ Q $PERIOD_MS";
+        $db .= plain('longin', "Q_$_", 'INP', "\@SQ $OID type=integer", 'SCAN, "I/O Intr"') for qw(A B C);
+    } elsif ($case =~ /^deadline-(late|silent|set)$/) {
+        my $kind = $1;
+        my ($proxy) = @ports;
+        push @lines, "snmp3Session K 127.0.0.1:$proxy version=3 user=$USER securityLevel=authPriv authAlgorithm=SHA "
+            . "authSecretFile=$secrets/auth privAlgorithm=AES privSecretFile=$secrets/privacy timeoutMs=2000 retries=1";
+        push @lines, "snmp3Subscription SK K $PERIOD_MS" if $kind ne 'set';
+        # The deadline of the request is the one of its record. The timeout is longer, so a request that the library
+        # still holds would be sent again within the time of the case.
+        my $deadline = $kind eq 'silent' ? 500 : 1000;
+        $db .= $kind eq 'set' ? plain('longout', 'K_Out', 'OUT', "\@K $OID type=integer deadline_ms=$deadline")
+            : counted('K_In', 'SK') =~ s/type=integer/type=integer deadline_ms=$deadline/r;
     } elsif ($case eq 'wrong-records') {
         my ($agent) = @ports;
         push @lines, "snmp3Session W 127.0.0.1:$agent " . community_options($secrets), "snmp3Subscription SW W 1000";
@@ -321,18 +399,24 @@ sub fields {
 }
 
 # The GET requests in the log of an agent: the number of requests, the number of objects they asked for, and the
-# largest number of objects in one request. For the log of a proxy: the number of GET request datagrams.
+# largest number of objects in one request, and the number of SETs of one object. For the log of a proxy: the number of
+# GET request datagrams, of engine discoveries and of other requests, the read of the message size not counted.
 sub log_counts {
     my ($path) = @_;
-    my (%objects, $datagrams);
-    $datagrams = 0;
+    my (%objects, $datagrams, $sets, $discoveries, $sealed);
+    $datagrams = $sets = $discoveries = $sealed = 0;
     for my $line (split /\n/, -e $path ? read_file($path) : '') {
         next if $line !~ /^\{/;
         my $event = eval { decode_json($line) } or next;
         if (($event->{event} // '') eq 'agent_handler' && ($event->{mode} // 0) == $MODE_GET) {
             $objects{ $event->{request_id} }++;
-        } elsif (($event->{event} // '') eq 'fault_request' && ($event->{command} // 0) == $MODE_GET) {
-            $datagrams++;
+        } elsif (($event->{event} // '') eq 'agent_handler' && ($event->{mode} // -1) == $MODE_SET_ACTION) {
+            $sets++;
+        } elsif (($event->{event} // '') eq 'fault_request') {
+            # The command of an encrypted request is not visible; a request is then told from a discovery only.
+            $datagrams++ if ($event->{command} // 0) == $MODE_GET;
+            if ($event->{discovery}) { $discoveries++; }
+            else { $sealed++; }
         }
     }
     my ($total, $largest) = (0, 0);
@@ -340,7 +424,8 @@ sub log_counts {
         $total += $count;
         $largest = $count if $count > $largest;
     }
-    return { requests => scalar(keys %objects), objects => $total, largest => $largest, datagrams => $datagrams };
+    return { requests => scalar(keys %objects), objects => $total, largest => $largest, datagrams => $datagrams,
+             sets => $sets, discoveries => $discoveries, sealed => $sealed };
 }
 
 # Keeps the named fields, the counts of the named logs and the lines of the runtime report as the observation
@@ -583,6 +668,95 @@ sub judge_one_request {
     return;
 }
 
+sub judge_each_reply {
+    my ($dir) = @_;
+    my $obs = observation($dir, 'rounds');
+    if (!defined $obs) {
+        check($_, missing($dir, 'rounds'), 'observed') for qw(each-reply-once each-reply-order each-reply-gap);
+        return;
+    }
+    my @counts = map { $obs->{fields}{"R_Count$_"} // 'none' } qw(A B C);
+    # A round is two requests at the agent; the next round can have begun before the records were read.
+    my $rounds = $obs->{logs}{agent}{requests} / 2;
+    check('each-reply-once', ($counts[0] =~ /^\d+$/ && $counts[0] >= 4 && (!grep { $_ ne $counts[0] } @counts) &&
+                              within_one($counts[0], $rounds)) ? 'equal, at least 4, the rounds'
+          : "counters @counts, $rounds rounds", 'equal, at least 4, the rounds');
+    check('each-reply-order', field_of($obs, 'R_Order'), '0');
+    my @gaps = map { $obs->{fields}{$_} // 'none' } qw(R_GapMin R_GapMax);
+    check('each-reply-gap', (!grep { !/^-?[\d.]+(?:e[-+]?\d+)?$/i || $_ < $MIN_GAP_SECONDS || $_ > $MAX_GAP_SECONDS } @gaps) ? 'both in 350 to 700 ms'
+          : "least $gaps[0] s, largest $gaps[1] s", 'both in 350 to 700 ms');
+    printf "INFO each-reply: %s rounds, C processed %s to %s s after A\n", $counts[2], @gaps;
+    return;
+}
+
+sub judge_deadline_late {
+    my ($dir) = @_;
+    my $obs = observation($dir, 'late');
+    if (!defined $obs) {
+        check($_, missing($dir, 'late'), 'observed') for qw(deadline-late-value deadline-late-once);
+        return;
+    }
+    check('deadline-late-value', field_of($obs, 'K_In.SEVR', 'K_In'), "NO_ALARM $BEFORE");
+    my ($requests, $objects) = @{ $obs->{logs}{agent} }{qw(requests objects)};
+    my $passes = $obs->{fields}{'K_InCount'};
+    check('deadline-late-once', ($requests >= 5 && $objects == $requests && within_one($passes, $requests)) ? 'equal, at least 5, the passes'
+          : sprintf('%s objects in %s requests, %s passes', $objects, $requests, $passes // 'none'), 'equal, at least 5, the passes');
+    return;
+}
+
+sub judge_deadline_silent {
+    my ($dir) = @_;
+    my $obs = observation($dir, 'silent');
+    if (!defined $obs) {
+        check($_, missing($dir, 'silent'), 'observed') for qw(deadline-silent-open deadline-silent-once);
+        return;
+    }
+    my ($gets, $discoveries) = @{ $obs->{logs}{proxy} }{qw(sealed discoveries)};
+    my $passes = $obs->{fields}{'K_InCount'};
+    check('deadline-silent-open', ($gets >= 8 && abs(2 * $discoveries - $gets) <= 2) ? 'one discovery for two GETs, at least 8 GETs'
+          : "$discoveries discoveries, $gets GETs", 'one discovery for two GETs, at least 8 GETs');
+    check('deadline-silent-once', within_one($passes, $gets) ? 'within 1 of each other' : sprintf('%s GETs, %s passes', $gets, $passes // 'none'),
+          'within 1 of each other');
+    printf "INFO deadline-silent: %s GETs, %s discoveries, %s passes\n", $gets, $discoveries, $passes // 'no';
+    return;
+}
+
+sub judge_deadline_set {
+    my ($dir) = @_;
+    my @puts = map { observation($dir, "put-$_") } 1 .. 3;
+    if (grep { !defined $_ } @puts) {
+        check($_, missing($dir, 'put'), 'observed') for qw(deadline-set-alarm deadline-set-once);
+        return;
+    }
+    check('deadline-set-alarm', join(' | ', map { field_of($_, 'K_Out.SEVR', 'K_Out.STAT') } @puts), join(' | ', ('INVALID COMM') x 3));
+    check('deadline-set-once', join(' ', map { $_->{logs}{agent}{sets} } @puts), '1 2 3');
+    return;
+}
+
+sub judge_silence_return {
+    my ($dir) = @_;
+    my @seen = map { observation($dir, $_) } qw(silent returned);
+    check('silence-return-alarm', (grep { !defined $_ } @seen) ? missing($dir, 'silent or returned')
+          : join(' | ', map { field_of($_, 'Q_A.SEVR', 'Q_B.SEVR', 'Q_C.SEVR') } @seen), 'INVALID INVALID INVALID | NO_ALARM NO_ALARM NO_ALARM');
+    # The request whose response is the first one that passes after a dropped one, and the request after it.
+    my (@requests, $dropped, $answered);
+    for my $event (map { decode_json($_) } grep { /^\{/ } plain_lines("$dir/proxy.stdout")) {
+        if ($event->{event} eq 'fault_request') { push @requests, $event; }
+        elsif ($event->{event} eq 'fault_controlled' && $event->{mode} eq 'drop-all') { $dropped = 1; }
+        elsif ($event->{event} eq 'fault_controlled' && $dropped) { $answered //= $event; }
+    }
+    my ($place) = grep { defined $answered && $requests[$_]{request_id} == $answered->{request_id} } 0 .. $#requests;
+    if (!defined $place || $place == $#requests) {
+        check($_, 'no request after the first answered one', 'observed') for qw(silence-return-order silence-return-next);
+        return;
+    }
+    my ($first, $next) = @requests[$place, $place + 1];
+    check('silence-return-order', "$first->{varbinds} $next->{varbinds}", '1 2');
+    my $gap = ($next->{monotonic_ns} - $first->{monotonic_ns}) / 1e9;
+    check('silence-return-next', $gap <= $NEXT_SECONDS ? "at most $NEXT_SECONDS s" : sprintf('%.2f s', $gap), "at most $NEXT_SECONDS s");
+    return;
+}
+
 sub judge_wrong_records {
     my ($dir) = @_;
     my %rejected = map { /^snmp3: record initialization rejected: (\S+)$/ ? ($1 => 1) : () } plain_lines("$dir/ioc.stderr");
@@ -638,6 +812,11 @@ sub command_judge {
         judge_loss($dir) if $case eq 'loss';
         judge_engine($dir) if $case eq 'engine';
         judge_one_request($dir) if $case eq 'one-request';
+        judge_each_reply($dir) if $case eq 'each-reply';
+        judge_deadline_late($dir) if $case eq 'deadline-late';
+        judge_deadline_silent($dir) if $case eq 'deadline-silent';
+        judge_deadline_set($dir) if $case eq 'deadline-set';
+        judge_silence_return($dir) if $case eq 'silence-return';
         judge_wrong_records($dir) if $case eq 'wrong-records';
         if ($case eq 'refused') {
             my $obs = observation($dir, 'refused');

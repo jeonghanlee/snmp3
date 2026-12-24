@@ -124,6 +124,15 @@ void Service::close(Session& session)
         finish(*entry.second, std::move(result));
     }
 }
+void Service::abandon(Session& session)
+{
+    for (auto& entry : session.requests) {
+        NativeResult result;
+        result.outcome = NativeOutcome::Cancelled;
+        finish(*entry.second, std::move(result));
+    }
+    event("native_abandon", session.identity.session);
+}
 void Service::poll(unsigned maximumWaitMs) { poll(uint64_t(maximumWaitMs)*1000, -1, false); }
 void Service::poll(uint64_t maximumWaitUs, int channel, bool channelWrite)
 {

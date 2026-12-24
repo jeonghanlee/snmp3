@@ -17,7 +17,7 @@ A record of this module is one of four kinds. The kind decides who sends a reque
 | Kind of record | A request leaves when | The record processes when | Its value is | It completes when |
 | --- | --- | --- | --- | --- |
 | Input record with a periodic or `Passive` `SCAN`, on a session or a binding of the file | Base processes the record, by its scan, a put to `PROC` or a link | the same processing begins, and again when the reply arrives | the value of that reply | the reply, the deadline or a failure of the request arrives |
-| Input record with `SCAN=I/O Intr`, on a subscription | the period of the subscription has passed and the request before it has ended | Base processes the `I/O Intr` list of the subscription, once per request | the value of that request | within that processing |
+| Input record with `SCAN=I/O Intr`, on a subscription | the period of the subscription has passed and the request before it has ended | the request that holds its object has ended, once per round of the subscription | the value of that request | within that processing |
 | Output record | Base processes the record, by a put or a link | the same processing begins, and again when the result of the SET arrives | the value that was written | the result of the SET, the deadline or a failure arrives |
 | State record (`DTYP` `snmp3 state`) | never | its scan period passes, or with `SCAN=I/O Intr` a state the module shows changes | the state the IOC process holds | within that processing |
 
@@ -185,11 +185,13 @@ record(longin, "<record_name>") {
 
 | Rule | Behavior |
 | --- | --- |
-| One request per subscription | The objects of the records of one subscription leave together, in as few requests as the request size rules of the address allow |
-| When a request leaves | While a record of the subscription is on the `I/O Intr` list and Base scans; a subscription whose records have all left the list, by a change of `SCAN`, sends nothing. The first one when a record joins a list that held none. The next one when the period has passed, the request before it has ended, and Base has processed its records. A unit that answers within the period is asked once per period; a slower unit is asked again as soon as its reply was processed |
-| One processing, one result | Each record processes once per request, with the value, the alarm and the message a request of the record itself gives. The module keeps no value of its own |
-| Order of one reply | Base processes the records of one `I/O Intr` list by `PHAS`, then by the order they were loaded, among the records of one `PRIO`. Records of one reply with different `PRIO` have no order between them. A record that must process after the others of a reply takes the highest `PHAS` of that `PRIO` |
-| No reply | Each attempt ends as COMM/INVALID with `no reply`; the value stays. When the unit answers again the records are without alarm, with no restart of the IOC. A subscription of another address keeps its period meanwhile |
+| One round of requests per subscription | The objects of the records of one subscription are admitted together and leave one request after the other, in as few requests as the request size rules of the address allow |
+| When a request leaves | While a record of the subscription is on the `I/O Intr` list and Base scans; a subscription whose records have all left the list, by a change of `SCAN`, sends nothing. The first one when a record joins a list that held none. The next one when the period has passed, every request of the round before has ended, and all its records have been processed. A unit that answers within the period is asked once per period; a slower unit is asked again as soon as its last reply was processed |
+| When the records process | The records of one request process when that request ends, without the wait for the other requests of the round. The records of a subscription that needs more than one request therefore process at different times in a round |
+| One processing, one result | Each record processes once per round, with the value, the alarm and the message a request of the record itself gives. The module keeps no value of its own |
+| Order of one reply | The module processes the records of one reply by `PHAS`, then by record type in the order of the loaded database definition, and within one type by the order they were loaded, among the records of one `PRIO`. Records of one reply with different `PRIO` have no order between them. A record that must process after the others of a reply takes the highest `PHAS` of that `PRIO`. `PHAS` gives no order between the records of two replies |
+| No reply | Each attempt ends as COMM/INVALID with `no reply`; the value stays. When the unit answers again the records are without alarm, with no restart of the IOC. A subscription of another address keeps its period meanwhile. From the second request in a row that ends with a timeout on, the requests of the same round that have not left end with it, also with `no reply` |
+| First request after a silence | When two or more requests in a row ended with a timeout, each subscription of the unit asks with its smallest request, of at most 4 objects, and these requests go before the others in the queue of the address, the smallest one first, but not before a SET. So the first values of a subscription return with one short reply; [Values that must return early](#values-that-must-return-early) tells how to choose them. The order of the queue returns for a subscription when one of its requests was answered. A request that reaches its deadline before its timeout does not count, so this rule and the one above need a `deadline_ms` above `timeoutMs x (retries + 1)`; the default deadline is above it |
 | Another engine ID | The rules of [Another engine ID at the address](#another-engine-id-at-the-address) hold: no request for a value leaves, the records carry the alarm of the state, and a record marked `systemInfo` is still read in the state `changed` |
 | A request that is not admitted | When the queue of the address does not take the request of a subscription, for its count or its bytes, every record of it is READ/INVALID with `request not admitted`, as for a record of a session ([A request that is not admitted](#a-request-that-is-not-admitted)). A subscription with more records than the count limit of its address needs a higher limit (`snmp3QueueLimit`) |
 | A processing without a result | A put to `PROC` or a link that processes the record changes nothing: the value stays and the alarm of the last result is raised again |
@@ -197,6 +199,19 @@ record(longin, "<record_name>") {
 Initialization rejects four subscription mismatches: an `I/O Intr` record linked to a session or file binding, a non-`I/O Intr` record linked to a subscription, an output record linked to a subscription, and a subscription record carrying `group=`. A subscription holds read objects only; the link of an output record names the session. Setting `SCAN` of a record of a session to `I/O Intr` while the IOC runs is refused by Base, which sets it to `Passive`.
 
 The deadline of a request of a subscription is the shortest deadline of its records.
+
+### Values that must return early
+
+After a silence, only the records of the smallest request of a subscription are sure to return with a short reply. You do not choose these records in a large subscription: the module fills its requests in the order of the record types and of loading, and the objects that are left over form the smallest one. The other records wait for the larger replies, which a slow unit can take seconds to send.
+
+To have a value return among the first, give it a subscription of its own on the same session, or one whose objects all fit in one request. A request in a silence holds at most 4 objects, or the `maxVarbinds` of the session when this is smaller. When another subscription has a request of the same size, the one admitted first leaves first. The following definitions give the value a subscription of its own:
+
+```text
+snmp3Subscription PDU1Fast PDU1 1000
+snmp3Subscription PDU1First PDU1 1000
+```
+
+The record of that value names `PDU1First` in its link, and the other records keep `PDU1Fast`. The unit then receives one more small request in each period. If `timeoutMs x (retries + 1)` is shorter than the period, a request of that subscription that ends with a timeout just before the unit answers again leaves only in the next period, and its value returns up to one period after the others.
 
 ## State of the module as records
 

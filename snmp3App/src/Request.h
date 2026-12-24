@@ -69,11 +69,12 @@ struct RecordContext {
     std::unique_ptr<Value> staged;
     std::string text;
     // A record that reads through a subscription: the module sends its requests, and the record processes on
-    // each result. ready: an outcome waits for the next processing of the record. A synthetic outcome is one
-    // that no request produced: the refusal of an endpoint whose unit changed, or a refused admission. The held
-    // alarm is the one of the last outcome, raised again when the record is processed without an outcome.
+    // each result. listed: the record is on the I/O Intr list. ready: an outcome waits for the next processing of
+    // the record. A synthetic outcome is one that no request produced: the refusal of an endpoint whose unit
+    // changed, or a refused admission. The held alarm is the one of the last outcome, raised again when the record
+    // is processed without an outcome.
     Cycle* subscription=nullptr;
-    bool ready=false;
+    bool listed=false, ready=false;
     unsigned syntheticAlarm=0;
     const char* syntheticMessage=nullptr;
     unsigned heldAlarm=0;
@@ -117,8 +118,8 @@ public:
                           void (*prepare)(RecordContext&,const ipc::Result&),
                           const std::string& subscription=std::string(), unsigned periodMs=0);
     // The I/O Intr list of the subscription of a record; added tells whether the record joins or leaves the
-    // list. The requests of a subscription run while its list holds a record. Returns false for a record
-    // without a subscription.
+    // list. The module processes the records of the list itself, those of one reply at a time. The requests of a
+    // subscription run while its list holds a record. Returns false for a record without a subscription.
     bool interrupt(RecordContext& context, bool added, ioscan_head** scan);
     // A processing of a subscription record takes the outcome that waits for it, and gives it back when the
     // record has taken value and alarm. take returns false when no outcome waits.
@@ -140,12 +141,13 @@ public:
 private:
     Requests();
     static void callback(epicsCallback* callback);
-    static void cycleProcessed(void* cycle, ioscan_head* scan, int priority);
+    static void processReady(epicsCallback* callback);
     void finish(RecordContext& context);
     uint64_t serviceCycles(uint64_t nowUs);
     void startCycle(Cycle& cycle, uint64_t nowUs);
+    void collect(Cycle& cycle);
     void deliver(Cycle& cycle);
-    void settle(Cycle& cycle);
+    void drop(RecordContext& context);
     std::mutex mutex;
     std::condition_variable changed;
     // Incremented under the mutex with every notification of `changed`, so a wait that began after a

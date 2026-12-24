@@ -381,6 +381,7 @@ int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, v
     auto& owner = *session.owner;
     try {
         owner.event("native_callback", session.identity.session, attempt.token, operation, requestId);
+        if (operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) ++session.replies;
         track(attempt, operation);
         // The first send of a request measures its time; a second send can only bring its reply.
         if (attempt.second && !session.closing && operation != NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) return 0;
@@ -501,6 +502,7 @@ int sizeCallback(int operation, netsnmp_session*, int, netsnmp_pdu* pdu, void* d
     auto& attempt = *static_cast<Attempt*>(data);
     const bool received = operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE;
     track(attempt, operation);
+    if (received) ++attempt.session->replies;
     // The library sends the read again by itself after a REPORT of the time window.
     if (received && attempt.request && pdu && pdu->command == SNMP_MSG_REPORT &&
         snmpv3_get_report_type(pdu) == SNMPERR_NOT_IN_TIME_WINDOW) return 0;
@@ -658,6 +660,7 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
         if (profile.securityLevel == SecurityLevel::AuthPriv)
             requireAlgorithm(profile.privacy, observed.privacy);
         identity.securityEngineId = fixedEngine.empty() ? discover(owner, profile, address, waitBoundUs) : fixedEngine;
+        if (fixedEngine.empty()) ++result->replies;
         identity.contextEngineId = profile.contextEngineId.empty() ? identity.securityEngineId : profile.contextEngineId;
         const SecurityTuple tuple(identity.securityEngineId, profile.user);
         material.level = profile.securityLevel;
@@ -829,5 +832,18 @@ void Native::close()
     owner.close(*state);
     owner.leave();
 }
+void Native::abandon()
+{
+    if (!state->owner || !state->handle || state->closing)
+        throw NativeError(NativeOutcome::InvalidRequest, "native session closed");
+    for (const auto& entry : state->requests)
+        if (!entry.second->terminal && entry.second->operation != Operation::Get)
+            throw NativeError(NativeOutcome::InvalidRequest, "native SET cannot be abandoned");
+    auto& owner = *state->owner;
+    owner.enter();
+    owner.abandon(*state);
+    owner.leave();
+}
+uint64_t Native::replies() const { return state->replies; }
 const NativeIdentity& Native::identity() const { return state->identity; }
 }

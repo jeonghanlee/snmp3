@@ -42,12 +42,14 @@ private:
     // The time left to the deadline of the active batch, which bounds a wait of the library for its unit.
     uint64_t waitBound() const { const auto now=nowUs(); return now<deadline ? deadline-now:0; }
     void closeNative();
+    void endAtDeadline();
     void events();
     void count(const char* reason);
     void queue(ipc::Kind kind,uint64_t batch,std::vector<uint8_t> body={});
     ipc::Channel channel;
     ipc::Header identity, incoming;
-    uint64_t received=0, sent=0, lastBatch=0, lastAdmission=0;
+    uint64_t received=0, sent=0, lastBatch=0;
+    ipc::Admissions admissions;
     uint64_t activeBatch=0, deadline=0, startedAt=0, iterations=0, idleReportAt=UINT64_MAX;
     uint32_t faultCategory=2;
     bool initialized=false, reading=false, keep=false, streaming=false;
@@ -65,6 +67,8 @@ private:
     static constexpr uint64_t FirstRestartUs=20000, LastRestartUs=15000000;
     std::map<std::string,Peer> peers;
     std::string activeEndpoint;
+    // Messages of the unit that had reached the session of the active batch before the batch.
+    uint64_t repliesBefore=0;
     // The engine ID each SNMPv3 endpoint used first in this process, and for an endpoint whose unit shows
     // another one since, the earlier and the new engine ID. A request of such an endpoint is sent only when it
     // reads system information and the profile derives keys for the engine ID it discovers; every other
@@ -102,6 +106,17 @@ void AddressWorker::closeNative()
 {
     for(auto& session:sessions)session.second->close();
     sessions.clear(); events();
+}
+// Ends the active batch at its deadline. A GET whose unit has answered since the batch began, such as an open that
+// took most of the time of the batch, leaves its session to the next batch. Every other session is closed: the
+// library could send a SET again after its record has ended, and a silent unit is asked by a new open.
+void AddressWorker::endAtDeadline()
+{
+    const auto found=sessions.find(activeEndpoint);
+    if(found!=sessions.end() && definitions.at(commands.front().definition)->definition().operation==Operation::Get &&
+       found->second->replies()>repliesBefore) { found->second->abandon(); events(); }
+    // A closed session rejects every later submit, so the next batch must open a new one.
+    else closeNative();
 }
 void AddressWorker::local(ipc::Outcome outcome,uint16_t code,int64_t status,int64_t index)
 {
@@ -169,6 +184,7 @@ void AddressWorker::batch()
     activeEndpoint=binding->endpoint().id;
     try {
         auto found=sessions.find(binding->endpoint().id);
+        repliesBefore=found==sessions.end() ? 0:found->second->replies();
         // An SNMPv3 session whose requests keep ending without a reply starts again from nothing: the session is
         // closed and the remembered engine time dropped, so the next request asks the unit for its engine ID
         // and its time again.
@@ -204,7 +220,7 @@ void AddressWorker::batch()
             }
             if(replaced.count(activeEndpoint) && (!binding->profile().securityEngineId.empty() || !keyEngine.empty())) { engineChanged(); return; }
             session=native->open(binding->profile(),binding->endpoint(),config->capabilities,waitBound());
-            sessions.emplace(binding->endpoint().id,session);
+            sessions.emplace(binding->endpoint().id,session); repliesBefore=0;
             if(binding->profile().version==Version::V3) {
                 const auto& engine=session->identity().securityEngineId;
                 const auto first=engines.find(activeEndpoint);
@@ -257,15 +273,15 @@ void AddressWorker::input(uint64_t now)
                 if(!initialized)require(incoming.kind==ipc::Kind::Bootstrap);
                 else require(incoming.kind==ipc::Kind::Batch || incoming.kind==ipc::Kind::Close);
             }
-            if(streaming) { require(!activeBatch && !closing && incoming.batch>lastBatch); decoder->begin(channel,incoming.length,lastAdmission); }
+            if(streaming) { require(!activeBatch && !closing && incoming.batch>lastBatch); decoder->begin(channel,incoming.length,&admissions); }
             else channel.acceptBody(keep);
             reading=true;
         }
         if(streaming) {
             try { if(!decoder->read(channel,quota,commands))return; }
             catch(const ipc::StaleIdentity&) { decoder->discard(); streaming=false; keep=false; continue; }
-            if(commands.front().id.admission<=lastAdmission) { std::vector<ipc::Command>().swap(commands); reading=false; ++frames; continue; }
-            lastAdmission=commands.back().id.admission; activeBatch=lastBatch=incoming.batch;
+            for(const auto& command:commands)admissions.take(command.id.admission);
+            activeBatch=lastBatch=incoming.batch;
             retired.clear(); retired.reserve(commands.size()); for(const auto& command:commands)retired.push_back(command.id);
             reading=false; ++frames; batch();
         } else {
@@ -330,8 +346,8 @@ int AddressWorker::run()
             input(now);
             if(native) {
                 if(activeBatch && !resultReady && (closing || nowUs()>=deadline)) {
-                    // A closed session rejects every later submit, so the next batch must open a new one.
-                    closeNative();
+                    if(closing)closeNative();
+                    else endAtDeadline();
                     if(!resultReady)local(closing ? ipc::Outcome::Stopping:ipc::Outcome::Deadline);
                 }
                 events();

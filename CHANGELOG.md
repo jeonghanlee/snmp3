@@ -6,12 +6,16 @@
 
 - A GET or GETBULK whose reply Net-SNMP cannot parse is sent again at once, once for a request. Before, it waited for `timeoutMs`. It still waits after an SNMPv1 or SNMPv2c reply that is damaged outside its PDU, because the library does not count such a reply. A SET is not sent again this way. The timeout, the retries and the latest end of a request do not change.
 - The read of `snmpEngineMaxMessageSize.0` at the open of a session is sent again at once in the same way. Before, a reply that could not be parsed held the open for `timeoutMs`.
+- The records of a subscription process when the request that holds their object ends. Before, all records of a subscription waited for its last request. The records of a subscription of more than `maxVarbinds` objects therefore process at different times in a round, and `PHAS` orders the records of one reply only: a record that computes from values of several replies can no longer rely on its `PHAS` to see them all from the same round.
+- After two or more requests in a row that ended with a timeout, the first request of each subscription is its smallest one, of at most 4 objects, and leaves before the other requests of the address, the smallest one of all subscriptions first, except before a SET. While the unit does not answer, a request that ends with a timeout also ends the requests of the same round that have not left, with `no reply`; before, they waited for their own attempt or their deadline. A request that reaches its deadline before its timeout does not count. The order of the requests of a unit that answers does not change.
+- A worker keeps the session of a GET that reaches its deadline when the unit has answered since the request was handed over, for example during a slow open. Before, it closed the session, and a unit whose open and first reply together took longer than the deadline never gave a value.
 - A declared group is checked against the frame limit with the full size of a result record, 52 bytes before each value in place of 48. A group between the two totals is rejected with `group exceeds the request frame`, or, for records that name their object in their own link, the record that takes the group above the limit is rejected. Before, such a group was accepted and read in two requests without a message.
 
 ### Tests
 
 - The fault proxy `tests/rewrite/helpers/udp_fault.py` takes the number of replies that it changes (`--mutations`). The request sizing cell has the cases `unreadable-once` and `unreadable-always`, and the native adapter cell checks that a SET whose reply cannot be parsed is not sent again before its timeout.
 - The fault proxy has the mode `malformed-size`, which cuts the replies to the read of `snmpEngineMaxMessageSize.0`. The native adapter cell has the cases `size-unreadable-once` and `size-unreadable-always`.
+- The subscription cell has the cases `each-reply`, `deadline-late`, `deadline-silent`, `deadline-set` and `silence-return`, the IPC program checks which request the worker takes as stale, and the scheduler program has the cells `silence-order`, `silence-smallest`, `silence-limit`, `silence-late-round`, `silence-single`, `silence-write` and `silence-ends`.
 
 ## 0.2.0 — Worker Kept Through Unsent Deadlines And Per-Unit Startup
 

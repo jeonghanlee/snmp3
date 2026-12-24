@@ -54,6 +54,8 @@ The call `takeEvents()` transfers accumulated diagnostic events to the caller. E
 
 Completions receive owned `NativeResult` data after the native call stack unwinds. A completion can submit another request or close a session. Keep the Worker alive throughout API calls and completion delivery. Destroying the Worker from its own completion is unsupported. The library records callback exceptions as `completion_exception`, and they do not escape through native frames.
 
+The call `abandon()` ends every pending GET of a session with one Cancelled result and keeps the session. The library sends none of these GETs again, and a late reply to one is discarded. A session with a pending SET rejects the call with InvalidRequest. The call `replies()` returns the number of messages of the unit that reached the session, the engine discovery of its open included.
+
 The call `close()` first prevents dispatch. It keeps pending contexts during the real native close callbacks and produces one Cancelled result for each remaining request. A repeated close produces no second native close and no second terminal result. Sessions can outlive owner shutdown as closed handles, and a submit then fails locally. Destroying the owner from the wrong thread terminates the process.
 
 ## Capability and USM association

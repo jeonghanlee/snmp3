@@ -332,12 +332,12 @@ uint64_t Runtime::bind(std::shared_ptr<const Binding> binding,uint64_t retainedB
 }
 std::shared_ptr<Scheduler> Runtime::schedulerOwner()
 { epicsGuard<epicsMutex> state(stateMutex); return scheduler; }
-std::vector<ipc::Identity> Runtime::admit(const std::vector<uint64_t>& handles,const std::vector<Value>& payload,unsigned budgetMs)
+std::vector<ipc::Identity> Runtime::admit(const std::vector<uint64_t>& handles,const std::vector<Value>& payload,unsigned budgetMs,uint64_t subscription)
 {
     std::shared_ptr<Scheduler> owner;
     { epicsGuard<epicsMutex> state(stateMutex); if(current.state!=State::Running || !current.admission)throw std::runtime_error("runtime admission closed"); owner=scheduler; }
     if(!owner)throw std::runtime_error("runtime has no configured address");
-    auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs()); wake.signal(); return admitted;
+    auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs(),subscription); wake.signal(); return admitted;
 }
 void Runtime::queueLimit(const std::string& address,uint64_t count,uint64_t bytes)
 {
