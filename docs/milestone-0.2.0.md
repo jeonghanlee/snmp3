@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18 are two defects of the code that the survey of the documents found. M17 is Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`. M18 is Complete on 2026-12-22 (2026-12-21 PST): T1 passed, T2 was observed, and its change is on `origin/master` at `6f324be`. M20, the definitions of a lost request in the performance reference (D41, found by M17), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `ae0e8e6`. M21, the pass of `device_sweep` that does not end on a refused authentication (D42, found by the plan review of M20), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `540f6d8`. M19, the comparison of the release with the installed legacy module in numbers (D38), is In progress: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1; after the owner swapped the cables of the two units it ran as T7 on 2026-12-22: with the two units exchanged, C8 is not met by the wording of the plan and by D39, and C7 is met after the correction of its measurement in Scope (not met before it). C8 is settled by T8, below. M22, the immediate second request after a reply that cannot be parsed (D43, found by T7 of M19), is Complete on 2026-12-23: T1 to T5 passed, and its change is on `origin/master` at `4e871e3`. M23, the wait for the timeout after a reply to the read at the open of a session (D44, found by T7 of M19), is Complete on 2026-12-24 (2026-12-23 PST): T1 to T3 passed, and its change is on `origin/master` at `8bdba9d`. M24, a session that is kept when the deadline of a GET passes, was Deferred by D45 and is taken up again by D46. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is not yet created. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal. The current work is M24 and M25 (D46): their change is made and T1 to T4 have passed on the Linux host. T8 of M19, six cuts of the link of PDU1 with `EngineTime` in a subscription of its own (D47), ran on 2026-12-24 (2026-12-23 PST), and C8 is met by D39. What remains for M19, M24 and M25 is the review and the commit of the change, and then their closing.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the automated build of the book, is Open until its three questions are decided; M17 and M18 are two defects of the code that the survey of the documents found. M17 is Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`. M18 is Complete on 2026-12-22 (2026-12-21 PST): T1 passed, T2 was observed, and its change is on `origin/master` at `6f324be`. M20, the definitions of a lost request in the performance reference (D41, found by M17), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `ae0e8e6`. M21, the pass of `device_sweep` that does not end on a refused authentication (D42, found by the plan review of M20), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `540f6d8`. M19, the comparison of the release with the installed legacy module in numbers (D38), is Complete on 2026-12-24: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1; after the owner swapped the cables of the two units it ran as T7 on 2026-12-22: with the two units exchanged, C8 is not met by the wording of the plan and by D39, and C7 is met after the correction of its measurement in Scope (not met before it). C8 is settled by T8, which ran on 2026-12-24 (2026-12-23 PST) with `EngineTime` in a subscription of its own (D47): it is met by D39 in the six cuts, the change is on `origin/master` at `400cfb0` and its record at `a325879`. M22, the immediate second request after a reply that cannot be parsed (D43, found by T7 of M19), is Complete on 2026-12-23: T1 to T5 passed, and its change is on `origin/master` at `4e871e3`. M23, the wait for the timeout after a reply to the read at the open of a session (D44, found by T7 of M19), is Complete on 2026-12-24 (2026-12-23 PST): T1 to T3 passed, and its change is on `origin/master` at `8bdba9d`. M24, a session that is kept when the deadline of a GET passes, was Deferred by D45 and taken up again by D46, and is Complete on 2026-12-24: T1 to T3 passed, and its change is on `origin/master` at `400cfb0`. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is not yet created. A next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal. M25, the first values of a unit that answers again (D46), is Complete on 2026-12-24: T1 to T4 passed, and its change is on `origin/master` at `400cfb0`.
 
 
 ## Scope
@@ -921,9 +921,9 @@ Superseded Plan Artifacts: none
 | Performance | M21 | Pass of the direct tool that does not end on a refused authentication | Milestone | Complete | No | D42 | `device_sweep` with a wrong authentication key ends by its stop rule and counts each request as lost, and without the change it does not end; [detail](#m21---pass-of-the-direct-tool-that-does-not-end-on-a-refused-authentication) |
 | Performance | M22 | Immediate second request after a reply that cannot be parsed | Milestone | Complete | No | D43 | A GET whose reply cannot be parsed is sent again without the wait for its timeout, once, a SET is not, and without the change the GET waits for the timeout; [detail](#m22---immediate-second-request-after-a-reply-that-cannot-be-parsed) |
 | Performance | M23 | Wait for the timeout after a reply to the read at the open of a session | Milestone | Complete | No | D44 | The read of `snmpEngineMaxMessageSize.0` whose reply cannot be parsed is sent again without the wait for its timeout, once, and without the change it waits; [detail](#m23---wait-for-the-timeout-after-a-reply-to-the-read-at-the-open-of-a-session) |
-| Performance | M24 | Session kept when the deadline of a GET passes | Milestone | In progress | No | D45, D46 | After the deadline of a GET that a unit answers late, the next request uses the same session, and the library sends nothing for the ended request; [detail](#m24---session-kept-when-the-deadline-of-a-get-passes) |
-| Performance | M25 | First values of a unit that answers again | Milestone | In progress | No | D46 | After a silence the first valid value of each subscription needs one small request, the values of a reply are on their records without the wait for the other replies, and without the change they wait; [detail](#m25---first-values-of-a-unit-that-answers-again) |
-| Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | In progress | No | G2, D38, D39 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met, and C7 and C8 also by their revision D39; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
+| Performance | M24 | Session kept when the deadline of a GET passes | Milestone | Complete | No | D45, D46 | After the deadline of a GET that a unit answers late, the next request uses the same session, and the library sends nothing for the ended request; [detail](#m24---session-kept-when-the-deadline-of-a-get-passes) |
+| Performance | M25 | First values of a unit that answers again | Milestone | Complete | No | D46 | After a silence the first valid value of each subscription needs one small request, the values of a reply are on their records without the wait for the other replies, and without the change they wait; [detail](#m25---first-values-of-a-unit-that-answers-again) |
+| Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | Complete | No | G2, D38, D39 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met, and C7 and C8 also by their revision D39; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
 
 ### Backlog Details
 
@@ -1411,7 +1411,7 @@ The runs of M19 use the installed legacy module `snmp-1.1.0.4ja` and the module 
 Origin: 0.2.0 / M19
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -1453,7 +1453,7 @@ Out of scope: the second-client probe, a new measurement of the time of a SET (T
 - D39 (2026-12-21) revises one clause of C7 and one of C8 after the runs; the marks by both wordings are recorded.
 - D46 (2026-12-24 (2026-12-23 PST)) places T8 here and keeps the limit of 1 s; D47 (same day) gives `EngineTime` a subscription of its own in T8.
 - D40 (2026-12-21) moves the programs of the session into the tools of the repository as a work unit of their own, after the run with the moved cable.
-- G2 is Complete on 2026-12-21 (2026-12-20 PST): the legacy IOC runs on the laboratory host, so this work returned from Blocked to Not started, and it is In progress since T1 ran on 2026-12-21 (2026-12-20 PST).
+- G2 is Complete on 2026-12-21 (2026-12-20 PST): the legacy IOC runs on the laboratory host, so this work returned from Blocked to Not started, and it was In progress from the run of T1 on 2026-12-21 (2026-12-20 PST) until its completion on 2026-12-24.
 - The runs use the laboratory units under the authority of their owner; the units are read with GET only, each SET of outlet 8 is confirmed by the owner, the link cut is done by the owner, and the power of PDU1 is never cut.
 
 ##### Implementation Plan
@@ -1544,7 +1544,9 @@ The time from the on command to the last of all input records of PDU1 was 9.3, 1
 
 ##### Closure Evidence
 
-- none
+- T1 to T8 are recorded in Verification Results, and each comparison criterion is marked there, C7 and C8 by the wording of the plan and by D39, and C7 of T7 and T8 also by the corrected measurement. C8 by D39 is met in the six cuts of T8, which ran with the changes of M22 to M25 and with `EngineTime` in a subscription of its own (D47).
+- Not proven by a run: the clause of C8 with the shared subscription of T7 (the one cut made so, at the start of T8, took 3.26 s from the first reply), and a comparison of T8 with the legacy module in the same session, which did not run.
+- Landing: the commit `400cfb0` carries the change and `a325879` the record of the checks; both were observed on `origin/master` at 2026-12-24T22:25Z (2026-12-24 14:25 PST) after a fetch (`git rev-parse HEAD '@{upstream}'` printed the same commit twice). The source of the change and the test files on `origin/master` are byte for byte those of the last build on the Linux host, whose code and data sections equal those of the build that ran T8 of M19, the comments being the only difference.
 
 #### M20 - Definitions of a lost request in the performance reference
 
@@ -1853,7 +1855,7 @@ An open that was made to fail after the read, while the library still held its f
 Origin: 0.2.0 / M24
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -1907,14 +1909,16 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- T1 to T3 passed (Verification Results), and the change passed second-person reviews with the change of M25 on 2026-12-24; their findings were corrected, and the last passes had none.
+- Not proven by a run: the kept session on a laboratory unit; the cuts of T8 of M19 do not show it.
+- Landing: the commit `400cfb0` carries the change and `a325879` the record of the checks; both were observed on `origin/master` at 2026-12-24T22:25Z (2026-12-24 14:25 PST) after a fetch (`git rev-parse HEAD '@{upstream}'` printed the same commit twice). The source of the change and the test files on `origin/master` are byte for byte those of the last build on the Linux host, whose code and data sections equal those of the build that ran T8 of M19, the comments being the only difference.
 
 #### M25 - First values of a unit that answers again
 
 Origin: 0.2.0 / M25
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -1982,7 +1986,9 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-Pending.
+- T1 to T4 passed (Verification Results), and the change and its guidance passed second-person reviews on 2026-12-24; their findings were corrected, among them the cases of a deadline below the timeout and of a `maxVarbinds` below 4, and the last passes had none.
+- Not proven by a run: the first valid `EngineTime` within 1 s in the shared subscription of T7 (the one cut made so took 3.26 s, because the record is in a request of 32 values), and the order of requests of equal size on a unit.
+- Landing: the commit `400cfb0` carries the change and `a325879` the record of the checks; both were observed on `origin/master` at 2026-12-24T22:25Z (2026-12-24 14:25 PST) after a fetch (`git rev-parse HEAD '@{upstream}'` printed the same commit twice). The source of the change and the test files on `origin/master` are byte for byte those of the last build on the Linux host, whose code and data sections equal those of the build that ran T8 of M19, the comments being the only difference.
 
 ## History
 
