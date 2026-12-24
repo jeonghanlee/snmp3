@@ -6,6 +6,7 @@
 #include <net-snmp/library/large_fd_set.h>
 #include <arpa/inet.h>
 #include <algorithm>
+#include <cerrno>
 #include <cstring>
 #include <limits>
 
@@ -113,26 +114,6 @@ std::string peer(const Endpoint& endpoint)
     if (inet_pton(AF_INET6, endpoint.address.c_str(), address) == 1)
         return "udp6:[" + endpoint.address + "]:" + std::to_string(endpoint.port);
     throw NativeError(NativeOutcome::OpenFailure, "native endpoint requires a numeric address");
-}
-// Reads snmpEngineMaxMessageSize.0 (SNMP-FRAMEWORK-MIB) of the unit with one GET on a session that has just opened, for
-// every version, with the timeout and the retries of the session. 0 means the value was not read: no reply, an error
-// status, an exception, or a value that is not a positive INTEGER. The read never fails the open.
-uint32_t readUnitMessageSize(void* handle)
-{
-    static const oid object[] = {1, 3, 6, 1, 6, 3, 10, 2, 1, 4, 0};
-    Pdu pdu(snmp_pdu_create(SNMP_MSG_GET));
-    if (!pdu) throw std::bad_alloc();
-    if (!snmp_add_null_var(pdu.get(), object, OID_LENGTH(object))) throw std::bad_alloc();
-    netsnmp_pdu* response = nullptr;
-    // The library frees the request, whether or not it was sent.
-    const int status = snmp_sess_synch_response(handle, pdu.release(), &response);
-    std::unique_ptr<netsnmp_pdu, FreePdu> reply(response);
-    if (status != STAT_SUCCESS || !response || response->errstat != SNMP_ERR_NOERROR) return 0;
-    const auto* variable = response->variables;
-    if (!variable || variable->next_variable || variable->type != ASN_INTEGER ||
-        variable->val_len != sizeof(long) || !variable->val.integer) return 0;
-    const long value = *variable->val.integer;
-    return value > 0 && value <= INT32_MAX ? static_cast<uint32_t>(value) : 0;
 }
 // The message size of a session: the lower of the value read and the configured size, and never below 484, the lowest
 // size that the library accepts. A value that was not read leaves the configured size.
@@ -376,6 +357,23 @@ void mapBulk(const Request& request, netsnmp_pdu* pdu, NativeResult& result)
     }
     while (next < count) absent(next++);
 }
+// Follows what the library still holds, from the operation of a callback, and sets the retries for what expires next.
+void track(Attempt& attempt, int operation)
+{
+    auto& session = *attempt.session;
+    if (operation == NETSNMP_CALLBACK_OP_RESEND) {
+        // The library holds it for another timeout, so it now expires after every other one.
+        attempt.held = true;
+        auto& attempts = session.attempts;
+        const auto found = std::find_if(attempts.begin(), attempts.end(),
+            [&](const std::unique_ptr<Attempt>& value) { return value.get() == &attempt; });
+        std::rotate(found, found + 1, attempts.end());
+        session.setRetries();
+    } else if (operation == NETSNMP_CALLBACK_OP_TIMED_OUT || operation == NETSNMP_CALLBACK_OP_SEND_FAILED) {
+        attempt.held = false;
+        session.setRetries();
+    }
+}
 int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, void* data) noexcept
 {
     auto& attempt = *static_cast<Attempt*>(data);
@@ -383,18 +381,7 @@ int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, v
     auto& owner = *session.owner;
     try {
         owner.event("native_callback", session.identity.session, attempt.token, operation, requestId);
-        if (operation == NETSNMP_CALLBACK_OP_RESEND) {
-            // The library holds it for another timeout, so it now expires after every other one.
-            attempt.held = true;
-            auto& attempts = session.attempts;
-            const auto found = std::find_if(attempts.begin(), attempts.end(),
-                [&](const std::unique_ptr<Attempt>& value) { return value.get() == &attempt; });
-            std::rotate(found, found + 1, attempts.end());
-            session.setRetries();
-        } else if (operation == NETSNMP_CALLBACK_OP_TIMED_OUT || operation == NETSNMP_CALLBACK_OP_SEND_FAILED) {
-            attempt.held = false;
-            session.setRetries();
-        }
+        track(attempt, operation);
         // The first send of a request measures its time; a second send can only bring its reply.
         if (attempt.second && !session.closing && operation != NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) return 0;
     } catch (...) { std::terminate(); }
@@ -506,6 +493,85 @@ bool send(Session& session, Request& request, Pdu pdu, bool second)
     }
     session.setRetries();
     return sent != 0;
+}
+// The read of snmpEngineMaxMessageSize.0 (SNMP-FRAMEWORK-MIB) at the open of a session.
+struct SizeRead : Request { uint32_t value = 0; };
+int sizeCallback(int operation, netsnmp_session*, int, netsnmp_pdu* pdu, void* data) noexcept
+{
+    auto& attempt = *static_cast<Attempt*>(data);
+    const bool received = operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE;
+    track(attempt, operation);
+    // The library sends the read again by itself after a REPORT of the time window.
+    if (received && attempt.request && pdu && pdu->command == SNMP_MSG_REPORT &&
+        snmpv3_get_report_type(pdu) == SNMPERR_NOT_IN_TIME_WINDOW) return 0;
+    if (received) { attempt.held = false; attempt.session->setRetries(); }
+    // The first send measures the time of the read; a second send can only bring its reply.
+    if (!attempt.request || (attempt.second && !received)) return 1;
+    if (operation == NETSNMP_CALLBACK_OP_RESEND || operation == NETSNMP_CALLBACK_OP_CONNECT) return 0;
+    auto& read = static_cast<SizeRead&>(*attempt.request);
+    read.terminal = true;
+    if (!received || !pdu || pdu->command != SNMP_MSG_RESPONSE || pdu->errstat != SNMP_ERR_NOERROR) return 1;
+    const auto* variable = pdu->variables;
+    if (!variable || variable->next_variable || variable->type != ASN_INTEGER ||
+        variable->val_len != sizeof(long) || !variable->val.integer) return 1;
+    const long value = *variable->val.integer;
+    if (value > 0 && value <= INT32_MAX) read.value = static_cast<uint32_t>(value);
+    return 1;
+}
+bool sendSizeRead(SizeRead& read, bool second)
+{
+    static const oid object[] = {1, 3, 6, 1, 6, 3, 10, 2, 1, 4, 0};
+    auto& session = *read.session;
+    Pdu pdu(snmp_pdu_create(SNMP_MSG_GET));
+    if (!pdu || !snmp_add_null_var(pdu.get(), object, OID_LENGTH(object))) throw std::bad_alloc();
+    session.attempts.emplace_back(new Attempt(session, read, 0, second));
+    auto* attempt = session.attempts.back().get();
+    const int sent = snmp_sess_async_send(session.handle, pdu.get(), sizeCallback, attempt);
+    if (sent) pdu.release();
+    else attempt->held = false;
+    session.setRetries();
+    return sent != 0;
+}
+// Reads the size with one GET on a session that has just opened, for every version, with the timeout and the retries of
+// the session, and waits for its end. A reply that the library cannot parse sends the GET again at once, once for a read.
+// 0 means the value was not read: no reply, an error status, an exception, or a value that is not a positive INTEGER.
+// The read never fails the open.
+uint32_t readUnitMessageSize(Session& session)
+{
+    // What the library still holds after the read has no request left, so its end changes nothing.
+    struct Detach {
+        Session& session;
+        ~Detach() { for (auto& attempt : session.attempts) attempt->request = nullptr; session.setRetries(); }
+    };
+    SizeRead read;
+    read.session = &session; read.token = 0; read.operation = Operation::Get;
+    const Detach detach{session};
+    if (!sendSizeRead(read, false)) return 0;
+    netsnmp_large_fd_set readable;
+    netsnmp_large_fd_set_init(&readable, FD_SETSIZE);
+    const std::unique_ptr<netsnmp_large_fd_set, decltype(&netsnmp_large_fd_set_cleanup)>
+        cleanup(&readable, netsnmp_large_fd_set_cleanup);
+    while (!read.terminal) {
+        int count = 0, block = 1;
+        timeval timeout = {0, 0};
+        NETSNMP_LARGE_FD_ZERO(&readable);
+        snmp_sess_select_info2(session.handle, &count, &readable, &timeout, &block);
+        const int ready = block ? -1 : netsnmp_large_fd_set_select(count, &readable, nullptr, nullptr, &timeout);
+        if (ready < 0) {
+            if (!block && errno == EINTR) continue;
+            break;
+        }
+        if (ready > 0) {
+            const unsigned parseErrors = snmp_get_statistic(STAT_SNMPINASNPARSEERRS);
+            snmp_sess_read2(session.handle, &readable);
+            if (snmp_get_statistic(STAT_SNMPINASNPARSEERRS) != parseErrors && !read.terminal && !read.sentAgain) {
+                read.sentAgain = true;
+                const bool sent = sendSizeRead(read, true);
+                session.owner->event("size_read_again", session.identity.session, 0, 0, sent ? 1 : 0);
+            }
+        } else snmp_sess_timeout(session.handle);
+    }
+    return read.value;
 }
 }
 Session::~Session()
@@ -653,7 +719,12 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
         native.community = const_cast<unsigned char*>(profile.community.data()); native.community_len = profile.community.size();
     }
     void* handle = snmp_sess_open(&native);
-    std::unique_ptr<void, decltype(&snmp_sess_close)> handleOwner(handle, snmp_sess_close);
+    // Closes the handle of an open that failed; the callbacks of the close find the session closing.
+    struct CloseHandle {
+        Session& session;
+        void operator()(void* value) const { session.closing = true; snmp_sess_close(value); }
+    };
+    std::unique_ptr<void, CloseHandle> handleOwner(handle, CloseHandle{*result});
     owner.event("native_open", identity.session, 0, 0, handle ? 1 : 0);
     if (!handle) throw NativeError(NativeOutcome::OpenFailure, "native session open failed");
     // The library copied the localized keys into its user at open and keeps only the pointers in its own copy of
@@ -669,7 +740,9 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
         owner.event("native_material_matches", identity.session, 0, 0, matches ? 1 : 0);
         if (!matches) throw NativeError(NativeOutcome::SecurityConflict, "native registered material mismatch");
     }
-    identity.unitMessageSize = readUnitMessageSize(handle);
+    // The handle belongs to handleOwner until the open has succeeded.
+    result->handle = handle;
+    identity.unitMessageSize = readUnitMessageSize(*result);
     identity.messageSize = sessionMessageSize(identity.unitMessageSize, profile.maxMessageSize);
     owner.event("unit_message_size", identity.session, 0, 0, static_cast<long>(identity.unitMessageSize));
     if (identity.messageSize != profile.maxMessageSize) {
@@ -688,7 +761,7 @@ std::shared_ptr<Session> open(Service& owner, const Profile& profile, const Endp
     const auto* transport = snmp_sess_transport(handle);
     owner.event("socket_descriptor", identity.session, 0, 0, transport ? transport->sock : -1);
     owner.sessions.emplace_back(result);
-    result->handle = handleOwner.release();
+    handleOwner.release();
     return result;
 }
 uint64_t submit(Session& session, const std::vector<std::shared_ptr<const Binding>>& bindings,

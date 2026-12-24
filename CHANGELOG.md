@@ -5,11 +5,13 @@
 ### Product
 
 - A GET or GETBULK whose reply Net-SNMP cannot parse is sent again at once, once for a request. Before, it waited for `timeoutMs`. It still waits after an SNMPv1 or SNMPv2c reply that is damaged outside its PDU, because the library does not count such a reply. A SET is not sent again this way. The timeout, the retries and the latest end of a request do not change.
+- The read of `snmpEngineMaxMessageSize.0` at the open of a session is sent again at once in the same way. Before, a reply that could not be parsed held the open for `timeoutMs`.
 - A declared group is checked against the frame limit with the full size of a result record, 52 bytes before each value in place of 48. A group between the two totals is rejected with `group exceeds the request frame`, or, for records that name their object in their own link, the record that takes the group above the limit is rejected. Before, such a group was accepted and read in two requests without a message.
 
 ### Tests
 
 - The fault proxy `tests/rewrite/helpers/udp_fault.py` takes the number of replies that it changes (`--mutations`). The request sizing cell has the cases `unreadable-once` and `unreadable-always`, and the native adapter cell checks that a SET whose reply cannot be parsed is not sent again before its timeout.
+- The fault proxy has the mode `malformed-size`, which cuts the replies to the read of `snmpEngineMaxMessageSize.0`. The native adapter cell has the cases `size-unreadable-once` and `size-unreadable-always`.
 
 ## 0.2.0 — Worker Kept Through Unsent Deadlines And Per-Unit Startup
 

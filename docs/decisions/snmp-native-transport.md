@@ -68,7 +68,7 @@ configuration's checkRanges setting or broader owned Value representation.
 
 Exception by D43 of `docs/milestone-0.2.0.md` (2026-12-23): a GET or GETBULK
 whose reply cannot be parsed is sent again at once, once for a request. A SET is
-not.
+not. By D44 the size read at the open of a session is included.
 
 ## Consequences
 

@@ -2,12 +2,14 @@
 """Apply faults only to actual loopback UDP messages; retain redacted metadata.
 
 A worker session reads snmpEngineMaxMessageSize.0 of the unit when it opens, with the first requests after the discovery
-of the client. That exchange is not an application request. Every mode lets it through except drop-size, which drops only
-the responses of that exchange: a mode that loses the responses of the application requests (drop, drop-all) keeps modelling
-that, and the read does not hold the request back by waiting for a lost response. Its requests and responses are the events
-fault_size_read_request and fault_size_read_response, a response it drops is the event fault_size_read_dropped, and none of
-them is in the counts of the application requests and responses (fault_request, fault_response, fault_dropped) or in the
-counters requests and responses of fault_stopped, which are as they are without a read.
+of the client. That exchange is not an application request. Every mode lets it through except drop-size, which drops
+only the responses of that exchange, and malformed-size, which cuts the last byte off its first --mutations responses: a
+mode that loses the responses of the application requests (drop, drop-all) keeps modelling that, and the read does not
+hold the request back by waiting for a lost response. Its requests and responses are the events fault_size_read_request
+and fault_size_read_response, a response it drops is the event fault_size_read_dropped, a response it cuts is also the
+event fault_size_read_mutation, and none of them is in the counts of the application requests and responses
+(fault_request, fault_response, fault_dropped) or in the counters requests and responses of fault_stopped, which are as
+they are without a read.
 The exchange is the first non-discovery request of a client and its repetitions, up to --read-attempts requests (the
 request and its retries: a request that is sent again has a new message ID in SNMPv3), and it ends at the first response
 delivered to the client that is not a REPORT which makes an SNMPv3 session send the request again (a REPORT that sets the
@@ -32,8 +34,8 @@ RUNNING = True
 REPORT_PREFIX = bytes([0x2b, 6, 1, 6, 3, 15, 1, 1])
 # The REPORT causes after which an SNMPv3 session sends its request again: the clock is set, or the engine ID is known.
 RESEND_CAUSES = (2, 4)
-MODES = ("pass", "drop", "drop-all", "drop-size", "delay", "duplicate", "reorder", "missing", "extra", "duplicate-varbind",
-         "malformed", "wrong-request-id", "foreign-report", "drop-protected", "controlled")
+MODES = ("pass", "drop", "drop-all", "drop-size", "malformed-size", "delay", "duplicate", "reorder", "missing", "extra",
+         "duplicate-varbind", "malformed", "wrong-request-id", "foreign-report", "drop-protected", "controlled")
 CONTROL_MODES = ("pass", "drop-all", "drop-protected", "duplicate", "error-status", "too-big", "bad-error-index",
                  "no-such-object", "no-such-instance", "end-of-mib", "wrong-type", "numeric-seed")
 
@@ -191,7 +193,8 @@ def main():
     parser.add_argument("--read-attempts", type=int, default=2,
                         help="most requests of a client that belong to the size read: the request and its retries")
     parser.add_argument("--mutations", type=int, default=1,
-                        help="application responses of each client that a mutating mode changes, from the first one; 0: all")
+                        help="responses of each client that a mutating mode changes, from the first one: those of the size read "
+                             "for malformed-size, those of the application requests for the others; 0: all")
     args = parser.parse_args()
     if args.mutations < 0:
         parser.error("--mutations takes 0 or a positive count")
@@ -269,6 +272,11 @@ def main():
                         emit("fault_size_read_response", **metadata)
                         if args.mode == "drop-size":
                             emit("fault_size_read_dropped", length=len(packet))
+                        elif args.mode == "malformed-size" and (not args.mutations or
+                                                                mutated.get(client, 0) < args.mutations):
+                            mutated[client] = mutated.get(client, 0) + 1
+                            listener.sendto(packet[:-1], client)
+                            emit("fault_size_read_mutation", length=len(packet) - 1)
                         else:
                             listener.sendto(packet, client)
                             if metadata.get("report_cause") not in RESEND_CAUSES:
@@ -281,7 +289,7 @@ def main():
                         reports["latest"] = packet
                         listener.sendto(packet, client)
                         continue
-                    if args.mode == "drop-size":
+                    if args.mode in ("drop-size", "malformed-size"):
                         listener.sendto(packet, client)
                         continue
                     mode = args.mode

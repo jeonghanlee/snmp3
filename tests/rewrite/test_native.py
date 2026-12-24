@@ -284,13 +284,15 @@ class Runner:
                 str(paths["community"]), str(paths["auth"]), str(paths["privacy"]), user]
         return self.invoke(name, argv, expected)
 
-    def fault(self, name, family, peer, mode, delay_ms=None, read_attempts=None):
+    def fault(self, name, family, peer, mode, delay_ms=None, read_attempts=None, mutations=None):
         argv = [sys.executable, str(ROOT / "tests/rewrite/helpers/udp_fault.py"), "--family", str(family),
                 "--agent-port", peer.rsplit(":", 1)[1], "--mode", mode]
         if delay_ms is not None:
             argv += ["--delay-ms", str(delay_ms)]
         if read_attempts is not None:
             argv += ["--read-attempts", str(read_attempts)]
+        if mutations is not None:
+            argv += ["--mutations", str(mutations)]
         stdout = (self.output / (name + ".stdout")).open("wb")
         stderr = (self.output / (name + ".stderr")).open("wb")
         child = subprocess.Popen(argv, stdout=stdout, stderr=stderr, env=self.env)
@@ -542,6 +544,46 @@ def size_cases(runner, helper, driver):
             runner.check(name + ":request-answered", len(results) == 1 and results[0].get("outcome") == 0)
         if proxy_child:
             runner.stop_entry(proxy_child)
+
+
+def unreadable_size_cases(runner, helper, driver):
+    """A reply to the size read that the library cannot parse: the read leaves again at once, once for an open, and not at
+    the timeout of 100 ms. The first send keeps the time of the read and its one retry, so a read whose replies are all
+    unreadable ends after two timeouts. After the read nothing of it is sent again: the driver serves the session for
+    400 ms after the answer to its request."""
+    timeout_ns, value, configured = 100000000, 700, 1472
+    # name, replies that the proxy cuts off (0: all), value read, size used, reads sent
+    cases = (("size-unreadable-once", 1, value, value, 2), ("size-unreadable-always", 0, 0, configured, 3))
+    for case, mutations, read, used, sends in cases:
+        name = "adapter-ipv4-" + case
+        peer, paths = runner.agent(4, size=value)
+        target, proxy_child = runner.fault(name + "-proxy", 4, peer, "malformed-size", read_attempts=sends, mutations=mutations)
+        config, document = adapter_configuration(runner, name, 4, target, paths, version=3)
+        document["profiles"][0]["maxMessageSize"] = configured
+        write_json(config, document)
+        events = runner.invoke(name, [driver, "settle", str(config), helper, "Main"])
+        runner.stop_entry(proxy_child)
+        packets = [json.loads(line) for line in (runner.output / (name + "-proxy.stdout")).read_text().splitlines()]
+        reads = [e["monotonic_ns"] for e in packets if e.get("event") == "fault_size_read_request"]
+        requests = [e["monotonic_ns"] for e in packets if e.get("event") == "fault_request" and not e.get("discovery")]
+        after = [(moment - reads[0]) / 1e6 for moment in reads[1:] + requests] if reads else []
+        identity = [e for e in events if e.get("event") == "identity"]
+        results = [e for e in events if e.get("event") == "result"]
+        runner.check(name + ":reply-cut-by-the-proxy", any(e.get("event") == "fault_size_read_mutation" for e in packets))
+        runner.check(name + ":value-read", len(identity) == 1 and identity[0].get("unit_message_size") == read,
+                     actual={"expected": read, "identity": [e.get("unit_message_size") for e in identity]})
+        runner.check(name + ":size-used", len(identity) == 1 and identity[0].get("message_size") == used,
+                     actual={"expected": used, "identity": [e.get("message_size") for e in identity]})
+        runner.check(name + ":second-read-before-the-timeout", len(reads) >= 2 and reads[1] - reads[0] < timeout_ns // 2,
+                     actual={"sent_ms_after_the_first": after})
+        runner.check(name + ":one-request-and-its-answer", len(requests) == 1 and len(results) == 1 and
+                     results[0].get("outcome") == 0, actual={"requests": len(requests), "results": len(results)})
+        if not mutations:
+            runner.check(name + ":retry-at-the-timeout", len(reads) >= 3 and
+                         timeout_ns <= reads[2] - reads[0] < 3 * timeout_ns // 2, actual={"sent_ms_after_the_first": after})
+            runner.check(name + ":read-ends-after-two-timeouts", bool(reads and requests) and
+                         2 * timeout_ns <= requests[0] - reads[0] < 5 * timeout_ns // 2,
+                         actual={"sent_ms_after_the_first": after})
 
 
 def bulk_cases(runner, helper, driver):
@@ -940,6 +982,7 @@ def adapter(runner):
             e.get("operation") == 6 for e in events))
     bulk_cases(runner, helper, driver)
     size_cases(runner, helper, driver)
+    unreadable_size_cases(runner, helper, driver)
 
 
 def main():
