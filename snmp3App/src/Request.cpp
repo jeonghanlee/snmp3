@@ -53,11 +53,19 @@ bool Requests::attachmentAllowed()
 RecordContext& Requests::attach(RecordBinding binding,dbCommon* record,const std::string& link,
                                bool (*validate)(RecordContext&),
                                void (*prepare)(RecordContext&,const ipc::Result&),
-                               const std::string& subscription,unsigned periodMs)
+                               const std::string& subscription,unsigned periodMs,bool first)
 {
-    require(record && !record->dpvt && validate && prepare);
+    require(record && !record->dpvt && validate && prepare && (!first || !subscription.empty()));
     auto context=std::unique_ptr<RecordContext>(new RecordContext(std::move(binding),record,link,validate,prepare));
     const auto& spec=context->definition.binding->definition();
+    if(first) {
+        // The marked records of a subscription fill one first request after a silence and no more.
+        std::lock_guard<std::mutex> guard(mutex);
+        const auto found=cycles.find(subscription);
+        const auto limit=std::min<size_t>(FirstRequestLimit,context->definition.binding->profile().maxVarbinds);
+        require(found==cycles.end() || size_t(std::count_if(found->second->members.begin(),found->second->members.end(),
+            [](const RecordContext* member) { return member->first; }))<limit);
+    }
     const auto fixed=ipc::add(sizeof(RecordContext)+128,context->link.capacity()+1);
     require(fixed<=ContextStorageLimit);
     const auto captureBytes=spec.operation==Operation::Set ?
@@ -89,7 +97,10 @@ RecordContext& Requests::attach(RecordBinding binding,dbCommon* record,const std
                 callbackSetPriority(priority,&lane.callback); callbackSetUser(&lane,&lane.callback);
             }
         }
-        cycle->periodMs=periodMs; cycle->members.push_back(&result); result.subscription=cycle.get();
+        // The marked records stand at the front of a round, in the order of loading.
+        auto place=std::find_if(cycle->members.begin(),cycle->members.end(),[](const RecordContext* member) { return !member->first; });
+        result.first=first;
+        cycle->periodMs=periodMs; cycle->members.insert(first ? place:cycle->members.end(),&result); result.subscription=cycle.get();
     }
     contexts.splice(contexts.end(),pending);
     record->dpvt=&result;
@@ -136,7 +147,7 @@ void Requests::startCycle(Cycle& cycle,uint64_t nowUs)
     const uint64_t period=ipc::multiply(cycle.periodMs,1000);
     cycle.running=true;
     cycle.dueUs=cycle.dueUs && ipc::add(cycle.dueUs,period)>nowUs ? ipc::add(cycle.dueUs,period):ipc::add(nowUs,period);
-    std::vector<uint64_t> handles; std::vector<RecordContext*> asked; unsigned budgetMs=0;
+    std::vector<uint64_t> handles; std::vector<RecordContext*> asked; unsigned budgetMs=0; size_t marked=0;
     for(auto* member:cycle.members) {
         if(!member->record || member->active || member->ready || member->callbackState!=CallbackState::Idle ||
            member->owner!=activation)continue;
@@ -146,12 +157,12 @@ void Requests::startCycle(Cycle& cycle,uint64_t nowUs)
             member->syntheticAlarm=COMM_ALARM; member->syntheticMessage=Peers::message(state); member->ready=true;
             continue;
         }
-        handles.push_back(member->handle); asked.push_back(member);
+        handles.push_back(member->handle); asked.push_back(member); if(member->first)++marked;
         budgetMs=budgetMs ? std::min(budgetMs,member->definition.budgetMs):member->definition.budgetMs;
     }
     if(!handles.empty()) {
         try {
-            const auto identities=Runtime::instance().admit(handles,std::vector<Value>(),budgetMs,cycle.number);
+            const auto identities=Runtime::instance().admit(handles,std::vector<Value>(),budgetMs,cycle.number,marked);
             for(size_t index=0;index<asked.size();++index) {
                 asked[index]->identity=identities[index]; asked[index]->active=true; asked[index]->terminal=TerminalView();
             }
@@ -196,8 +207,9 @@ void Requests::drop(RecordContext& context)
     context.ready=false; context.syntheticAlarm=0; context.syntheticMessage=nullptr;
     finish(context);
 }
-// Processes the records of one priority that have an outcome, in the order of PHAS, then of record type and loading,
-// as Base does for an I/O Intr list. Outcomes that arrive meanwhile are processed by the same callback after these.
+// Processes the records of one priority that have an outcome, in the order of PHAS, then the marked records, then of
+// record type and loading, as Base does for an I/O Intr list without marks. Outcomes that arrive meanwhile are
+// processed by the same callback after these.
 void Requests::processReady(epicsCallback* callback)
 {
     auto& lane=*static_cast<Cycle::Lane*>(callback->user); auto& self=instance();

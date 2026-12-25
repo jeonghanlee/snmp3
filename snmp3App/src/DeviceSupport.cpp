@@ -268,6 +268,8 @@ template<RecordKind Kind> long initialize(dbCommon* record)
         // The records of a subscription leave in one request by themselves; a group label would tie them to
         // records outside it.
         require(subscription.empty() || parsed.group.empty());
+        // The word first orders the round of a subscription; a record that sends its own request has none.
+        require(!parsed.first || !subscription.empty());
         const auto binding=parsed.named ?
             Config::instance().define(target,parsed.object,parsed.type,input(Kind)?Operation::Get:Operation::Set,
                                       linkCapacity,parsed.group,parsed.systemInfo,subscription) :
@@ -307,7 +309,7 @@ template<RecordKind Kind> long initialize(dbCommon* record)
         }
         auto& context=Requests::instance().attach(RecordBinding(binding,Kind,budgetMs,capacity,type),
                                                  record,link->value.instio.string,&validate,&prepare,
-                                                 subscription,periodMs);
+                                                 subscription,periodMs,parsed.first);
         context.storage=storage; context.storageType=storageType;
         return Kind==RecordKind::Ao?2:0;
     } catch(const std::exception&) {

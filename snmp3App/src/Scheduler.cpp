@@ -28,9 +28,6 @@ constexpr uint64_t HoldBoundUs=2000;
 // A unit is lost from the second request in a row that ends with a native timeout; one missing reply can be a lost
 // message.
 constexpr unsigned LostAfter=2;
-// Largest number of values in the first request of a subscription after a silence. That request is the one in flight
-// when the unit answers again, so its reply must be a short one.
-constexpr size_t FirstRequestLimit=4;
 void require(bool v) { if(!v)throw std::runtime_error("scheduler request rejected"); }
 uint64_t next(uint64_t& value)
 {
@@ -90,8 +87,9 @@ void Scheduler::reserveConfiguration(uint64_t bytes)
     require(ipc::add(total,registrationBytes)<=268435456); configurationBytes=total;
 }
 std::vector<ipc::Identity> Scheduler::admit(const std::vector<uint64_t>& ids, const std::vector<Value>& values,
-                                         unsigned budgetMs, uint64_t nowUs, uint64_t subscription)
+                                         unsigned budgetMs, uint64_t nowUs, uint64_t subscription, size_t marked)
 {
+    require(marked<=ids.size() && marked<=FirstRequestLimit && (!marked || subscription));
     require(!ids.empty() && ids.size()<=ipc::MaxCount && budgetMs>=1 && budgetMs<=600000);
     const auto deadline=ipc::add(nowUs,ipc::multiply(budgetMs,1000));
     require(deadline);
@@ -131,7 +129,7 @@ std::vector<ipc::Identity> Scheduler::admit(const std::vector<uint64_t>& ids, co
         auto g=std::unique_ptr<Generation>(new Generation);
         g->command.definition=h.definition; g->command.id.binding=id; g->command.id.generation=h.generation+1;
         g->command.id.admission=admission++; g->command.deadline=deadline; g->command.operation=operation;
-        g->admittedUs=nowUs; g->subscription=subscription; g->round=round;
+        g->admittedUs=nowUs; g->subscription=subscription; g->round=round; g->marked=index<marked;
         g->q=ipc::add(ipc::charge(b),h.generationBytes); g->behind=behind[index]; require(ipc::add(8+ipc::ResultRecordBytes,ipc::responseBytes(b))<=ipc::DataBytes);
         if(operation==Operation::Set) {
             auto encoded=ipc::encodeValue(values[index]); ipc::Reader check(encoded);
@@ -233,11 +231,12 @@ template<typename List> size_t Scheduler::batchSize(const Address& a, const List
 }
 // The queue positions of the request that leaves before the front of the queue: the smallest one of the rounds whose
 // subscription has had no reply since its unit was lost, the earliest one among equals, cut to FirstRequestLimit
-// values; the others of it stay in the queue. Nothing goes before a SET, which could change what a later request
+// values; the others of it stay in the queue. A round that begins with marked requests offers these alone, and such
+// a request goes before every request without a mark. Nothing goes before a SET, which could change what a later request
 // reads. A count of 0 leaves the front of the queue in its turn.
 std::pair<size_t,size_t> Scheduler::firstAfterSilence(const Address& a, uint64_t nowUs) const
 {
-    std::pair<size_t,size_t> smallest(0,0);
+    std::pair<size_t,size_t> smallest(0,0); bool marked=false;
     if(std::none_of(a.contacts.begin(),a.contacts.end(),[](const std::pair<const std::string,Contact>& c) { return c.second.lost; }))return smallest;
     for(size_t begin=0;begin<a.queue.size();) {
         const auto& g=*a.generations.at(a.queue[begin]);
@@ -247,7 +246,14 @@ std::pair<size_t,size_t> Scheduler::firstAfterSilence(const Address& a, uint64_t
         while(end<a.queue.size() && a.generations.at(a.queue[end])->round==g.round)++end;
         const auto known=a.contacts.find(handles.at(a.queue[begin].first).binding->endpoint().id);
         if(known!=a.contacts.end() && known->second.lost && !known->second.answered.count(g.subscription)) {
-            for(size_t from=begin;from<end;) {
+            size_t lead=0;
+            while(begin+lead<end && a.generations.at(a.queue[begin+lead])->marked)++lead;
+            lead=std::min(lead,batchSize(a,a.queue,begin,end,nowUs));
+            if(lead) {
+                if(!marked || lead<smallest.second)smallest=std::make_pair(begin,lead);
+                marked=true;
+            }
+            for(size_t from=begin;!marked && from<end;) {
                 const auto count=batchSize(a,a.queue,from,end,nowUs);
                 if(!count)break;
                 if(!smallest.second || count<smallest.second)smallest=std::make_pair(from,count);
@@ -256,7 +262,7 @@ std::pair<size_t,size_t> Scheduler::firstAfterSilence(const Address& a, uint64_t
         }
         begin=end;
     }
-    smallest.second=std::min(smallest.second,FirstRequestLimit);
+    smallest.second=std::min(smallest.second,size_t(FirstRequestLimit));
     return smallest;
 }
 Dispatch Scheduler::dispatch(uint64_t address, uint64_t nowUs)

@@ -204,6 +204,7 @@ RecordLink parseRecordLink(const std::string& text)
         }
         first = false;
         if (link.named && token == "systemInfo") { require(!link.systemInfo); link.systemInfo = true; continue; }
+        if (link.named && token == "first") { require(!link.first); link.first = true; continue; }
         require(equal != std::string::npos && equal + 1 < token.size());
         const auto key = token.substr(0, equal), value = token.substr(equal + 1);
         if (link.named && key == "type") { require(link.type.empty()); label(value); link.type = value; }

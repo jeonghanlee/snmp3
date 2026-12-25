@@ -639,8 +639,10 @@ struct Subscriptions {
     uint64_t now=1000;
     std::vector<ipc::Identity> first, second;
     void admitFirst() { first=s.admit(std::vector<uint64_t>(all.begin(),all.begin()+10),{},100000,now,1); }
+    // The round of subscription 1 with its first values marked for the first request after a silence.
+    void admitMarked(size_t marked) { first=s.admit(std::vector<uint64_t>(all.begin(),all.begin()+10),{},100000,now,1,marked); }
     // Two rounds have different deadlines, as the clock of the module gives them; equal ones would share a request.
-    void admitSecond() { second=s.admit(std::vector<uint64_t>(all.begin()+10,all.begin()+16),{},100001,now,2); }
+    void admitSecond(size_t marked=0) { second=s.admit(std::vector<uint64_t>(all.begin()+10,all.begin()+16),{},100001,now,2,marked); }
     // Sends the next request, ends it with the outcome code and gives its name.
     std::string send(uint16_t code)
     {
@@ -734,6 +736,30 @@ void silenceEnds()
     q.admitFirst(); expectOrder("no silence",q.send(AnsweredCode,3),"0x4 4x4 8x2");
 }
 
+void silenceMarked()
+{
+    // The marked values of a round are a request of their own after a silence, before the smallest request of a
+    // subscription without a mark, also when that one was admitted earlier; a unit that answers sees the usual requests.
+    Subscriptions q; q.admitMarked(1); expectOrder("a unit that answers",q.send(AnsweredCode,3),"0x4 4x4 8x2");
+    q.admitMarked(1); expectOrder("silence",q.send(TimeoutCode,2),"0x4 4x4"); check(q.ended(q.first)==2);
+    q.admitMarked(1); expectOrder("still silent",q.send(TimeoutCode),"0x1"); check(q.ended(q.first)==9 && q.s.settled());
+    q.admitSecond(); q.admitMarked(2);
+    expectOrder("return of the unit",q.send(AnsweredCode,5),"0x2 14x2 10x4 2x4 6x4"); check(q.s.settled());
+    q.admitMarked(2); expectOrder("the round after",q.send(AnsweredCode,3),"0x4 4x4 8x2");
+}
+void silenceMarkedLimits()
+{
+    // A mark needs a subscription and at most 4 values, and no marked request goes before a SET.
+    Subscriptions q; rejects([&]{q.admitMarked(5);}); rejects([&]{q.s.admit({q.all[16]},{},100002,q.now,0,1);});
+    q.admitMarked(4); expectOrder("silence",q.send(TimeoutCode,2),"0x4 4x4"); check(q.ended(q.first)==2);
+    q.s.admit({q.write},{Value::integer(1)},100002,q.now); q.admitMarked(4);
+    expectOrder("return of the unit",q.send(AnsweredCode,4),"writex1 0x4 4x4 8x2");
+    // Of two requests of marked values the one with fewer values is the first, also when it was admitted later.
+    Subscriptions two; two.admitMarked(1); expectOrder("silence",two.send(TimeoutCode,2),"0x4 4x4"); check(two.ended(two.first)==2);
+    two.admitSecond(2); two.admitMarked(1);
+    expectOrder("two marked subscriptions",two.send(AnsweredCode,6),"0x1 10x2 12x4 1x4 5x4 9x1"); check(two.s.settled());
+}
+
 int main(int argc,char** argv)
 {
     // One ordered list drives both modes: with no argument every cell runs in order; with exactly one
@@ -751,7 +777,8 @@ int main(int argc,char** argv)
         {"split-count",splitCount},{"bulk-consecutive",bulkConsecutive},{"bulk-break",bulkBreak},
         {"bulk-version-one",bulkVersionOne},{"bulk-halves",bulkHalves},
         {"silence-order",silenceOrder},{"silence-smallest",silenceSmallest},{"silence-limit",silenceLimit},{"silence-late-round",silenceLateRound},{"silence-single",silenceSingle},
-        {"silence-write",silenceWrite},{"silence-ends",silenceEnds}};
+        {"silence-write",silenceWrite},{"silence-ends",silenceEnds},{"silence-marked",silenceMarked},
+        {"silence-marked-limits",silenceMarkedLimits}};
     if(argc>2) { std::fprintf(stderr,"Usage: snmp3SchedulerTest [cell]\n"); return 2; }
     try {
         if(argc==2) {

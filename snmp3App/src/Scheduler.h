@@ -35,16 +35,21 @@ struct TerminalView {
     const ipc::Result* result=nullptr;
     bool sent=false;
 };
+// Largest number of values in the first request of a subscription after a silence. That request is the one in flight
+// when the unit answers again, so its reply must be a short one.
+enum : size_t { FirstRequestLimit=4 };
+
 class Scheduler {
 public:
     Scheduler(std::shared_ptr<const Configuration> config, uint64_t revision, uint64_t activation);
     uint64_t registerBinding(std::shared_ptr<const Binding> binding,
                              uint64_t retainedBytes=0, uint64_t generationBytes=0);
     // subscription: number of the subscription whose round these requests are; 0 for the requests of a record that
-    // reads or writes by itself.
+    // reads or writes by itself. marked: number of handles at the front that the first request of the
+    // subscription after a silence holds.
     std::vector<ipc::Identity> admit(const std::vector<uint64_t>& handles,
                                    const std::vector<Value>& payload, unsigned budgetMs, uint64_t nowUs,
-                                   uint64_t subscription=0);
+                                   uint64_t subscription=0, size_t marked=0);
     void limits(const std::string& address, uint64_t count, uint64_t bytes);
     QueueSnapshot snapshot(uint64_t address) const;
     std::vector<uint64_t> addresses() const;
@@ -96,6 +101,8 @@ private:
         uint64_t q=0, admittedUs=0;
         // The subscription and the admission number of the first request of its round; 0 for any other request.
         uint64_t subscription=0, round=0;
+        // marked: one of the requests that its subscription asks first after a silence.
+        bool marked=false;
         // recovered: put back at the queue front after a worker loss, so it leaves without a new hold.
         bool selected=false, borrowed=false, consumed=false, retired=false, sent=false, active=false, behind=false,
              recovered=false;

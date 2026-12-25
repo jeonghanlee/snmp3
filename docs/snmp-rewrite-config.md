@@ -352,6 +352,7 @@ record(longin, "<record_name>") {
 | `deadline_ms=<ms>` | Optional deadline budget, 1 to 600000 ms. Without it the budget is `2 x timeoutMs x (retries + 1) + 1000` ms of the session, at most 600000 ms |
 | `group=<label>` | Optional group label of an input record; the rules of a declared group apply. Not accepted on a record of a subscription |
 | `systemInfo` | Optional mark of an input record as system information of the unit |
+| `first` | Optional mark of a record of a subscription: the record is read at the front of each round and in the first request after a silence of the unit (see [Values that must return early](snmp-record-behavior.md#values-that-must-return-early)). At most 4 records of a subscription, and not more than `maxVarbinds` |
 
 An input record reads the object and an output record writes it. Value capacity comes from the record: 40 characters for `stringin` or `stringout`, `SIZV` for `lsi` or `lso`, and `NELM` for `waveform`. A record rejected at initialization defines no object.
 

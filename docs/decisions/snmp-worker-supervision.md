@@ -97,7 +97,9 @@ with a native timeout, each of its subscriptions asks with its smallest batch, c
 4 members, until one of its requests is answered, and these batches leave before
 the queue front, the smallest one first, but never before a SET. In this state a
 batch that ends with a native timeout ends the rest of its round as well. A
-request that ends at its deadline does not count. The dispatch of a unit
+request that ends at its deadline does not count. A round that begins with
+members marked `first` by their record links asks with these alone, before
+the batches without a mark. The dispatch of a unit
 that answers stays FIFO, with no priority between subscriptions. The worker
 therefore rejects a request whose admission number it has already taken, and no
 longer every number below the highest one.

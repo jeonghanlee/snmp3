@@ -101,6 +101,17 @@
 #   silence-return-next       silence-return  the same requests                 time between them                 at most 0.5 s (the deadline
 #                                                                                                                 of 5 s when the worker drops
 #                                                                                                                 the second one)
+#   first-return-alarm        first-return  objects A, B and C and the object F, which is loaded last and    as silence-return-alarm, for four
+#                                          marked first, in requests of two objects; no reply for 3 s          records
+#   first-return-order        first-return  the first request that is         objects of it and of the next     1 2 (F alone; 2 2 when the mark
+#                                          answered and the one after it        one at the proxy                  is not used)
+#   first-return-object       first-return  the same requests                 bytes of the second one more      18 (17 when the first request
+#                                                                               than the first one                holds another object than F)
+#   first-return-next         first-return  the same requests                 time between them                 at most 0.5 s
+#   reject-first-on-session   wrong-records  the word first in a link to a session                                rejected
+#   reject-first-beyond-four  wrong-records  five records marked first on one subscription                        the fifth one rejected
+#   reject-first-beyond-request  wrong-records  three records marked first on a subscription of a session        the third one rejected
+#                                          with maxVarbinds=2
 #   reject-intr-on-session    wrong-records  SCAN "I/O Intr", link to a session   "record initialization          rejected
 #   reject-scan-on-subscription          SCAN "1 second", link to a           rejected" lines; a valid record   rejected
 #                                          subscription                         beside them is not named
@@ -136,6 +147,10 @@ use Time::HiRes qw(sleep time clock_gettime CLOCK_MONOTONIC);
 
 my $USER = 'fixtureUser';
 my $OID = '1.3.6.1.4.1.53864.4.1.0';
+my $FIRST_OID = '1.3.6.1.4.1.53864.5.7';
+# Bytes that a request of the two objects A and B has more than a request of the object F alone: two variable
+# bindings of 17 bytes against one of 16, whose object identifier is one byte shorter.
+my $FIRST_SHORTER = 18;
 my $PERIOD_MS = 500;
 my $SLOW_PERIOD_MS = 2000;
 my $LONG_TIMEOUT_MS = 600;
@@ -180,7 +195,7 @@ sub encode { return JSON::PP->new->canonical->pretty->encode($_[0]); }
 
 sub command_cases {
     print join(' ', 'period', 'loss', 'engine', 'one-request', 'each-reply', 'deadline-late', 'deadline-silent',
-        'deadline-set', 'silence-return', 'wrong-records', 'refused', 'session-count', 'session-bytes',
+        'deadline-set', 'silence-return', 'first-return', 'wrong-records', 'refused', 'session-count', 'session-bytes',
         'session-output', map { "wrong-$_" } sort keys %WRONG), "\n";
     return 0;
 }
@@ -291,6 +306,13 @@ sub command_prepare {
         my ($proxy) = @ports;
         push @lines, "snmp3Session Q 127.0.0.1:$proxy " . community_options($secrets) . ' maxVarbinds=2', "snmp3Subscription SQ Q $PERIOD_MS";
         $db .= plain('longin', "Q_$_", 'INP', "\@SQ $OID type=integer", 'SCAN, "I/O Intr"') for qw(A B C);
+    } elsif ($case eq 'first-return') {
+        my ($proxy) = @ports;
+        # A, B and C fill two requests of two objects with F, which is loaded last and marked: F and A, then B and C.
+        push @lines, "snmp3Session Q 127.0.0.1:$proxy " . community_options($secrets) . ' maxVarbinds=2', "snmp3Subscription SQ Q $PERIOD_MS";
+        $db .= plain('longin', "Q_$_", 'INP', "\@SQ $OID type=integer", 'SCAN, "I/O Intr"') for qw(A B C);
+        # The object of F has one byte less in a request than the object of the others, which tells its request apart.
+        $db .= plain('longin', 'Q_F', 'INP', "\@SQ $FIRST_OID type=integer first", 'SCAN, "I/O Intr"');
     } elsif ($case =~ /^deadline-(late|silent|set)$/) {
         my $kind = $1;
         my ($proxy) = @ports;
@@ -310,6 +332,13 @@ sub command_prepare {
         $db .= plain('longout', 'X_OutSubscription', 'OUT', "\@SW $OID type=integer");
         $db .= plain('longin', 'X_GroupSubscription', 'INP', "\@SW $OID type=integer group=G", 'SCAN, "I/O Intr"');
         $db .= plain('longin', 'X_Good', 'INP', "\@SW $OID type=integer", 'SCAN, "I/O Intr"');
+        $db .= plain('longin', 'X_FirstSession', 'INP', "\@W $OID type=integer first", 'SCAN, "1 second"');
+        # A subscription takes four marked records and no fifth one.
+        push @lines, 'snmp3Subscription SM W 1000';
+        $db .= plain('longin', "X_Mark$_", 'INP', "\@SM $OID type=integer first", 'SCAN, "I/O Intr"') for 1 .. 5;
+        # A session of two objects a request takes two marked records on a subscription and no third one.
+        push @lines, "snmp3Session V 127.0.0.1:$agent " . community_options($secrets) . ' maxVarbinds=2', 'snmp3Subscription SV V 1000';
+        $db .= plain('longin', "X_Small$_", 'INP', "\@SV $OID type=integer first", 'SCAN, "I/O Intr"') for 1 .. 3;
     } elsif ($case eq 'refused') {
         my ($agent) = @ports;
         # The queue of the address takes one request, and the subscription asks for two objects at once.
@@ -734,10 +763,11 @@ sub judge_deadline_set {
 }
 
 sub judge_silence_return {
-    my ($dir) = @_;
+    my ($dir, $name, @records) = @_;
     my @seen = map { observation($dir, $_) } qw(silent returned);
-    check('silence-return-alarm', (grep { !defined $_ } @seen) ? missing($dir, 'silent or returned')
-          : join(' | ', map { field_of($_, 'Q_A.SEVR', 'Q_B.SEVR', 'Q_C.SEVR') } @seen), 'INVALID INVALID INVALID | NO_ALARM NO_ALARM NO_ALARM');
+    check("$name-alarm", (grep { !defined $_ } @seen) ? missing($dir, 'silent or returned')
+          : join(' | ', map { field_of($_, map { "Q_$_.SEVR" } @records) } @seen),
+          join(' | ', join(' ', ('INVALID') x @records), join(' ', ('NO_ALARM') x @records)));
     # The request whose response is the first one that passes after a dropped one, and the request after it.
     my (@requests, $dropped, $answered);
     for my $event (map { decode_json($_) } grep { /^\{/ } plain_lines("$dir/proxy.stdout")) {
@@ -747,13 +777,14 @@ sub judge_silence_return {
     }
     my ($place) = grep { defined $answered && $requests[$_]{request_id} == $answered->{request_id} } 0 .. $#requests;
     if (!defined $place || $place == $#requests) {
-        check($_, 'no request after the first answered one', 'observed') for qw(silence-return-order silence-return-next);
+        check($_, 'no request after the first answered one', 'observed') for "$name-order", "$name-next", ($name eq 'first-return' ? "$name-object" : ());
         return;
     }
     my ($first, $next) = @requests[$place, $place + 1];
-    check('silence-return-order', "$first->{varbinds} $next->{varbinds}", '1 2');
+    check("$name-order", "$first->{varbinds} $next->{varbinds}", '1 2');
+    check("$name-object", $next->{length} - $first->{length}, $FIRST_SHORTER) if $name eq 'first-return';
     my $gap = ($next->{monotonic_ns} - $first->{monotonic_ns}) / 1e9;
-    check('silence-return-next', $gap <= $NEXT_SECONDS ? "at most $NEXT_SECONDS s" : sprintf('%.2f s', $gap), "at most $NEXT_SECONDS s");
+    check("$name-next", $gap <= $NEXT_SECONDS ? "at most $NEXT_SECONDS s" : sprintf('%.2f s', $gap), "at most $NEXT_SECONDS s");
     return;
 }
 
@@ -766,6 +797,11 @@ sub judge_wrong_records {
     check('reject-scan-on-subscription', $fault // ($rejected{X_ScanSubscription} ? 'rejected' : 'accepted'), 'rejected');
     check('reject-output-on-subscription', $fault // ($rejected{X_OutSubscription} ? 'rejected' : 'accepted'), 'rejected');
     check('reject-group-on-subscription', $fault // ($rejected{X_GroupSubscription} ? 'rejected' : 'accepted'), 'rejected');
+    check('reject-first-on-session', $fault // ($rejected{X_FirstSession} ? 'rejected' : 'accepted'), 'rejected');
+    check('reject-first-beyond-four', $fault // join(' ', map { $rejected{"X_Mark$_"} ? 'rejected' : 'accepted' } 1 .. 5),
+          'accepted accepted accepted accepted rejected');
+    check('reject-first-beyond-request', $fault // join(' ', map { $rejected{"X_Small$_"} ? 'rejected' : 'accepted' } 1 .. 3),
+          'accepted accepted rejected');
     return;
 }
 
@@ -816,7 +852,8 @@ sub command_judge {
         judge_deadline_late($dir) if $case eq 'deadline-late';
         judge_deadline_silent($dir) if $case eq 'deadline-silent';
         judge_deadline_set($dir) if $case eq 'deadline-set';
-        judge_silence_return($dir) if $case eq 'silence-return';
+        judge_silence_return($dir, 'silence-return', qw(A B C)) if $case eq 'silence-return';
+        judge_silence_return($dir, 'first-return', qw(A B C F)) if $case eq 'first-return';
         judge_wrong_records($dir) if $case eq 'wrong-records';
         if ($case eq 'refused') {
             my $obs = observation($dir, 'refused');

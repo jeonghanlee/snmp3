@@ -16,7 +16,7 @@ namespace snmp3 {
 enum class RecordKind { Ai, Longin, Int64in, Stringin, Lsi, Waveform,
                         Ao, Longout, Int64out, Stringout, Lso };
 // A record link in one of two forms: "@binding=<id> [deadline_ms=<n>]" names a binding of the file, and
-// "@<session> <object> [type=<type>] [deadline_ms=<n>] [group=<label>] [systemInfo]" names the object itself,
+// "@<session> <object> [type=<type>] [deadline_ms=<n>] [group=<label>] [systemInfo] [first]" names the object itself,
 // by a numeric identifier with its type or by MODULE::name.index, whose type its MIB declares.
 // budgetMs is zero when the link gives no deadline.
 struct RecordLink {
@@ -25,6 +25,8 @@ struct RecordLink {
     bool named = false;
     std::string session, object, type, group;
     bool systemInfo = false;
+    // first: the record stands at the front of the round of its subscription.
+    bool first = false;
 };
 RecordLink parseRecordLink(const std::string& text);
 
@@ -75,6 +77,8 @@ struct RecordContext {
     // is processed without an outcome.
     Cycle* subscription=nullptr;
     bool listed=false, ready=false;
+    // first: the link marks the record for the first request of its subscription after a silence.
+    bool first=false;
     unsigned syntheticAlarm=0;
     const char* syntheticMessage=nullptr;
     unsigned heldAlarm=0;
@@ -116,7 +120,7 @@ public:
     RecordContext& attach(RecordBinding binding, dbCommon* record, const std::string& link,
                           bool (*validate)(RecordContext&),
                           void (*prepare)(RecordContext&,const ipc::Result&),
-                          const std::string& subscription=std::string(), unsigned periodMs=0);
+                          const std::string& subscription=std::string(), unsigned periodMs=0, bool first=false);
     // The I/O Intr list of the subscription of a record; added tells whether the record joins or leaves the
     // list. The module processes the records of the list itself, those of one reply at a time. The requests of a
     // subscription run while its list holds a record. Returns false for a record without a subscription.

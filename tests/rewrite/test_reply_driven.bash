@@ -338,10 +338,10 @@ function case_silence_return {
     sleep "${SETTLE_SECONDS}"
     printf "drop-all\n" > "${CASE_DIR}/response-mode.txt"
     sleep "${SETTLE_SECONDS}"
-    tool observe "${CASE_DIR}" silent Q_A.SEVR Q_B.SEVR Q_C.SEVR || return 2
+    tool observe "${CASE_DIR}" silent Q_A.SEVR Q_B.SEVR Q_C.SEVR ${1:+"$1"} || return 2
     printf "pass\n" > "${CASE_DIR}/response-mode.txt"
     sleep "${SETTLE_SECONDS}"
-    tool observe "${CASE_DIR}" returned Q_A.SEVR Q_B.SEVR Q_C.SEVR || return 2
+    tool observe "${CASE_DIR}" returned Q_A.SEVR Q_B.SEVR Q_C.SEVR ${1:+"$1"} || return 2
     finish_ioc
 }
 
@@ -438,6 +438,7 @@ function run_case {
         deadline-late|deadline-set) case_deadline_delayed || status=$? ;;
         deadline-silent) case_deadline_silent || status=$? ;;
         silence-return) case_silence_return || status=$? ;;
+        first-return) case_silence_return Q_F.SEVR || status=$? ;;
         wrong-records) case_wrong_records || status=$? ;;
         refused) case_refused || status=$? ;;
         session-count) case_session_count || status=$? ;;
