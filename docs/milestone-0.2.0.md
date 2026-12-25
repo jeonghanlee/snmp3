@@ -1786,7 +1786,8 @@ For SNMPv1 and SNMPv2c the change acts only on a part of the damaged replies. Ne
 ##### Closure Evidence
 
 - T1 to T5 passed on 2026-12-23 (Verification Results), and the change passed two second-person reviews; the findings of the first that had to be corrected were corrected before the second. Three sentences were changed after the second review and were not reviewed: the source of D43 in `docs/decisions/snmp-native-transport.md`, the count of SNMPv2c replies in `docs/snmp-record-behavior.md`, and the entry of M18 in `CHANGELOG.md`.
-- Not proven by a run: the second send with SNMPv1, which follows from the source of Net-SNMP only, and a link cut with the change.
+- Not proven by a run: the second send with SNMPv1, which follows from the source of Net-SNMP only.
+- A link cut with the change ran on 2026-12-25 (2026-12-24 PST): the seven cuts of PDU1 with the module in T9 of M19 used a build that holds this change. All seven holds ended with no incomplete reason, the four checks of `link_check.pl` passed in each, and every input of PDU1 was normal within 30 s of the restore. No record showed the message `unreadable rejection` in these holds. Whether a second send occurred in them cannot be read from their records: at the relay a second send looks like the next request, and the IOC keeps no count of it. The cuts therefore show that the module with the change passes a link cut, and not the second send itself during one.
 - Landing: the commit `4e871e3` carries the change and `fa09b62` the record of the checks; both were observed on `origin/master` at 2026-12-23T18:36Z (2026-12-23 10:36 PST) after a fetch (`git rev-parse HEAD` and `git rev-parse origin/master` printed the same commit). The three source files of the change on `origin/master` are byte for byte those of the tested build.
 
 #### M23 - Wait for the timeout after a reply to the read at the open of a session
@@ -1855,7 +1856,8 @@ An open that was made to fail after the read, while the library still held its f
 ##### Closure Evidence
 
 - T1 to T3 passed (Verification Results), and the change passed two second-person reviews on 2026-12-24 (2026-12-23 PST): the one finding of the first, a check that could not fail, was corrected before the second, and the second had none.
-- Not proven by a run: the second read with a laboratory unit, a link cut with the change, and the second read with SNMPv1 and SNMPv2c.
+- Not proven by a run: the second read with a laboratory unit, and the second read with SNMPv1 and SNMPv2c.
+- A link cut with the change ran on 2026-12-25 (2026-12-24 PST): the seven cuts of PDU1 with the module in T9 of M19 used a build that holds this change. All seven holds ended with no incomplete reason, the four checks of `link_check.pl` passed in each, and every input of PDU1 was normal within 30 s of the restore. No reply that could not be parsed occurred in these holds: none of the 21 opens of a session held two reads of the message size. The cuts therefore show that the module with the change passes a link cut, and not the second read itself during one.
 - Landing: the commit `8bdba9d` carries the change and `d277304` the record of the checks; both were observed on `origin/master` at 2026-12-24T01:39Z (2026-12-23 17:39 PST) after a fetch (`git rev-parse HEAD '@{upstream}'` printed the same commit twice). The source of the change and the two test files on `origin/master` are byte for byte those of the last run of the native adapter cell.
 
 #### M24 - Session kept when the deadline of a GET passes
