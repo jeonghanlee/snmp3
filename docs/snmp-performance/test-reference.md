@@ -177,7 +177,7 @@ The module sends about 25 times as many requests as the direct pass for the same
 
 ## Stop rules of the module tool
 
-The tool watches the records while the run goes on: every 0.5 s with `--once`, and every 2 s in the sustained schedule. The exit code is 1 for an error, 10 for a stop, and 12 for an invalid run, in that order of precedence. The `stopped` field names the reason.
+The tool watches the records while the run goes on: every 0.5 s with `--once`, and every 2 s in the sustained schedule. The exit code is 1 for an error, 10 for a stop, and 12 for an invalid run, in that order of precedence. The `stopped` field names the reason. With `--once`, `passes[].alarms` holds the record state after a pass that finished, and also after a pass that ends the run as invalid; a pass that ends the run for another stop has only `passes[].watch`. The state of an invalid pass is read at the stop, in the middle of the pass: records that were not processed yet are still undefined, and a record that processes between the reads of its fields can count under `other_alarms`, because the tool reads the severity, the status, and the message of all records one after the other.
 
 | `stopped` or state | Meaning | At the bench |
 | --- | --- | --- |

@@ -655,6 +655,10 @@ def run_once(case, env, record_names, markers, tier_end, args, requests, rest, c
         result["passes"].append(row)
         if reason or invalid:
             # The numbers above were taken before the IOC is closed; its shutdown is not part of the run.
+            if invalid:
+                # An invalid pass keeps the record state as well, read before the IOC is closed, so that its
+                # unsent records and its lost requests are counted apart.
+                row["alarms"] = classify(alarms(env, record_names), requests, chunk_of)
             end_run(result, reason, invalid)
             ioc.close()
             return
