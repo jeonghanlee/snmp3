@@ -5,7 +5,7 @@ You build the module in a clone of the repository at a release tag and use its p
 ## Prerequisites
 
 - A Linux host of the architecture `linux-x86_64`. The build was observed on Debian 13 and on Rocky Linux 8.10.
-- EPICS Base 7.0.10, built for `linux-x86_64`.
+- EPICS Base 7.0.10 or a later 7.0 release, built for `linux-x86_64`.
 - A C++ compiler, GNU Make, Perl, and Git.
 - The development files of Net-SNMP 5.8 or 5.9, with the program `net-snmp-config`. On Debian 13 the package is `libsnmp-dev`; on Rocky Linux 8.10 it is `net-snmp-devel`.
 
@@ -17,7 +17,7 @@ You build the module in a clone of the repository at a release tag and use its p
     git clone --branch <tag> https://github.com/jeonghanlee/snmp3.git <install_dir>
     ```
 
-    Replace `<tag>` with the release tag, for example `0.2.0`. Replace `<install_dir>` with the absolute path of a directory that does not exist yet.
+    Replace `<tag>` with the release tag, for example `0.2.0`. The release `0.2.0` builds on EPICS Base 7.0.10 only. Replace `<install_dir>` with the absolute path of a directory that does not exist yet.
 
 2. To name the EPICS Base installation of the build, run:
 
@@ -25,7 +25,7 @@ You build the module in a clone of the repository at a release tag and use its p
     printf 'EPICS_BASE = %s\n' '<base_dir>' > <install_dir>/configure/RELEASE.local
     ```
 
-    Replace `<base_dir>` with the absolute path of the EPICS Base 7.0.10 installation.
+    Replace `<base_dir>` with the absolute path of the EPICS Base installation.
 
 3. To build the module, run:
 

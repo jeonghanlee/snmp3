@@ -4,7 +4,7 @@ You compare the module path of snmp3 with the Net-SNMP library on a loopback fix
 
 ## Prerequisites
 
-- The repository built with `make -j4` at its root. The file `configure/RELEASE.local` names the Experimental Physics and Industrial Control System (EPICS) Base 7.0.10 installation, and the products land in `bin/linux-x86_64`.
+- The repository built with `make -j4` at its root. The file `configure/RELEASE.local` names the installation of Experimental Physics and Industrial Control System (EPICS) Base 7.0.10 or a later 7.0 release, and the products land in `bin/linux-x86_64`.
 - The tools built with `bash docs/snmp-performance/tools/build.sh <bin_dir>`, as in [Measure device request performance](test-procedure.md).
 - Python 3.
 - Bash at the repository root for the commands below.

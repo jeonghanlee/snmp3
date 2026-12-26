@@ -1,4 +1,4 @@
-# Independent Base 7.0.10 application build.
+# Independent application build on EPICS Base 7.0.10 or a later 7.0 release.
 TOP = .
 include $(TOP)/configure/CONFIG
 

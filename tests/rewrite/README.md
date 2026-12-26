@@ -8,7 +8,7 @@ the selected committed generic DB, MIB, information scheduler and outer SNMP
 fixture. Selected source files must still match that commit. It neither edits
 the sibling checkout nor reads its deployed startup or credentials.
 
-The existing Linux x86_64 Base 7.0.10, PVXS and current snmp3 shared libraries,
+The existing Linux x86_64 Base 7.0.10 or later 7.0 release, PVXS and current snmp3 shared libraries,
 DBD, native probe and worker must already be built. The helper runs the real
 EPICS application build with the shipped snmp3 Main.cpp, generated registrar
 and original APC scheduler. The result is `bin/linux-x86_64/snmp3ApcIoc` under
@@ -302,7 +302,7 @@ this runner's qualification.
 ## Scope And Prerequisites
 
 Linux x86_64, Python 3, GNU make, Perl, a C++ compiler, ldd and an existing
-shared-library EPICS Base 7.0.10 installation are required. No installation
+shared-library installation of EPICS Base 7.0.10 or a later 7.0 release are required. No installation
 is performed. Run from the rewrite checkout. The runner creates
 `configure/RELEASE.local` using `--base`; an existing differing override
 is rejected. The effective Base, RULES and install location are checked

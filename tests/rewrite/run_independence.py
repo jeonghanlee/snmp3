@@ -69,19 +69,22 @@ def owns_udp(pid, port):
     return False
 
 
+def base_version(header):
+    values = [re.search(r"^#define\s+" + macro + r"\s+(\d+)", header.read_text(), re.M)
+              for macro in ("EPICS_VERSION", "EPICS_REVISION", "EPICS_MODIFICATION")]
+    return tuple(int(value.group(1)) for value in values) if all(values) else None
+
+
 def validate_base(parser, path):
     base = path.resolve()
     header = base / "include/epicsVersion.h"
     if not header.is_file():
-        parser.error("--base must name an installed EPICS Base 7.0.10 tree")
-    text = header.read_text()
-    values = [re.search(r"^#define\s+" + macro + r"\s+(\d+)", text, re.M)
-              for macro in ("EPICS_VERSION", "EPICS_REVISION", "EPICS_MODIFICATION")]
-    if not all(values):
+        parser.error("--base must name an installed EPICS Base tree")
+    version = base_version(header)
+    if version is None:
         parser.error("malformed Base version header")
-    version = tuple(int(value.group(1)) for value in values)
-    if version != (7, 0, 10):
-        parser.error("--base must be version 7.0.10")
+    if version[:2] != (7, 0) or version[2] < 10:
+        parser.error("--base must be version 7.0.10 or a later 7.0 release")
     for name in (f"lib/{ARCH}/libCom.so", f"bin/{ARCH}/caRepeater", "configure/CONFIG"):
         if not (base / name).is_file():
             parser.error("missing Base prerequisite: " + name)
@@ -215,7 +218,8 @@ def main():
         loader_env = dict(env, LD_DEBUG="libs")
         run = invoke([str(binary), str(script)], output, "ioc", loader_env, stdin="exit\n")
         check("ioc_exit", run.returncode == 0)
-        check("report", "snmp3: Base 7.0.10; capability=owned-worker-transport; recordSupport=available" in run.stdout)
+        reported = "%d.%d.%d" % base_version(base / "include/epicsVersion.h")
+        check("report", f"snmp3: Base {reported}; capability=owned-worker-transport; recordSupport=available" in run.stdout)
         check("actual_processing", re.search(r"dbProcess of 'Rewrite_Probe'", run.stdout) is not None)
         check("probe_result", re.search(r"\bVAL\s*:\s*42\b", run.stdout) is not None and
               re.search(r"\bUDF\s*:\s*0\b", run.stdout) is not None and

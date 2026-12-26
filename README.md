@@ -1,6 +1,6 @@
 # snmp3
 
-EPICS Base 7.0.10 device support for SNMPv1, SNMPv2c, and SNMPv3 (USM).
+EPICS Base device support (7.0.10 or a later 7.0 release) for SNMPv1, SNMPv2c, and SNMPv3 (USM).
 
 `snmp3` separates EPICS record processing from Net-SNMP. The IOC process links only EPICS Base (`libsnmp3`, `libsnmp3Wire`), while one supervised worker process per device address (`snmp3Worker`, `libsnmp3Native`) runs Net-SNMP over framed inter-process communication (IPC). A slow or unreachable device cannot stall the IOC or other device addresses.
 
@@ -17,20 +17,20 @@ EPICS Base 7.0.10 device support for SNMPv1, SNMPv2c, and SNMPv3 (USM).
 ## Prerequisites
 
 - Linux `x86_64` (verified on Debian 13 and Rocky Linux 8.10)
-- EPICS Base 7.0.10 built for `linux-x86_64`
+- EPICS Base 7.0.10 or a later 7.0 release, built for `linux-x86_64`
 - Net-SNMP 5.8 or 5.9 development headers and `net-snmp-config` (`libsnmp-dev` on Debian, `net-snmp-devel` on Rocky Linux)
 - C++ compiler (C++14 or newer), GNU Make, Perl 5.26+ (`Digest::SHA` for `snmp3LocalizedKey.pl`), and Git
 
 ## Quick Build
 
-Point `configure/RELEASE.local` to your EPICS Base 7.0.10 installation and build from the repository root:
+Point `configure/RELEASE.local` to your EPICS Base installation and build from the repository root:
 
 ```bash
 printf 'EPICS_BASE = %s\n' '<base_dir>' > configure/RELEASE.local
 make -j4
 ```
 
-Replace `<base_dir>` with the absolute path to EPICS Base 7.0.10. For tag-based installation and end-to-end verification against the bundled fixture agent, follow [Install the module from a release tag](docs/installation-procedure.md).
+Replace `<base_dir>` with the absolute path to that EPICS Base. For tag-based installation and end-to-end verification against the bundled fixture agent, follow [Install the module from a release tag](docs/installation-procedure.md).
 
 ## Installed Artifacts
 

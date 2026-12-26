@@ -148,8 +148,9 @@ def main():
     required += [ROOT / "lib" / ARCH / "libsnmp3.so", pvxs / "lib" / ARCH / "libpvxsIoc.so"]
     if any(not path.is_file() for path in required):
         parser.error("Required installed EPICS, PVXS or snmp3 product is missing")
-    if '"EPICS 7.0.10' not in (base / "include/epicsVersion.h").read_text():
-        parser.error("EPICS Base 7.0.10 is required")
+    release = re.search(r'"EPICS 7\.0\.(\d+)', (base / "include/epicsVersion.h").read_text())
+    if release is None or int(release.group(1)) < 10:
+        parser.error("EPICS Base 7.0.10 or a later 7.0 release is required")
     output.mkdir(parents=True)
     commands = []
 

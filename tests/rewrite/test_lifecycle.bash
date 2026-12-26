@@ -36,12 +36,13 @@ function die {
     exit 2
 }
 
-# Prints the EPICS Base directory as a real path after it has been checked as an installed EPICS Base 7.0.10 tree.
+# Prints the EPICS Base directory as a real path after it has been checked as an installed EPICS Base tree of
+# version 7.0.10 or a later 7.0 release.
 function validate_base {
     local path="$1" resolved header text macro value name
-    resolved="$(cd "${path}" 2> /dev/null && pwd -P)" || die "--base must name an installed EPICS Base 7.0.10 tree"
+    resolved="$(cd "${path}" 2> /dev/null && pwd -P)" || die "--base must name an installed EPICS Base tree"
     header="${resolved}/include/epicsVersion.h"
-    [[ -f "${header}" ]] || die "--base must name an installed EPICS Base 7.0.10 tree"
+    [[ -f "${header}" ]] || die "--base must name an installed EPICS Base tree"
     text="$(< "${header}")"
     local -a version=()
     for macro in EPICS_VERSION EPICS_REVISION EPICS_MODIFICATION; do
@@ -51,8 +52,8 @@ function validate_base {
             die "malformed Base version header"
         fi
     done
-    value="${version[0]}.${version[1]}.${version[2]}"
-    [[ "${value}" == "7.0.10" ]] || die "--base must be version 7.0.10"
+    value="${version[0]}.${version[1]}"
+    [[ "${value}" == "7.0" ]] && (( 10#${version[2]} >= 10 )) || die "--base must be version 7.0.10 or a later 7.0 release"
     for name in "lib/${ARCH}/libCom.so" "bin/${ARCH}/caRepeater" "configure/CONFIG"; do
         [[ -f "${resolved}/${name}" ]] || die "missing Base prerequisite: ${name}"
     done

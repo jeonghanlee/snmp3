@@ -4,6 +4,7 @@
 
 ### Product
 
+- The module builds on EPICS Base 7.0.10 and on every later 7.0 release. Before, it built on 7.0.10 only.
 - A GET or GETBULK whose reply Net-SNMP cannot parse is sent again at once, once for a request. Before, it waited for `timeoutMs`. It still waits after an SNMPv1 or SNMPv2c reply that is damaged outside its PDU, because the library does not count such a reply. A SET is not sent again this way. The timeout, the retries and the latest end of a request do not change.
 - The read of `snmpEngineMaxMessageSize.0` at the open of a session is sent again at once in the same way. Before, a reply that could not be parsed held the open for `timeoutMs`.
 - The records of a subscription process when the request that holds their object ends. Before, all records of a subscription waited for its last request. The records of a subscription of more than `maxVarbinds` objects therefore process at different times in a round, and `PHAS` orders the records of one reply only: a record that computes from values of several replies can no longer rely on its `PHAS` to see them all from the same round.

@@ -5,7 +5,7 @@ The native verification of the input/output controller (IOC) builds the real pro
 ## Prerequisites
 
 - A Linux x86_64 host with Python 3, GNU make, a C++ compiler, and the installed Net-SNMP development and agent libraries.
-- A shared-library EPICS Base 7.0.10 installation. The file `configure/RELEASE.local` must already identify it. The procedure installs no package and no Base.
+- A shared-library installation of EPICS Base 7.0.10 or a later 7.0 release. The file `configure/RELEASE.local` must already identify it. The procedure installs no package and no Base.
 - Output directories that do not exist yet. Each evidence directory must be new.
 
 ## Steps

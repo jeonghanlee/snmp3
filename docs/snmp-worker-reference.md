@@ -12,7 +12,7 @@ Abbreviations on this page: PID is a process identifier, RSS is the resident set
 
 ## Startup commands of the IOC
 
-Build from the checkout root with an existing EPICS Base 7.0.10 and the Net-SNMP development libraries. The file `configure/RELEASE` sets `EPICS_BASE` to `${EPICS_PATH}/epics-base`; an optional `configure/RELEASE.local` overrides it. `NET_SNMP_CONFIG`, default `net-snmp-config`, selects Net-SNMP. The build installs no packages and does not change the selected Base.
+Build from the checkout root with an existing EPICS Base 7.0.10 or later 7.0 release and the Net-SNMP development libraries. The file `configure/RELEASE` sets `EPICS_BASE` to `${EPICS_PATH}/epics-base`; an optional `configure/RELEASE.local` overrides it. `NET_SNMP_CONFIG`, default `net-snmp-config`, selects Net-SNMP. The build installs no packages and does not change the selected Base.
 
 ```bash
 make -j4
