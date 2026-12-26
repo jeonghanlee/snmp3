@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M1 is In progress; its change is in the working tree and T1 to T3 passed; the commit and the landing are still due.
+Next session entry point: M1 is Complete and on `origin/master` at `e865a82`; the release unit of `0.2.1` is not yet in this register and is added through the release cycle on the owner's word.
 
 ## Milestone
 
@@ -15,7 +15,7 @@ Next session entry point: M1 is In progress; its change is in the working tree a
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | In progress | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
+| Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | Complete | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
 
 ### Decisions
 
@@ -32,7 +32,7 @@ Next session entry point: M1 is In progress; its change is in the working tree a
 Origin: 0.2.1 / M1
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -87,7 +87,8 @@ Superseded Plan Artifacts: none
 
 ##### Closure Evidence
 
-- none
+- The second-person pass of 2026-12-26 returned no finding above its severity floor after its findings were applied.
+- Landing: the commit `e865a82` holds the change. On 2026-12-26T18:12Z (2026-12-26 10:12 PST), after a fetch, `origin/master` was at `e865a82`, with the 14 paths of the commit.
 
 ## Backlog
 
