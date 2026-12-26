@@ -10,6 +10,44 @@
       "source": "work/apc-common-capture.py",
       "source_sha256": "f34a655828bfac740272d1a49b12e35ca40f1522c6408274c80cc996b81912b7"
     },
+    "compare_hold.bash": {
+      "extracted_function": null,
+      "sources": [
+        {
+          "source": "work/m19/run_units.bash",
+          "source_sha256": "a54ee320b5efd91a10c5a857dbed3b0c5f3264e08b249fbaede441ee8c274e8f"
+        },
+        {
+          "source": "work/m19/run_pairs.bash",
+          "source_sha256": "601498a5421fc95958a40d0bfb4099524d818a2b20d48ef0a5e981bd83911d91"
+        },
+        {
+          "source": "work/m19/run_starts.bash",
+          "source_sha256": "3aa7902a1da8a98475426ca3982c2d83cd5d415aced7fcd98d1d269e63cb87a2"
+        },
+        {
+          "source": "work/m19/run_link.bash",
+          "source_sha256": "4bec8d187b66e388d0d2a0affefafba56831d69f70632f74a092846cc8daf643"
+        }
+      ]
+    },
+    "compare_judge.bash": {
+      "extracted_function": null,
+      "sources": [
+        {
+          "source": "work/m19/judge_t2.bash",
+          "source_sha256": "8cdf47fa1ae147e53b4d5f67a2d7ed64ec800b65b7a99bec11c88a80b0690ad2"
+        },
+        {
+          "source": "work/m19/judge_link.bash",
+          "source_sha256": "c608c85910bd66d9cdebb8138e13bbb69907fe30de6c060d769eb9c7966edabb"
+        },
+        {
+          "source": "work/m19/judge_t7.bash",
+          "source_sha256": "19c7e826a90bd6b7d036f887e1ae0112a3df8aea17b776ab04e2e0c8be4c9cb3"
+        }
+      ]
+    },
     "evaluate_cycles.py": {
       "extracted_function": null,
       "source": "work/apc-cycle-evaluate.py",
@@ -34,6 +72,38 @@
       "extracted_function": "cycle_summary",
       "source": "work/apc-equipment-get.py",
       "source_sha256": "d5852cd541efd49a95bcf28207e644615a4e26bb1321d9178d8ff829a06f5078"
+    },
+    "reply_intervals.pl": {
+      "extracted_function": null,
+      "source": "work/m25/c7t9.py",
+      "source_sha256": "720cc2a46c1f2c963983a06fb220a6fbd2413155a713b543246c80e34c9ed410"
+    },
+    "return_times.pl": {
+      "extracted_function": null,
+      "source": "work/m25/t8.pl",
+      "source_sha256": "ac4b63d8436cbacf03f34956642785923a43afb02e371a6081f864a5eb9d9ae3"
+    },
+    "start_times.pl": {
+      "extracted_function": null,
+      "source": "work/m19/start_times.pl",
+      "source_sha256": "cf10bf1004cdec57bf3d8a5b3f8c2e2e991b92754bc83d9500f8fbb064dcb860"
+    },
+    "udp_relay.pl": {
+      "extracted_function": "switches drop, delay and damage",
+      "sources": [
+        {
+          "source": "work/m19/drop/udp_relay_drop.pl",
+          "source_sha256": "3ce7be9964408766480a379ba3e659b713b5acc722e9615a69648860de89e676"
+        },
+        {
+          "source": "work/m25/udp_relay_delay.pl",
+          "source_sha256": "b68ff797546307d9e157bc7bef8be069cbc04ba731de465e1b26a241aea9bd8f"
+        },
+        {
+          "source": "work/m25/udp_relay_damage.pl",
+          "source_sha256": "869d74096a2882324769e9fe3f530ce3372e7619c42890e846eff287c765ba79"
+        }
+      ]
     }
   },
   "scope": "Source provenance, not a current Git source coverage manifest"

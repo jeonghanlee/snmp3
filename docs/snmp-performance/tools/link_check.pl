@@ -113,7 +113,7 @@ sub main {
     my (@argv) = @_;
     my (%option, @units);
     my $parsed = GetOptionsFromArray(\@argv, \%option, 'records=s', 'device-support=s', 'unit=s' => \@units,
-        'amsg-log=s', 'cut=s', 'restore=s', 'cut-unit=s', 'settle=f', 'back=f', 'help');
+        'amsg-log=s', 'cut=s', 'restore=s', 'cut-unit=s', 'settle=f', 'back=f', 'alarm-window=s', 'help');
     if ($parsed && $option{help}) {
         pod2usage(-exitval => 'NOEXIT', -verbose => 1, -output => \*STDOUT);
         return 0;
@@ -137,6 +137,13 @@ sub main {
     my $back = $option{back} // $BACK_SECONDS;
     $settle >= 0 && $cut + $settle < $restore or die "--settle: the cut must last longer than $settle s\n";
     $back >= 0 or die "--back: not negative\n";
+    my ($window_from, $window_to);
+    if (defined $option{'alarm-window'}) {
+        my ($from, $to) = split /,/, $option{'alarm-window'}, 2;
+        ($window_from, $window_to) = map { defined $_ ? epoch_of($_) : undef } $from, $to;
+        defined $window_from && defined $window_to && $window_to > $window_from
+            or die "--alarm-window: two times FROM,TO, the second later\n";
+    }
 
     my %records;
     for my $name (input_records($option{records}, $option{'device-support'})) {
@@ -156,12 +163,16 @@ sub main {
     }
     $end = $restore + $back if $end < $restore + $back;
 
-    my (%failed, %messages, %count);
+    my (%failed, %messages, %count, %alarmed);
     for my $name (sort { $a cmp $b } keys %records) {
         my $unit = $records{$name};
         my $list = $events->{$name};
         my $is_cut = $unit eq $option{'cut-unit'} ? 1 : 0;
         $count{$unit}++;
+        if (defined $window_from) {
+            $alarmed{$unit} //= 0;
+            $alarmed{$unit}++ if grep { $_->{alarm} && $_->{time} > $window_from && $_->{time} <= $window_to } @$list;
+        }
         my %interval = (before => [ 0, $cut ], cut => [ $cut + $settle, $restore ],
             back => [ $restore + $back, $end ]);
         for my $part (sort { $a cmp $b } keys %interval) {
@@ -190,9 +201,13 @@ sub main {
             records_failed => \%by_unit, first_failed => \@first };
     }
     my $passed = (grep { !$_->{passed} } @checks) ? 0 : 1;
-    print JSON::PP->new->canonical->pretty->encode({ passed => $passed ? JSON::PP::true : JSON::PP::false,
+    my %report = (passed => $passed ? JSON::PP::true : JSON::PP::false,
         cut_unit => $option{'cut-unit'}, cut => $cut, restore => $restore, settle_seconds => $settle,
-        back_seconds => $back, records => \%count, checks => \@checks, messages => \%messages });
+        back_seconds => $back, records => \%count, checks => \@checks, messages => \%messages);
+    # The count of a window is a number beside the checks; it changes no check and no exit status.
+    $report{alarm_window} = { from => $window_from, to => $window_to, records_in_alarm => \%alarmed }
+        if defined $window_from;
+    print JSON::PP->new->canonical->pretty->encode(\%report);
     return $passed ? 0 : $EXIT_FAILED;
 }
 
@@ -217,7 +232,7 @@ link_check.pl - judge one cut and restore of the link of a unit
 =head1 SYNOPSIS
 
 link_check.pl --records FILE --device-support NAME --unit PREFIX=LABEL... --amsg-log FILE --cut TIME --restore TIME
---cut-unit LABEL [--settle SECONDS] [--back SECONDS]
+--cut-unit LABEL [--settle SECONDS] [--back SECONDS] [--alarm-window FROM,TO]
 
 =head1 DESCRIPTION
 
@@ -286,6 +301,12 @@ the timeout of the first request.
 =item --back SECONDS
 
 The time after the restore from which the records of the cut unit must be normal, 30 when not given.
+
+=item --alarm-window FROM,TO
+
+Two times in the form of C<--cut>. The report then holds C<alarm_window>, with for each unit the number of input
+records that showed a line with an alarm after FROM and not after TO. The checks and the exit status do not
+change.
 
 =back
 

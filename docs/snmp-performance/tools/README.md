@@ -30,11 +30,16 @@ directory holds: the SET of one outlet through an IOC record.
 | `evaluate_cycles.py` | Monitor digest and window JSON | Polling coverage and cycle durations |
 | `analyze_observation.py` | Completed run, binding inventory and PV prefix | Separate replay inputs, commands and combined summary |
 | `startup_from_bindings.pl` | Database of binding links, configuration with one profile, MIB names and key directories | `startup.cmd` and `records.db` of a module IOC |
-| `udp_relay.pl` | Listen address and unit address | Forwarded datagrams, one JSON line per datagram and a summary of paired requests |
+| `udp_relay.pl` | Listen address, unit address and an optional control directory | Forwarded datagrams, one JSON line per datagram and a summary of paired requests; while a switch file exists, requests not forwarded, replies passed on late or a reply cut by one byte |
 | `interval_stats.pl` | `camonitor -tsc` lines of one record and an optional window | Intervals between new values on server and client time |
 | `measure_run.pl` | Targets file, IOC command, input record names and freshness records | Run directory with relay logs, `camonitor.log`, `inputs.json` and `run.json` |
 | `count_errors.pl` | `dbl` listing, `camonitor -tsc` log, `run.json` and IOC log | Alarm events per unit and error lines of the log |
-| `link_check.pl` | `dbl` listing, `camonitor -tsc` log of the `AMSG` of every input record, times of the cut and of the restore | Four checks of one cut and restore of the link of a unit, and the messages per unit and interval |
+| `link_check.pl` | `dbl` listing, `camonitor -tsc` log of the `AMSG` of every input record, times of the cut and of the restore, optional window | Four checks of one cut and restore of the link of a unit, and the messages per unit and interval; with a window, the records of each unit in alarm in it |
+| `start_times.pl` | Run directory of `measure_run.pl`, input record names, record prefix of each unit | Per unit, the time from the start of the IOC to the first line without an alarm status of every input record, and the error lines of the IOC log |
+| `return_times.pl` | Run directory, label of a unit, times of the cut and of the restore, one record, optional input record names | The time from the restore and from the first reply of the unit to the first line without an alarm status of the record, and of the last of all input records |
+| `reply_intervals.pl` | Run directory, label of a unit, one record and a window | Intervals between the replies of the unit to the request that carries the record |
+| `compare_hold.bash` | Site file, `legacy` or `module`, and `start`, `steady` or `hold` with its seconds | One run of `measure_run.pl` in a new directory; for a hold also the `AMSG` log of every input record |
+| `compare_judge.bash` | Site file, a run of `compare_hold.bash` and, for a cut, the label of the unit and the two times | The results of the tools above for a start, a steady run or a cut |
 | `outlet_set_time.pl` | Command record of one outlet, flag file, targets file or fixture session, observer | One JSON result per run: the time from each put to the changed state, the alarm of the record, and the restore |
 | `outlet_watch.c` | Unit address, SNMPv3 user and secret files, optional object identifier | One line per change of the object read: wall time in ms and value |
 
@@ -103,6 +108,43 @@ unit is cut and restored; the `AMSG` log is taken by a second `camonitor`.
 `startup_from_bindings.pl` writes no passphrase and no unit address: the
 addresses of the sessions come from environment variables when the IOC starts,
 and only an address given with `--queue-limit` is written as given.
+
+`udp_relay.pl` reads switch files from the directory of `--control` or, when the
+option is absent, of the environment variable `UDP_RELAY_CONTROL`, which a relay
+started by `measure_run.pl` inherits. Each file carries the label of the relay
+and acts while it exists. `drop-<label>`: a request is logged with
+`"dropped": true` and not forwarded. `delay-<label>` holds a number of seconds:
+a reply is logged with `"delayed"` and that number and passed on that much
+later. `damage-<label>` holds a count and a length in bytes: while the count is
+above 0, a reply of that length loses its last byte, is logged with
+`"damaged": true`, and the count in the file goes down by one. Without a
+control directory the relay forwards every datagram.
+
+`start_times.pl`, `return_times.pl` and `reply_intervals.pl` read a run
+directory of `measure_run.pl` and print one JSON object. `start_times.pl`
+counts from the event `ioc started` of `events.log`, and counts the error
+lines of `ioc.log` by the rule of `count_errors.pl`. `return_times.pl` takes
+`--restore`, and with `--cut` also counts the replies of the unit between the
+cut and the restore, leaving out those of the first `--settle` seconds, 10 when
+not given. `reply_intervals.pl` tells the request by its length: it takes the
+length whose reply comes before most lines of the record, and reports how many
+lines that explains. `link_check.pl --alarm-window FROM,TO` adds `alarm_window`
+to the report and changes neither a check nor the exit status. For the three
+programs above, a time is epoch seconds, a UTC time such as
+`2026-12-25T01:04:55.45Z`, or a local time such as `2026-12-24 17:04:55.45`;
+`link_check.pl` takes epoch seconds or a local time and no UTC text.
+
+`compare_hold.bash` and `compare_judge.bash` take everything that belongs to
+one site from a site file of `key=value` lines kept outside the repository; the
+head of each program lists the keys, and the
+[comparison procedure](../comparison-procedure.md) says how each input is made. They read no
+credential file and print no address. `compare_hold.bash` writes
+`<out>/<kind>-<mode>-<UTC>/run`, prints `ready <directory> at <UTC>` once the
+`AMSG` monitor of a hold runs, and ends with `done <directory> exit=<status>`,
+the status of `measure_run.pl`. `tests/performance/test_tools.bash` checks the
+switches of the relay against the fixture agent and the measures on logs that
+it writes; `tests/performance/run_mutations.pl` runs it on the changed copies
+of `tests/performance/mutations/tools.json`.
 
 `outlet_set_time.pl` times the SET of one outlet: it starts `outlet_watch`,
 puts the value of off and the value of on to the command record of the IOC,

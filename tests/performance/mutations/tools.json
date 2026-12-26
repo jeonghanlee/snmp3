@@ -1,0 +1,241 @@
+{
+  "cell": "performance-tools",
+  "note": "T1 to T8: one changed copy for each switch of udp_relay.pl and for each measure, with its rule taken out, and one for the error lines of start_times.pl. T9 to T26: copies aimed at the other checks, so that every check of the test is named by a row, as intended or as also. Names in intended and also are check names of tests/performance/test_tools.bash, which judges every check and does not stop at the first one that fails. run_mutations.pl copies the tools directory for each row, applies the change, runs the test with --tools on the copy, and compares the checks that fail with intended and also together. The checks that no row is aimed at are listed under unproven; the list is empty.",
+  "mutations": [
+    {
+      "id": "T1",
+      "file": "udp_relay.pl",
+      "change": "A request is forwarded while the drop file exists.",
+      "old": "{ $line .= ', \"dropped\": true'; }\n                else {",
+      "new": "{ $line .= ', \"dropped\": true'; }\n                {",
+      "intended": ["relay-drop-no-value"],
+      "also": ["relay-drop-log", "relay-environment-no-value"]
+    },
+    {
+      "id": "T2",
+      "file": "udp_relay.pl",
+      "change": "A reply is held for no time while the delay file exists.",
+      "old": "push @held, [ $now + $delay, $data, $target ];",
+      "new": "push @held, [ $now, $data, $target ];",
+      "intended": ["relay-delay-time"],
+      "also": []
+    },
+    {
+      "id": "T3",
+      "file": "udp_relay.pl",
+      "change": "A reply of the length of the damage file keeps its last byte.",
+      "old": "$data = substr($data, 0, -1);",
+      "new": "$data = substr($data, 0);",
+      "intended": ["relay-damage-no-value"],
+      "also": []
+    },
+    {
+      "id": "T4",
+      "file": "start_times.pl",
+      "change": "A line with an alarm status counts as the first valid line of a record.",
+      "old": "next if @words >= 2 && $SEVERITY{ $words[-1] };\n        my $time = local_time($clock);\n        $valid{$name} = $time - $started if $time >= $started;",
+      "new": "my $time = local_time($clock);\n        $valid{$name} = $time - $started if $time >= $started;",
+      "intended": ["start-unit-after-alarm"],
+      "also": []
+    },
+    {
+      "id": "T8",
+      "file": "start_times.pl",
+      "change": "An echoed command of the IOC log counts as an error line.",
+      "old": "next if $line =~ $ECHO || $line =~ /^#/;",
+      "new": "next if $line =~ /^#/;",
+      "intended": ["start-error-lines"],
+      "also": []
+    },
+    {
+      "id": "T5",
+      "file": "return_times.pl",
+      "change": "The first reply of the unit is taken from the whole log, not from the restore on.",
+      "old": "grep { $_->{dir} eq 'reply' && $_->{wall} >= $restore } @datagrams;",
+      "new": "grep { $_->{dir} eq 'reply' } @datagrams;",
+      "intended": ["return-first-reply"],
+      "also": ["return-record", "return-all-inputs"]
+    },
+    {
+      "id": "T6",
+      "file": "reply_intervals.pl",
+      "change": "The replies to every request of the unit are taken, not those to the request that carries the record.",
+      "old": "grep { $_->[1] == $length && $_->[0] >= $start && $_->[0] <= $end } @replies;",
+      "new": "grep { $_->[0] >= $start && $_->[0] <= $end } @replies;",
+      "intended": ["replies-interval"],
+      "also": ["replies-request"]
+    },
+    {
+      "id": "T7",
+      "file": "link_check.pl",
+      "change": "An alarm line outside the window counts for the window.",
+      "old": "grep { $_->{alarm} && $_->{time} > $window_from && $_->{time} <= $window_to } @$list;",
+      "new": "grep { $_->{alarm} } @$list;",
+      "intended": ["window-records"],
+      "also": []
+    },
+    {
+      "id": "T9",
+      "file": "udp_relay.pl",
+      "change": "A reply that is not held is not passed on to the client.",
+      "old": "elsif (defined $target) { send($front, $data, 0, $target); }",
+      "new": "elsif (defined $target) { }",
+      "intended": ["relay-plain-value", "relay-drop-value-after", "relay-damage-value-after"],
+      "also": []
+    },
+    {
+      "id": "T10",
+      "file": "udp_relay.pl",
+      "change": "A request is not written to the log.",
+      "old": "print {$log} \"$line}\\n\" or die",
+      "new": "$socket == $front or print {$log} \"$line}\\n\" or die",
+      "intended": ["relay-plain-log"],
+      "also": ["relay-drop-log", "relay-environment-log"]
+    },
+    {
+      "id": "T11",
+      "file": "udp_relay.pl",
+      "change": "A forwarded request carries a switch field in the log.",
+      "old": "$sent{$key} = [ $now, $source ];",
+      "new": "$sent{$key} = [ $now, $source ]; $line .= ', \"dropped\": false';",
+      "intended": ["relay-plain-no-switch"],
+      "also": []
+    },
+    {
+      "id": "T12",
+      "file": "udp_relay.pl",
+      "change": "A held reply is never passed on.",
+      "old": "send($front, $late->[1], 0, $late->[2]);",
+      "new": "1;",
+      "intended": ["relay-delay-value"],
+      "also": []
+    },
+    {
+      "id": "T13",
+      "file": "udp_relay.pl",
+      "change": "A held reply is not marked in the log.",
+      "old": "$line .= \", \\\"delayed\\\": $delay\";",
+      "new": "1;",
+      "intended": ["relay-delay-log"],
+      "also": []
+    },
+    {
+      "id": "T14",
+      "file": "udp_relay.pl",
+      "change": "The count of the damage file does not go down.",
+      "old": "print {$out} $left - 1, \" $size\\n\";",
+      "new": "print {$out} $left, \" $size\\n\";",
+      "intended": ["relay-damage-count"],
+      "also": ["relay-damage-value-after", "relay-damage-log"]
+    },
+    {
+      "id": "T15",
+      "file": "udp_relay.pl",
+      "change": "A damaged reply is not marked in the log.",
+      "old": "$line .= ', \"damaged\": true';",
+      "new": "1;",
+      "intended": ["relay-damage-log"],
+      "also": []
+    },
+    {
+      "id": "T16",
+      "file": "udp_relay.pl",
+      "change": "The control directory of the environment is not read.",
+      "old": "my $control = $option{control} // $ENV{UDP_RELAY_CONTROL};",
+      "new": "my $control = $option{control};",
+      "intended": ["relay-environment-log"],
+      "also": ["relay-environment-no-value"]
+    },
+    {
+      "id": "T17",
+      "file": "start_times.pl",
+      "change": "The program ends with status 1 after its report.",
+      "old": "        \"\\n\";\n    return 0;",
+      "new": "        \"\\n\";\n    return 1;",
+      "intended": ["start-exit"],
+      "also": []
+    },
+    {
+      "id": "T18",
+      "file": "start_times.pl",
+      "change": "Only the first unit is reported.",
+      "old": "for my $label (sort { $a cmp $b } values %prefix) {",
+      "new": "for my $label ((sort { $a cmp $b } values %prefix)[0]) {",
+      "intended": ["start-unit-other"],
+      "also": []
+    },
+    {
+      "id": "T19",
+      "file": "start_times.pl",
+      "change": "The number of valid records is one too low.",
+      "old": "valid => scalar @times",
+      "new": "valid => scalar(@times) - 1",
+      "intended": ["start-counts"],
+      "also": []
+    },
+    {
+      "id": "T20",
+      "file": "return_times.pl",
+      "change": "The program ends with status 1 after its report.",
+      "old": "encode(\\%result), \"\\n\";\n    return 0;",
+      "new": "encode(\\%result), \"\\n\";\n    return 1;",
+      "intended": ["return-exit"],
+      "also": []
+    },
+    {
+      "id": "T21",
+      "file": "return_times.pl",
+      "change": "The replies of the settle time are counted in the cut.",
+      "old": "$_->{wall} > $cut + $settle",
+      "new": "$_->{wall} > $cut",
+      "intended": ["return-replies-in-cut"],
+      "also": []
+    },
+    {
+      "id": "T22",
+      "file": "reply_intervals.pl",
+      "change": "The program ends with status 1 after its report.",
+      "old": "undef } }), \"\\n\";\n    return 0;",
+      "new": "undef } }), \"\\n\";\n    return 1;",
+      "intended": ["replies-exit"],
+      "also": []
+    },
+    {
+      "id": "T23",
+      "file": "reply_intervals.pl",
+      "change": "The lines of the record outside the window are counted.",
+      "old": "next unless $time >= $start && $time <= $end;",
+      "new": "1;",
+      "intended": ["replies-lines"],
+      "also": []
+    },
+    {
+      "id": "T24",
+      "file": "link_check.pl",
+      "change": "With a window the exit status is 1.",
+      "old": "return $passed ? 0 : $EXIT_FAILED;",
+      "new": "return $passed && !defined $window_from ? 0 : $EXIT_FAILED;",
+      "intended": ["window-same-exit"],
+      "also": []
+    },
+    {
+      "id": "T25",
+      "file": "link_check.pl",
+      "change": "The report holds the window field without the option.",
+      "old": "records_in_alarm => \\%alarmed }\n        if defined $window_from;",
+      "new": "records_in_alarm => \\%alarmed };",
+      "intended": ["window-absent-without-option"],
+      "also": []
+    },
+    {
+      "id": "T26",
+      "file": "link_check.pl",
+      "change": "With a window the cut unit is judged as another unit.",
+      "old": "$alarmed{$unit} //= 0;",
+      "new": "$alarmed{$unit} //= 0; $is_cut = 0;",
+      "intended": ["window-same-checks"],
+      "also": ["window-same-exit"]
+    }
+  ],
+  "unproven": []
+}

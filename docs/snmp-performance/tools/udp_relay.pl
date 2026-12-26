@@ -3,7 +3,8 @@
 # forwards each datagram to the unit, returns the answer of the unit to the sender, and writes the monotonic time
 # of every datagram. A request and its answer are paired by the msgID of the plain SNMPv3 message header. Writes one
 # JSON line per datagram to the log and one JSON summary to stdout at the end. The address of the unit is never
-# printed.
+# printed. A control directory holds switches that take effect while the relay runs: a file there stops the
+# forwarding of requests, delays the replies, or damages a number of them.
 use strict;
 use warnings;
 use Getopt::Long qw(GetOptionsFromArray);
@@ -71,10 +72,21 @@ sub milliseconds {
     return sprintf('%.3f', $seconds * 1000);
 }
 
+# The first line of a switch file as numbers; an empty list when the file is absent or holds none.
+sub switch_numbers {
+    my ($path) = @_;
+    return unless defined $path;
+    open(my $in, '<', $path) or return;
+    my $line = <$in> // '';
+    close($in);
+    return grep { /^\d+(?:\.\d+)?\z/ } split ' ', $line;
+}
+
 sub main {
     my (@argv) = @_;
     my %option = (seconds => 0, label => 'unit');
-    my $parsed = GetOptionsFromArray(\@argv, \%option, 'listen=s', 'peer=s', 'log=s', 'seconds=f', 'label=s', 'help');
+    my $parsed = GetOptionsFromArray(\@argv, \%option, 'listen=s', 'peer=s', 'log=s', 'seconds=f', 'label=s',
+        'control=s', 'help');
     if (!$parsed || @argv) {
         pod2usage(-exitval => 'NOEXIT', -verbose => 0, -output => \*STDERR);
         return $EXIT_USAGE;
@@ -106,10 +118,26 @@ sub main {
     local $SIG{TERM} = sub { $stop = 1 };
     my (%sent, $last_sender, @latencies);
     my ($requests, $unmatched_replies) = (0, 0);
+    # The switches of the control directory carry the label of the relay, so that one directory serves several.
+    my $control = $option{control} // $ENV{UDP_RELAY_CONTROL};
+    my ($drop_file, $delay_file, $damage_file) = map { defined $control ? "$control/$_-$option{label}" : undef }
+        qw(drop delay damage);
+    my @held;
     my $select = IO::Select->new($front, $back);
     my $begin = clock_gettime(CLOCK_MONOTONIC);
     while (!$stop && !($option{seconds} && clock_gettime(CLOCK_MONOTONIC) - $begin >= $option{seconds})) {
-        for my $socket ($select->can_read($POLL_SECONDS)) {
+        my $wait = $POLL_SECONDS;
+        if (@held) {
+            my $due = $held[0][0] - clock_gettime(CLOCK_MONOTONIC);
+            $wait = $due < 0 ? 0 : $due if $due < $wait;
+        }
+        my @ready = $select->can_read($wait);
+        # A delayed reply leaves when its time has come, in the order of its arrival.
+        while (@held && $held[0][0] <= clock_gettime(CLOCK_MONOTONIC)) {
+            my $late = shift @held;
+            send($front, $late->[1], 0, $late->[2]);
+        }
+        for my $socket (@ready) {
             my $source = recv($socket, my $data, $DATAGRAM_BYTES, 0);
             next unless defined $source;
             my $now = clock_gettime(CLOCK_MONOTONIC);
@@ -120,16 +148,32 @@ sub main {
             if ($socket == $front) {
                 $last_sender = $source;
                 $requests++;
-                $sent{$key} = [ $now, $source ];
-                send($back, $data, 0, $peer) or die "cannot send to the unit: $!\n";
+                if (defined $drop_file && -e $drop_file) { $line .= ', "dropped": true'; }
+                else {
+                    $sent{$key} = [ $now, $source ];
+                    send($back, $data, 0, $peer) or die "cannot send to the unit: $!\n";
+                }
             }
             else {
                 my $entry = delete $sent{$key};
                 my $target = $entry ? $entry->[1] : $last_sender;
                 if ($entry) { push @latencies, $now - $entry->[0]; }
                 else        { $unmatched_replies++; }
+                my ($left, $size) = switch_numbers($damage_file);
+                if (defined $size && $left > 0 && length($data) == $size) {
+                    $data = substr($data, 0, -1);
+                    $line .= ', "damaged": true';
+                    open(my $out, '>', $damage_file) or die "cannot write $damage_file: $!\n";
+                    print {$out} $left - 1, " $size\n";
+                    close($out) or die "cannot close $damage_file: $!\n";
+                }
+                my ($delay) = switch_numbers($delay_file);
                 # A reply without a client to return it to is logged and dropped.
-                send($front, $data, 0, $target) if defined $target;
+                if (defined $target && defined $delay && $delay > 0) {
+                    push @held, [ $now + $delay, $data, $target ];
+                    $line .= ", \"delayed\": $delay";
+                }
+                elsif (defined $target) { send($front, $data, 0, $target); }
                 $line .= ', "latency_ms": ' . ($entry ? milliseconds($now - $entry->[0]) : 'null');
             }
             print {$log} "$line}\n" or die "cannot write $option{log}: $!\n";
@@ -175,6 +219,7 @@ udp_relay.pl - UDP relay that times SNMPv3 requests and replies
 =head1 SYNOPSIS
 
 udp_relay.pl --listen [ADDRESS:]PORT --peer HOST[:PORT] --log FILE [--seconds N] [--label NAME]
+[--control DIRECTORY]
 
 =head1 OPTIONS
 
@@ -192,7 +237,8 @@ The unit that receives the requests; the port is 161 when not given. It is never
 
 Receives one JSON line per datagram: C<t> (seconds since the start, monotonic), C<wall> (epoch seconds), C<dir>
 (C<request> or C<reply>), C<len>, C<msgid> (null for a datagram that is not SNMPv3) and, for a reply,
-C<latency_ms> (null when no request with its msgID waits).
+C<latency_ms> (null when no request with its msgID waits). A switch of the control directory adds C<dropped>,
+C<delayed> or C<damaged> to the line of the datagram it acts on.
 
 =item --seconds N
 
@@ -200,7 +246,35 @@ Ends the relay after N seconds; without it the relay runs until SIGINT or SIGTER
 
 =item --label NAME
 
-The name of the unit in the summary.
+The name of the unit in the summary, and the last part of the names of its switch files.
+
+=item --control DIRECTORY
+
+A directory of switch files, read at every datagram; without the option, the directory that the environment
+variable C<UDP_RELAY_CONTROL> names, which a relay started by C<measure_run.pl> inherits. Without either, the relay
+has no switch.
+
+=back
+
+=head1 SWITCHES
+
+Each file carries the label of the relay after a hyphen, and acts while it exists.
+
+=over 4
+
+=item drop-LABEL
+
+A request is logged with C<"dropped": true> and is not forwarded to the unit. The content of the file is not read.
+
+=item delay-LABEL
+
+The first line holds a number of seconds. A reply is logged with C<"delayed"> and that number, and is passed on to
+the client that much later.
+
+=item damage-LABEL
+
+The first line holds a count and a length in bytes. While the count is above 0, a reply of that length loses its
+last byte, is logged with C<"damaged": true>, and the count in the file goes down by one.
 
 =back
 

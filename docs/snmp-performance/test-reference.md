@@ -4,7 +4,7 @@ The performance procedures read a monitoring set from SNMP devices and from a fi
 
 ## Scope
 
-This page covers the values behind three procedures: [Measure device request performance](test-procedure.md), [Measure the module path against a fixture agent](fixture-procedure.md), and [Measure devices through the module database](module-database-procedure.md). It also lists the reference run and its tolerance bands.
+This page covers the values behind three procedures: [Measure device request performance](test-procedure.md), [Measure the module path against a fixture agent](fixture-procedure.md), and [Measure devices through the module database](module-database-procedure.md). It also lists the reference run and its tolerance bands. Two more procedures take only the format of the targets file from this page: [Compare the module with the legacy module on two units](comparison-procedure.md) and [Hold an IOC while a relay loses a unit](relay-loss-procedure.md).
 
 **Out of scope:** the steps of each procedure, and the findings of the reference run (see [Request performance](evaluation.md) and [Request performance results](results.md)).
 
