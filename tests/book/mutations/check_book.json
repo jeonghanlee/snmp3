@@ -1,0 +1,69 @@
+{
+  "note": "One changed copy of check_book.pl for each check of test_check_book.bash, with the rule of that check taken out. intended and also are check names; the expected sets were written before the first series. run_mutations.pl applies each row and compares the checks that fail with intended and also together.",
+  "mutations": [
+    {
+      "id": "B1",
+      "change": "A missing page is not reported.",
+      "old": "if (!defined $target || !-f \"$root/$target\") {",
+      "new": "if (!defined $target || (!-f \"$root/$target\" && $target !~ /\\.html\\z/)) {",
+      "intended": ["missing-page"],
+      "also": []
+    },
+    {
+      "id": "B2",
+      "change": "An anchor is not compared with the ids of the page.",
+      "old": "unless $pages{$target}{ids}{ unescape_percent($anchor) };",
+      "new": "if 0;",
+      "intended": ["missing-anchor"],
+      "also": []
+    },
+    {
+      "id": "B3",
+      "change": "A src attribute is not followed.",
+      "old": "elsif ($name eq 'href' || $name eq 'src')",
+      "new": "elsif ($name eq 'href')",
+      "intended": ["missing-file"],
+      "also": []
+    },
+    {
+      "id": "B4",
+      "change": "A link is resolved from the root, not from the directory of its page.",
+      "old": "resolve(defined $site ? '' : $directory, $path)",
+      "new": "resolve('', $path)",
+      "intended": ["relative-link"],
+      "also": ["other-site"]
+    },
+    {
+      "id": "B5",
+      "change": "A link of an anchor alone names the root, not its own page.",
+      "old": "if ($path eq '') { $target = $name }",
+      "new": "if ($path eq '') { $target = 'index.html' }",
+      "intended": ["same-page-anchor"],
+      "also": ["missing-anchor"]
+    },
+    {
+      "id": "B6",
+      "change": "A link with a scheme is followed.",
+      "old": "next if $link =~ m{\\A(?:[A-Za-z][A-Za-z0-9+.-]*:|//)};",
+      "new": "",
+      "intended": ["other-site"],
+      "also": []
+    },
+    {
+      "id": "B7",
+      "change": "The number of followed links counts each page once.",
+      "old": "            $links++;\n",
+      "new": "            $links++ unless $pages{$name}{counted}++;\n",
+      "intended": ["counts"],
+      "also": ["relative-link"]
+    },
+    {
+      "id": "B8",
+      "change": "A tree in which nothing was read passes.",
+      "old": "if (!%pages || !$links) {",
+      "new": "if (0) {",
+      "intended": ["nothing-read"],
+      "also": []
+    }
+  ]
+}

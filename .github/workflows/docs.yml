@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/**'
       - 'book.toml'
+      - 'tests/book/**'
       - '.github/workflows/docs.yml'
   workflow_dispatch:
 
@@ -30,7 +31,11 @@ jobs:
       - name: Show mdBook version
         run: mdbook --version
       - name: Build the book
-        run: mdbook build
+        run: |
+          log="$(mktemp)"
+          if ! mdbook build > "$log" 2>&1; then cat "$log"; exit 1; fi
+          cat "$log"
+          if grep -E '^ *(WARN|ERROR) ' "$log"; then exit 1; fi
       - name: Remove unlinked non-HTML assets from output
         run: |
           rm -rf public/snmp-performance/tools
@@ -40,6 +45,8 @@ jobs:
           test -s public/index.html
           leftover="$(find public/snmp-performance public/powernet-460-review -type f ! -name '*.html')"
           test -z "$leftover"
+      - name: Check the internal links and anchors
+        run: perl tests/book/check_book.pl public
       - name: Guard against build side effects
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
