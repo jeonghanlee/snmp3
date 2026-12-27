@@ -9,7 +9,7 @@ Remote tracker: jeonghanlee/snmp3, GitHub milestone none
 Recorded date: 2026-12-11
 Source baseline: tag `0.1.0` at `05e666bfa029b182a053419e972f809499a5e7aa`
 
-Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the checks of the book build, is Complete on `origin/master` at `13c4bd8`; M17 and M18 are two defects of the code that the survey of the documents found. M17 was Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`; D49 (2026-12-25) opened it again for one change of its tool, which is on `origin/master` at `130d4cf`, and it is Complete again on 2026-12-25. M18 is Complete on 2026-12-22 (2026-12-21 PST): T1 passed, T2 was observed, and its change is on `origin/master` at `6f324be`. M20, the definitions of a lost request in the performance reference (D41, found by M17), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `ae0e8e6`. M21, the pass of `device_sweep` that does not end on a refused authentication (D42, found by the plan review of M20), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `540f6d8`. M19, the comparison of the release with the installed legacy module in numbers (D38), landed its results on 2026-12-24 and was opened again by D48 for T9, with which it is Complete on 2026-12-25: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1; after the owner swapped the cables of the two units it ran as T7 on 2026-12-22: with the two units exchanged, C8 is not met by the wording of the plan and by D39, and C7 is met after the correction of its measurement in Scope (not met before it). C8 is settled by T8, which ran on 2026-12-24 (2026-12-23 PST) with `EngineTime` in a subscription of its own (D47): it is met by D39 in the six cuts, the change is on `origin/master` at `400cfb0` and its record at `a325879`. M22, the immediate second request after a reply that cannot be parsed (D43, found by T7 of M19), is Complete on 2026-12-23: T1 to T5 passed, and its change is on `origin/master` at `4e871e3`. M23, the wait for the timeout after a reply to the read at the open of a session (D44, found by T7 of M19), is Complete on 2026-12-24 (2026-12-23 PST): T1 to T3 passed, and its change is on `origin/master` at `8bdba9d`. M24, a session that is kept when the deadline of a GET passes, was Deferred by D45 and taken up again by D46: T1 to T3 passed, and its change is on `origin/master` at `400cfb0`; D48 adds T4 on a laboratory unit. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is M26, created on 2026-12-25; D50 decided its open questions, and its plan is accepted and authorized on 2026-12-25. M26 is Complete: T1 to T5 passed on 2026-12-26 (2026-12-25 PST), and its change is on `origin/master` at `f8a99e6`. D51 (2026-12-26) decided its two questions: the copy of the fixture proxy that the Closure Evidence of M22 and M23 names gets its tracked form in M27, in the Backlog with a draft plan, and the table of changed copies names every check of the test. Beside M26, a next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal. M25, the first values of a unit that answers again (D46), landed on `origin/master` at `400cfb0` with T1 to T4 passed. By D48 (2026-12-24) M19, M24 and M25 were opened again: the mark `first` of a record link is made (M25, steps 6 and 7), and T5 to T7 of M25, T4 of M24 and T9 of M19 ran on 2026-12-25 (2026-12-24 PST) and passed; in T9 C7 and C8 are met by the wording of the plan and by D39 with the subscriptions of T7, one pair of cuts having been repeated once. The change is on `origin/master` at `0d92751` and its record at `ea1db1f`, and M19, M24 and M25 are Complete on 2026-12-25.
+Next session entry point: the release `0.2.0` (M14) is complete by D37 on 2026-12-20, and no unit is open in the Milestone section: Release Verification 1 to 10 passed, the annotated tag `0.2.0` (object `8b567dc`, naming `547eed7`) and the GitHub release `0.2.0` exist, and the document of the next line `0.2.1` is not opened because no work is assigned to it. M1 to M6, M10, M12, M13, M14 and M15 are complete, and M11 was retired into item 2 of M14 by D21. M15, the revision of the pages under `docs/` to `0.2.0`, is on `origin/master` at `321a8df`. The work that remains is in the Backlog: M7 is Conditional and M8 and M9 are Deferred, each on its dated decision; M16, the checks of the book build, is Complete on `origin/master` at `13c4bd8`; M17 and M18 are two defects of the code that the survey of the documents found. M17 was Complete on 2026-12-22 (2026-12-21 PST): T1 to T4 passed, and its change is on `origin/master` at `83fbce1`; D49 (2026-12-25) opened it again for one change of its tool, which is on `origin/master` at `130d4cf`, and it is Complete again on 2026-12-25. M18 is Complete on 2026-12-22 (2026-12-21 PST): T1 passed, T2 was observed, and its change is on `origin/master` at `6f324be`. M20, the definitions of a lost request in the performance reference (D41, found by M17), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `ae0e8e6`. M21, the pass of `device_sweep` that does not end on a refused authentication (D42, found by the plan review of M20), is Complete on 2026-12-22: T1 and T2 passed, and its change is on `origin/master` at `540f6d8`. M19, the comparison of the release with the installed legacy module in numbers (D38), landed its results on 2026-12-24 and was opened again by D48 for T9, with which it is Complete on 2026-12-25: G2, the legacy IOC, is Complete on 2026-12-21 (2026-12-20 PST), its plan is accepted and authorized by the owner on 2026-12-21 (2026-12-20 PST) with the comparison criteria C1 to C8, and T1 to T4 ran on 2026-12-21 (2026-12-20 PST): C1 to C6 are met and C7 and C8 are not met. T5, four more cuts of the link of PDU2 per module, and T6, a trial of the loss of PDU1 made at the relay, ran on 2026-12-21: C7 and C8 stay not met by the wording of the plan, and the amounts of T5 lie inside the spread recorded with no cut and between cuts. By D39 (2026-12-21) the owner revised one clause of C7 and one of C8, and both are met by it. The owner named one further run, a cut of the link of PDU1; after the owner swapped the cables of the two units it ran as T7 on 2026-12-22: with the two units exchanged, C8 is not met by the wording of the plan and by D39, and C7 is met after the correction of its measurement in Scope (not met before it). C8 is settled by T8, which ran on 2026-12-24 (2026-12-23 PST) with `EngineTime` in a subscription of its own (D47): it is met by D39 in the six cuts, the change is on `origin/master` at `400cfb0` and its record at `a325879`. M22, the immediate second request after a reply that cannot be parsed (D43, found by T7 of M19), is Complete on 2026-12-23: T1 to T5 passed, and its change is on `origin/master` at `4e871e3`. M23, the wait for the timeout after a reply to the read at the open of a session (D44, found by T7 of M19), is Complete on 2026-12-24 (2026-12-23 PST): T1 to T3 passed, and its change is on `origin/master` at `8bdba9d`. M24, a session that is kept when the deadline of a GET passes, was Deferred by D45 and taken up again by D46: T1 to T3 passed, and its change is on `origin/master` at `400cfb0`; D48 adds T4 on a laboratory unit. By D40 (2026-12-21) the programs of the session that M19 used become tools of the repository in a work unit of their own after that run; that unit is M26, created on 2026-12-25; D50 decided its open questions, and its plan is accepted and authorized on 2026-12-25. M26 is Complete: T1 to T5 passed on 2026-12-26 (2026-12-25 PST), and its change is on `origin/master` at `f8a99e6`. D51 (2026-12-26) decided its two questions: the copy of the fixture proxy that the Closure Evidence of M22 and M23 names gets its tracked form in M27, which D4 of `docs/milestone-0.2.1.md` took into the release `0.2.1` as its M2, and the table of changed copies names every check of the test. Beside M26, a next session starts only on the owner's word: it accepts a plan from the Backlog, or assigns work to a new release line, whose document opens through the release cycle. The Rocky Linux 8.10 guests that G1 and Release Verification 10 used stay with the provider session, whose owner decides their shutdown and removal. M25, the first values of a unit that answers again (D46), landed on `origin/master` at `400cfb0` with T1 to T4 passed. By D48 (2026-12-24) M19, M24 and M25 were opened again: the mark `first` of a record link is made (M25, steps 6 and 7), and T5 to T7 of M25, T4 of M24 and T9 of M19 ran on 2026-12-25 (2026-12-24 PST) and passed; in T9 C7 and C8 are met by the wording of the plan and by D39 with the subscriptions of T7, one pair of cuts having been repeated once. The change is on `origin/master` at `0d92751` and its record at `ea1db1f`, and M19, M24 and M25 are Complete on 2026-12-25.
 
 
 ## Scope
@@ -102,6 +102,7 @@ The release line `0.2.0` takes up what `0.1.0` left unfinished and the known lim
 | 0.2.0 / M9 | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | this synchronization commit | this synchronization commit |
 | 0.2.0 / M11 | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | this synchronization commit | this synchronization commit |
 | 0.2.0 / M12 | 0.2.0, `docs/milestone-0.2.0.md` Backlog, master | 0.2.0, `docs/milestone-0.2.0.md` Milestone, master | this synchronization commit | this synchronization commit |
+| 0.2.0 / M27 | `docs/milestone-0.2.0.md`, master | `docs/milestone-0.2.1.md`, master | this synchronization commit | this synchronization commit |
 
 ### Milestone Details
 
@@ -930,7 +931,6 @@ Superseded Plan Artifacts: none
 | Performance | M25 | First values of a unit that answers again | Milestone | Complete | No | D46 | After a silence the first valid value of each subscription needs one small request, the values of a reply are on their records without the wait for the other replies, and without the change they wait; [detail](#m25---first-values-of-a-unit-that-answers-again) |
 | Performance | M19 | Comparison of 0.2.0 with the legacy module in numbers | Milestone | Complete | No | G2, D38, D39 | The recorded numbers of both modules are collected in one table, and the numbers of a new session of both modules for the steady state, the start of the IOC and one link cut are recorded beside the comparison criteria that the owner fixed beforehand, each marked met or not met, and C7 and C8 also by their revision D39; [detail](#m19---comparison-of-020-with-the-legacy-module-in-numbers) |
 | Performance | M26 | Programs of the comparison session as tools of the repository | Milestone | Complete | No | G2, D40, D50, D51 | The switches of the relay, the measures of a start, of a return and of a time window, and the programs of the comparison with the legacy module are tracked tools, each gives on the retained runs the numbers that the register records, and without each tool's rule its check fails; [detail](#m26---programs-of-the-comparison-session-as-tools-of-the-repository) |
-| Performance | M27 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | Not started | Yes | M22, M23, D51 | The cases of M22 and M23 for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m27---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
 
 ### Backlog Details
 
@@ -2181,67 +2181,6 @@ Superseded Plan Artifacts: none
 - Tracked tool in place of each program that the Verification Results of M19 and of M22 to M25 call kept outside the repository: the analysis program of T3 of M19 is `start_times.pl`, for its times and for its count of error lines; the copy of `udp_relay.pl` that does not forward requests, of T6 of M19 and T7 of M25, is `udp_relay.pl` with `drop-<label>`; the copy that passes replies on late, of T4 of M24, is `udp_relay.pl` with `delay-<label>`. Those records stay as they were written.
 - The Closure Evidence of M22 and of M23 names two more: the copy of `udp_relay.pl` that cuts the last byte off a reply is `udp_relay.pl` with `damage-<label>`; the copy of the fixture proxy that damages the PDU of a reply of SNMPv1 or SNMPv2c is not a program of the Scope of this unit; by D51 it gets its tracked form in M27.
 - Landing: the commit `f8a99e6` holds the change. On 2026-12-26T09:16Z (2026-12-26 01:16 PST), after a fetch, `origin/master` was at `f8a99e6`, with the 16 paths of the commit.
-
-#### M27 - Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c
-
-Origin: 0.2.0 / M27
-Identity History: none
-GitHub Issue: none
-Status: Not started
-
-##### Summary
-
-The Closure Evidence of M22 and of M23 shows the second request after an unreadable reply for SNMPv1 and SNMPv2c with a copy of `tests/rewrite/helpers/udp_fault.py` that the repository does not hold. The tracked proxy cuts the last byte off a reply; for a message of SNMPv1 or SNMPv2c the copy changed the tag of the request identifier inside the PDU, so that the message is read and its PDU is not. A later reader cannot repeat those two showings. D51 gives the change of the proxy a unit of its own.
-
-##### Scope
-
-- `tests/rewrite/helpers/udp_fault.py`: in the modes that make a reply unreadable, a reply of SNMPv1 or SNMPv2c gets a damaged PDU in place of the cut, as the copy of the session did; a reply of SNMPv3 is cut as now.
-- The cases of M22 and M23 for SNMPv1 and SNMPv2c, in the test programs that hold their SNMPv3 cases: the second request after one unreadable reply, and the second read of the message size after one unreadable reply.
-
-Out of scope: a change of the module, the relay `udp_relay.pl` and its switch `damage`, and a run on a unit.
-
-##### Completion Criteria
-
-- The cases run from the tree with no file outside the repository.
-- On the tree the second request leaves without waiting for the timeout, for SNMPv1 and for SNMPv2c.
-- On a build of the commit before the change of M22, and of the commit before the change of M23, the case of that change fails.
-- The tests that use `udp_fault.py` pass as before the change.
-
-##### Dependencies And Decisions
-
-- M22 and M23 are Complete; their changes are what the cases show.
-- D51 (2026-12-26) places this work here.
-
-##### Implementation Plan
-
-Plan Status: draft
-Plan Acceptance: none
-Implementation Authorization: none
-Superseded Plan Artifacts: none
-
-1. In `tests/rewrite/helpers/udp_fault.py`, damage the PDU of a reply of SNMPv1 or SNMPv2c in the modes that cut a reply. Closed by T1 and T3.
-2. Add the cases of SNMPv1 and SNMPv2c beside the SNMPv3 cases of M22 and M23. Closed by T1 and T2.
-3. Run T1 to T3.
-
-##### Test Plan
-
-| Label | Layer | Method | Environment | Expected Result |
-| --- | --- | --- | --- | --- |
-| T1 | Fixture | The added cases on the tree | Linux host, fixture agent | Each case passes: the second request leaves at once and the records have their values |
-| T2 | Fixture | The added cases on a build of the commit before the change of M22 and on one of the commit before the change of M23 | Linux host, fixture agent | The case of each change fails on the build before it |
-| T3 | Fixture | The existing tests of `tests/rewrite` that use `udp_fault.py` | Linux host, fixture agent | They pass as on the tree before the change |
-
-##### Verification Results
-
-| Label | Observed At | Environment | Result | Evidence |
-| --- | --- | --- | --- | --- |
-| T1 | pending | pending | pending | pending |
-| T2 | pending | pending | pending | pending |
-| T3 | pending | pending | pending | pending |
-
-##### Closure Evidence
-
-- none
 
 ## History
 

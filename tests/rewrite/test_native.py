@@ -4,6 +4,7 @@
 import argparse
 import copy
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -284,7 +285,7 @@ class Runner:
                 str(paths["community"]), str(paths["auth"]), str(paths["privacy"]), user]
         return self.invoke(name, argv, expected)
 
-    def fault(self, name, family, peer, mode, delay_ms=None, read_attempts=None, mutations=None):
+    def fault(self, name, family, peer, mode, delay_ms=None, read_attempts=None, mutations=None, damage_pdu=False):
         argv = [sys.executable, str(ROOT / "tests/rewrite/helpers/udp_fault.py"), "--family", str(family),
                 "--agent-port", peer.rsplit(":", 1)[1], "--mode", mode]
         if delay_ms is not None:
@@ -293,6 +294,8 @@ class Runner:
             argv += ["--read-attempts", str(read_attempts)]
         if mutations is not None:
             argv += ["--mutations", str(mutations)]
+        if damage_pdu:
+            argv += ["--damage-pdu"]
         stdout = (self.output / (name + ".stdout")).open("wb")
         stderr = (self.output / (name + ".stderr")).open("wb")
         child = subprocess.Popen(argv, stdout=stdout, stderr=stderr, env=self.env)
@@ -554,11 +557,14 @@ def unreadable_size_cases(runner, helper, driver):
     timeout_ns, value, configured = 100000000, 700, 1472
     # name, replies that the proxy cuts off (0: all), value read, size used, reads sent
     cases = (("size-unreadable-once", 1, value, value, 2), ("size-unreadable-always", 0, 0, configured, 3))
-    for case, mutations, read, used, sends in cases:
-        name = "adapter-ipv4-" + case
+    # adapter_configuration takes 2 for SNMPv2c. A reply of SNMPv1 or SNMPv2c is damaged inside its PDU.
+    versions = ((3, ""), (1, "-v1"), (2, "-v2c"))
+    for (case, mutations, read, used, sends), (version, suffix) in itertools.product(cases, versions):
+        name = "adapter-ipv4-" + case + suffix
         peer, paths = runner.agent(4, size=value)
-        target, proxy_child = runner.fault(name + "-proxy", 4, peer, "malformed-size", read_attempts=sends, mutations=mutations)
-        config, document = adapter_configuration(runner, name, 4, target, paths, version=3)
+        target, proxy_child = runner.fault(name + "-proxy", 4, peer, "malformed-size", read_attempts=sends,
+                                           mutations=mutations, damage_pdu=version != 3)
+        config, document = adapter_configuration(runner, name, 4, target, paths, version=version)
         document["profiles"][0]["maxMessageSize"] = configured
         write_json(config, document)
         events = runner.invoke(name, [driver, "settle", str(config), helper, "Main"])
@@ -570,6 +576,9 @@ def unreadable_size_cases(runner, helper, driver):
         identity = [e for e in events if e.get("event") == "identity"]
         results = [e for e in events if e.get("event") == "result"]
         runner.check(name + ":reply-cut-by-the-proxy", any(e.get("event") == "fault_size_read_mutation" for e in packets))
+        if version != 3:
+            damage = sorted({e.get("damage") for e in packets if e.get("event") == "fault_size_read_mutation"})
+            runner.check(name + ":reply-damaged-inside-its-pdu", damage == ["request-id-tag"], actual=damage)
         runner.check(name + ":value-read", len(identity) == 1 and identity[0].get("unit_message_size") == read,
                      actual={"expected": read, "identity": [e.get("unit_message_size") for e in identity]})
         runner.check(name + ":size-used", len(identity) == 1 and identity[0].get("message_size") == used,

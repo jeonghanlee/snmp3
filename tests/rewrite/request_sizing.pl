@@ -48,6 +48,11 @@ my %CASES = (
     'unreadable-once' => { version => '3', proxy => 'malformed', retries => 1, last => $OID_VALUE, engine => 1,
         event => 'fault_mutation', sends => [ 'below', 'any' ],
         rounds => [ [0, 0, '', ''], [0, 0, '', ''] ] },
+    # The same for SNMPv1 and SNMPv2c, whose reply must be damaged inside its PDU for the library to count it.
+    'unreadable-once-v1' => { version => '1', proxy => 'malformed', damage_pdu => 1, retries => 1, last => $OID_VALUE,
+        event => 'fault_mutation', sends => [ 'below', 'any' ], rounds => [ [0, 0, '', ''], [0, 0, '', ''] ] },
+    'unreadable-once-v2c' => { version => '2c', proxy => 'malformed', damage_pdu => 1, retries => 1, last => $OID_VALUE,
+        event => 'fault_mutation', sends => [ 'below', 'any' ], rounds => [ [0, 0, '', ''], [0, 0, '', ''] ] },
     # Every reply is lost: one immediate second send, then the retry of the library at its timeout, and no other.
     'unreadable-always' => { version => '3', proxy => 'malformed', mutations => 0, retries => 1, last => $OID_VALUE,
         engine => 1, event => 'fault_mutation', sends => [ 'below', 'atleast' ],
@@ -78,7 +83,8 @@ sub command_proxy {
     my ($case) = @_;
     exists $CASES{$case} or die "unknown case $case\n";
     my $spec = $CASES{$case};
-    print $spec->{proxy} eq '' ? "\n" : "--mode $spec->{proxy} --mutations " . ($spec->{mutations} // 1) . "\n";
+    my $damage = $spec->{damage_pdu} ? ' --damage-pdu' : '';
+    print $spec->{proxy} eq '' ? "\n" : "--mode $spec->{proxy} --mutations " . ($spec->{mutations} // 1) . "$damage\n";
     return 0;
 }
 
@@ -230,6 +236,10 @@ sub command_drive {
         if (defined $spec->{event}) {
             my $count = grep { $_->{event} eq $spec->{event} } @events;
             check($run, "proxy-$spec->{event}-occurred", $count > 0 ? 'yes' : 'no', 'yes');
+        }
+        if ($spec->{damage_pdu}) {
+            my %damage = map { $_->{damage} => 1 } grep { $_->{event} eq $spec->{event} } @events;
+            check($run, 'proxy-damaged-the-pdu', join(',', sort keys %damage), 'request-id-tag');
         }
         if (defined $spec->{sends}) {
             my @at = map { $_->{monotonic_ns} / 1e6 } grep { $_->{event} eq 'fault_request' && !$_->{discovery} } @events;

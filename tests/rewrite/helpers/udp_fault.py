@@ -16,6 +16,11 @@ delivered to the client that is not a REPORT which makes an SNMPv3 session send 
 clock or names the engine ID; after a wrong digest it does not). A response belongs to it when it answers one of those
 requests: the message ID of SNMPv3 and the request ID of the other versions are the identity, because an SNMPv3 request is
 encrypted and shows no object.
+
+malformed and malformed-size make a reply unreadable by cutting its last byte. The library counts such a reply of
+SNMPv3 as one that it cannot parse, but not one of SNMPv1 or SNMPv2c. With --damage-pdu a reply of SNMPv1 or SNMPv2c
+keeps its length and gets another tag on the request ID inside its PDU, which the library does count. The events
+fault_mutation and fault_size_read_mutation name the damage made: cut or request-id-tag.
 """
 
 import argparse
@@ -43,6 +48,18 @@ CONTROL_MODES = ("pass", "drop-all", "drop-protected", "duplicate", "error-statu
 def exchange_key(metadata):
     """The identity that a request and its response share: the message ID of SNMPv3, else the request ID."""
     return metadata.get("message_id") if metadata.get("version") == 3 else metadata.get("request_id")
+
+
+def unreadable(packet, damage_pdu):
+    """A copy of a reply that the library cannot parse, and the name of the damage made."""
+    _, pdu, _, metadata = parse(packet)
+    if not damage_pdu or metadata["version"] == 3:
+        return packet[:-1], "cut"
+    # The PDU of SNMPv1 and SNMPv2c ends the message, and its first field is the request ID.
+    position = len(packet) - len(pdu["body"])
+    if packet[position:] != pdu["body"] or packet[position] != 2:
+        raise ValueError("no request ID at the start of the PDU")
+    return packet[:position] + b"\x05" + packet[position + 1:], "request-id-tag"
 
 
 def stop(_signal, _frame):
@@ -192,6 +209,8 @@ def main():
     parser.add_argument("--delay-ms", type=int, default=75)
     parser.add_argument("--read-attempts", type=int, default=2,
                         help="most requests of a client that belong to the size read: the request and its retries")
+    parser.add_argument("--damage-pdu", action="store_true",
+                        help="for malformed and malformed-size: damage the PDU of an SNMPv1 or SNMPv2c reply in place of the cut")
     parser.add_argument("--mutations", type=int, default=1,
                         help="responses of each client that a mutating mode changes, from the first one: those of the size read "
                              "for malformed-size, those of the application requests for the others; 0: all")
@@ -275,8 +294,9 @@ def main():
                         elif args.mode == "malformed-size" and (not args.mutations or
                                                                 mutated.get(client, 0) < args.mutations):
                             mutated[client] = mutated.get(client, 0) + 1
-                            listener.sendto(packet[:-1], client)
-                            emit("fault_size_read_mutation", length=len(packet) - 1)
+                            damaged, damage = unreadable(packet, args.damage_pdu)
+                            listener.sendto(damaged, client)
+                            emit("fault_size_read_mutation", length=len(damaged), damage=damage)
                         else:
                             listener.sendto(packet, client)
                             if metadata.get("report_cause") not in RESEND_CAUSES:
@@ -344,8 +364,8 @@ def main():
                             listener.sendto(packet, client)
                             emit("fault_duplicate", length=len(packet))
                         elif mode == "malformed":
-                            packet = packet[:-1]
-                            emit("fault_mutation", mode=mode, length=len(packet))
+                            packet, damage = unreadable(packet, args.damage_pdu)
+                            emit("fault_mutation", mode=mode, length=len(packet), damage=damage)
                         else:
                             packet = mutate(packet, mode)
                             emit("fault_mutation", mode=mode, length=len(packet))
