@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M1 and M2 are Complete on `origin/master`; the release unit of `0.2.1` is not yet in this register and is added through the release cycle on the owner's word.
+Next session entry point: M3 is In progress under its accepted plan; Release Verification 1 to 7 run on the candidate `21429ca`.
 
 ## Milestone
 
@@ -17,6 +17,8 @@ Next session entry point: M1 and M2 are Complete on `origin/master`; the release
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | Complete | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
 | Tests | M2 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | Complete | No | D4 | The cases of the second send and of the second size read for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m2---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
+| Release | M3 | Release 0.2.1 | Milestone | In progress | No | M1, M2, G1 | Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded; [detail](#m3---release-021) |
+| Release | G1 | Rocky Linux 8.10 guest for Release Verification 4 | External gate | Complete | No | | The session that provides virtual machines has given the guest of the matrix; [detail](#g1---rocky-linux-810-guest-for-release-verification-4) |
 
 ### Decisions
 
@@ -155,6 +157,138 @@ A run is repeated only when the environment made it Incomplete or after the byte
 
 - The second-person pass of 2026-12-26 returned no finding above its severity floor after its findings were applied.
 - Landing: the commit `379be26` holds the change. On 2026-12-27T21:39Z (2026-12-27 13:39 PST), after a fetch, `origin/master` was at `379be26`, with the 5 paths of the commit.
+
+#### M3 - Release 0.2.1
+
+Origin: 0.2.1 / M3
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+The release `0.2.1` holds every change of `master` after the tag `0.2.0` (D1): the changes of M15 to M26 of the release line `0.2.0` and M1 and M2 of this document.
+
+##### Scope
+
+- The final candidate on EPICS Base 7.0.10 and 7.0.11: the matrix of `tests/rewrite/run_matrix.py` with every stage, the whole negative-control table, and the tests of `tests/performance` and `tests/book`.
+- One device run on the two laboratory units with GET requests only.
+- The version change: the `0.2.1` entry of `CHANGELOG.md`, and the places that name the release or the Base as an example.
+- The tag, the GitHub release and an installation from the tag on a clean host.
+
+Out of scope: M7, M8 and M9; new criteria for the device run; a SET on a unit and a cut of a link.
+
+##### Completion Criteria
+
+- Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded.
+
+##### Dependencies And Decisions
+
+- D1 (2026-12-26) takes the release from `master`. M1 and M2 come first.
+- G1: the Rocky Linux 8.10 runs need a guest of the session that provides virtual machines. Resume as In progress. Release Verification 1 to 3 and 5 to 7 do not depend on it and run meanwhile.
+- The device run uses the laboratory units under the authority of their owner.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-27, with the three matrix runs, the device run of GET requests only and the Rocky Linux 8.10 guests
+Implementation Authorization: 2026-12-27, items 1 to 3; each Release Execution action under its own delegation
+Superseded Plan Artifacts: none
+
+1. The candidate is the commit `21429ca`; Release Verification 1 to 7 on it.
+2. The version change, with its commit and push (Release Execution 1), then Release Verification 8.
+3. The tag (Release Execution 2 and 3) and the GitHub release (Release Execution 4), each under its own authority, then Release Verification 9; a clean Rocky Linux 8.10 guest asked of the session that provides virtual machines, then Release Verification 10.
+
+##### Integrated Verification
+
+| Source Check | Re-run Trigger | Shared Surface | Release Verification Label | Expected Result | Result Evidence |
+| --- | --- | --- | --- | --- | --- |
+| M1 / T1 | A later change of the source or of the tests | The whole module | Release Verification 2 | As M1 / T1 | pending |
+| M1 / T2 | A later change of the source or of the tests | The whole module | Release Verification 3 | As M1 / T2 | pending |
+| M2 / T1 | A later change of the fault proxy or of its tests | `udp_fault.py` | Release Verification 2 | The six cases pass | pending |
+
+##### Production Environment Tests
+
+| Release Verification Label | Timing | System | Version | Architecture | Deployment Path | Method | Expected Result | Evidence |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Release Verification 7 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | The module built on Base 7.0.11 as in M1. One steady run of 300 s and one hold of 480 s with a loss of 300 s of one unit made at its relay, by `compare_hold.bash`, judged by `compare_judge.bash`; GET only | No alarm event and no error line in the steady run; the four checks of `link_check.pl` pass in the hold | pending |
+| Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.1 | x86_64 | the installation procedure page, from the tag `0.2.1` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | pending |
+
+##### Version Changes
+
+| Field | File | Before | Planned After | Pre-check | Pre-check Label | Post-check | Post-check Label |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Release entry | `CHANGELOG.md` | `Unreleased` | `0.2.1`, with the tools of the measurements, the checks of the book and the fixture option added | Read the first heading | Release Verification 1 | Read the first heading and the entry | Release Verification 8 |
+| Release tag of the example | `docs/installation-procedure.md` | `0.2.0`, with the sentence on its Base | `0.2.1` | Read the step | Release Verification 1 | Read the step | Release Verification 8 |
+| Base version of the report line | `docs/start-ioc-procedure.md`, `docs/snmp-rewrite-contract.md`, `docs/snmp-worker-reference.md` | `snmp3: Base 7.0.10;` | the example lines unchanged, each with the sentence `The version is that of the EPICS Base that built the module.` | `grep -rn 'snmp3: Base' docs` | Release Verification 1 | The same | Release Verification 8 |
+| Work register link and verified products | `docs/introduction.md` | the link to `milestone-0.2.0.md`; no row of `0.2.1` | the link to `milestone-0.2.1.md`, and a row of the verified products of `0.2.1` with the environments of Release Verification 2 to 4 | Read the two places | Release Verification 1 | The same | Release Verification 8 |
+
+##### Release Execution
+
+| Step | Action | Authorization | Expected Result | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | Commit the version change and push it | Commit and Push scopes | The release commit on `origin/master` | pending |
+| 2 | Create the annotated tag `0.2.1` | Tag create scope | The tag exists locally | pending |
+| 3 | Push the tag `0.2.1` | Tag push scope | The tag exists on `origin` | pending |
+| 4 | Create the GitHub release `0.2.1` | Release scope | The release object exists | pending |
+
+##### Release Verification Plan
+
+| Label | Layer | Timing | Method | Environment | Expected Result | Evidence Target |
+| --- | --- | --- | --- | --- | --- | --- |
+| Release Verification 1 | Version | pre-change | Read the fields of Version Changes | repository | The values of Before | command output |
+| Release Verification 2 | Whole product | pre-change | `tests/rewrite/run_matrix.py` with every stage on the candidate, and `run_independence.py`, which the matrix does not run | Debian 13 host, Base 7.0.10 | Every cell passes | `cells.tsv` |
+| Release Verification 3 | Whole product | pre-change | The same as Release Verification 2 | Debian 13 host, Base 7.0.11 built as in M1 | Every cell passes | `cells.tsv` |
+| Release Verification 4 | Whole product | pre-change | The same | Rocky Linux 8.10 guest, Base 7.0.10 | Every cell that its policy runs passes | `cells.tsv` |
+| Release Verification 5 | Negative controls | pre-change | The whole negative-control table by `tests/rewrite/controls.pl --all`, as M12 / T2 of the line `0.2.0` | Debian 13 host, sanitizer products | Every row is killed | `results.json` of the runner |
+| Release Verification 6 | Tools | pre-change | The tests and the changed copies of `tests/performance` and of `tests/book` | Debian 13 host | Every check passes and every copy fails its check | run logs |
+| Release Verification 7 | Device | pre-change | As in Production Environment Tests | Laboratory IOC | As there | numbers recorded in the result |
+| Release Verification 8 | Version | post-change | Read the fields of Version Changes; `git diff --stat` from the candidate | repository | The values of Planned After; only the files of Version Changes and this register differ | command output |
+| Release Verification 9 | Release objects | post-release | `git ls-remote --tags origin refs/tags/0.2.1 'refs/tags/0.2.1^{}'` and `gh release view 0.2.1` | repository and GitHub | Tag and release on the release commit | command output |
+| Release Verification 10 | Installation | post-release | As in Production Environment Tests | Clean Rocky Linux 8.10 guest | As there | installation record |
+
+##### Release Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| Release Verification 1 | Not run | none | Pending | none |
+| Release Verification 2 | Not run | none | Pending | none |
+| Release Verification 3 | Not run | none | Pending | none |
+| Release Verification 4 | Not run | none | Pending | none |
+| Release Verification 5 | Not run | none | Pending | none |
+| Release Verification 6 | Not run | none | Pending | none |
+| Release Verification 7 | Not run | none | Pending | none |
+| Release Verification 8 | Not run | none | Pending | none |
+| Release Verification 9 | Not run | none | Pending | none |
+| Release Verification 10 | Not run | none | Pending | none |
+
+##### Closure Evidence
+
+- none
+
+#### G1 - Rocky Linux 8.10 guest for Release Verification 4
+
+Origin: 0.2.1 / G1
+GitHub Issue: none
+Status: Complete
+
+##### Summary
+
+The release verification runs the matrix on a Rocky Linux 8.10 guest (Release Verification 4). No guest exists for this release. The session that provides virtual machines gives it. M3 depends on it.
+
+##### Completion Criteria
+
+- The guest of the matrix exists and is reachable. The clean guest of Release Verification 10 is not part of this gate; step 3 of the plan of M3 asks for it after the tag.
+
+##### Verification Results
+
+| Observed At | Result | Evidence |
+| --- | --- | --- |
+| 2026-12-27T23:53Z (2026-12-27 15:53 PST) | Passed: the guest is running and accepts SSH with a key; it reports Rocky Linux 8.10, kernel 4.18.0-553.el8_10 and 2 CPUs | `cat /etc/rocky-release; uname -r; nproc` over SSH |
+
+##### Closure Evidence
+
+- The guest is provided and reachable (Verification Results); it is provided until 2026-12-28T20:00Z (2026-12-28 12:00 PST).
 
 ## Backlog
 
