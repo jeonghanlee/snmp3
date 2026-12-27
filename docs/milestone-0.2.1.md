@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M1 is Complete; M2 is In progress with T1 to T3 passed, and its commit and landing are still due; the release unit of `0.2.1` is not yet in this register.
+Next session entry point: M1 and M2 are Complete on `origin/master`; the release unit of `0.2.1` is not yet in this register and is added through the release cycle on the owner's word.
 
 ## Milestone
 
@@ -16,7 +16,7 @@ Next session entry point: M1 is Complete; M2 is In progress with T1 to T3 passed
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | Complete | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
-| Tests | M2 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | In progress | No | D4 | The cases of the second send and of the second size read for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m2---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
+| Tests | M2 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | Complete | No | D4 | The cases of the second send and of the second size read for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m2---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
 
 ### Decisions
 
@@ -97,7 +97,7 @@ Superseded Plan Artifacts: none
 Origin: 0.2.0 / M27
 Identity History: M27 of `docs/milestone-0.2.0.md` to M2
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -153,7 +153,8 @@ A run is repeated only when the environment made it Incomplete or after the byte
 
 ##### Closure Evidence
 
-- none
+- The second-person pass of 2026-12-26 returned no finding above its severity floor after its findings were applied.
+- Landing: the commit `379be26` holds the change. On 2026-12-27T21:39Z (2026-12-27 13:39 PST), after a fetch, `origin/master` was at `379be26`, with the 5 paths of the commit.
 
 ## Backlog
 
