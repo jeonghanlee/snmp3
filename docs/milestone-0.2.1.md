@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M3 is In progress under its accepted plan; Release Verification 1 to 7 run on the candidate `21429ca`.
+Next session entry point: M3 is In progress; the control table is repaired, and Release Verification 1 to 7 run again on the first commit that holds it.
 
 ## Milestone
 
@@ -195,7 +195,7 @@ Plan Acceptance: 2026-12-27, with the three matrix runs, the device run of GET r
 Implementation Authorization: 2026-12-27, items 1 to 3; each Release Execution action under its own delegation
 Superseded Plan Artifacts: none
 
-1. The candidate is the commit `21429ca`; Release Verification 1 to 7 on it.
+1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST).
 2. The version change, with its commit and push (Release Execution 1), then Release Verification 8.
 3. The tag (Release Execution 2 and 3) and the GitHub release (Release Execution 4), each under its own authority, then Release Verification 9; a clean Rocky Linux 8.10 guest asked of the session that provides virtual machines, then Release Verification 10.
 
@@ -252,8 +252,8 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | Release Verification 1 | Not run | none | Pending | none |
-| Release Verification 2 | Not run | none | Pending | none |
-| Release Verification 3 | Not run | none | Pending | none |
+| Release Verification 2 | 2026-12-27T21:54Z to 2026-12-28T01:13Z (2026-12-27 13:54 to 17:13 PST) | Debian 13 host, Base 7.0.10, a clone at `21429ca` | Fail | `run_matrix.py` with every stage: 96 cells PASS, and `ctl-d7-controls` and `ctl-shutdown-controls` FAIL. In the two cells no row survived and six rows were Incomplete: the text that a row of `tests/rewrite/mutations/controls.json` changes is found twice or not at all in the source of the candidate (`binding-lookup-component`, `binding-lookup-qualification`, `binding-lookup-record`, `queued-deadline-restart`, `admit-signal-omitted`, `nonisolated-late-entry`). `run_independence.py` ended with status 0 |
+| Release Verification 3 | 2026-12-28T01:14Z to 04:36Z (2026-12-27 17:14 to 20:36 PST) | Debian 13 host, Base 7.0.11 built as in M1, a clone at `21429ca` | Fail | `run_matrix.py` with every stage: 96 cells PASS, and `ctl-d7-controls` and `ctl-shutdown-controls` FAIL, as in Release Verification 2. `run_independence.py` ended with status 0 |
 | Release Verification 4 | Not run | none | Pending | none |
 | Release Verification 5 | Not run | none | Pending | none |
 | Release Verification 6 | Not run | none | Pending | none |

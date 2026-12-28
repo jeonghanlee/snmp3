@@ -238,8 +238,8 @@
    "edits": [
     {
      "file": "snmp3App/src/Scheduler.cpp",
-     "old": "auto id=*it; auto& g=*a.generations.at(id);",
-     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;"
+     "old": "auto id=*it; auto& g=*a.generations.at(id);\n        if(g.command.deadline>nowUs) { ++it; continue; }",
+     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;\n        if(g.command.deadline>nowUs) { ++it; continue; }"
     },
     {
      "file": "snmp3App/src/Scheduler.cpp",
@@ -263,8 +263,8 @@
    "edits": [
     {
      "file": "snmp3App/src/Scheduler.cpp",
-     "old": "auto id=*it; auto& g=*a.generations.at(id);",
-     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;"
+     "old": "auto id=*it; auto& g=*a.generations.at(id);\n        if(g.command.deadline>nowUs) { ++it; continue; }",
+     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;\n        if(g.command.deadline>nowUs) { ++it; continue; }"
     },
     {
      "file": "snmp3App/src/Scheduler.cpp",
@@ -288,8 +288,8 @@
    "edits": [
     {
      "file": "snmp3App/src/Scheduler.cpp",
-     "old": "auto id=*it; auto& g=*a.generations.at(id);",
-     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;"
+     "old": "auto id=*it; auto& g=*a.generations.at(id);\n        if(g.command.deadline>nowUs) { ++it; continue; }",
+     "new": "auto id=*it; auto& g=*a.generations.lower_bound(Key(id.first,0))->second;\n        if(g.command.deadline>nowUs) { ++it; continue; }"
     },
     {
      "file": "snmp3App/src/Scheduler.cpp",
@@ -318,18 +318,18 @@
     },
     {
      "file": "snmp3App/src/Scheduler.cpp",
-     "old": "if(initial.command.deadline<=nowUs)return d;",
-     "new": "if(initial.command.deadline<=nowUs && !initial.behind)return d;"
+     "old": "if(a.generations.at(a.queue.front())->command.deadline<=nowUs)return d;",
+     "new": "if(a.generations.at(a.queue.front())->command.deadline<=nowUs && !a.generations.at(a.queue.front())->behind)return d;"
     },
     {
      "file": "snmp3App/src/Scheduler.cpp",
-     "old": "if(g.command.deadline<=nowUs || !compatible(first.first,id.first,initial,g)",
-     "new": "if((g.command.deadline<=nowUs && !g.behind) || !compatible(first.first,id.first,initial,g)"
+     "old": "if(g.command.deadline<=nowUs || !compatible(first,id.first,initial,g)",
+     "new": "if((g.command.deadline<=nowUs && !g.behind) || !compatible(first,id.first,initial,g)"
     },
     {
      "file": "snmp3App/src/Scheduler.cpp",
-     "old": "for(auto id:a.active) { a.generations.at(id)->active=true;",
-     "new": "for(auto id:a.active) { auto& moved=*a.generations.at(id); if(moved.behind && moved.command.deadline<=nowUs)moved.command.deadline=ipc::add(nowUs,1000000); moved.active=true;"
+     "old": "for(const auto& id:a.active)a.generations.at(id)->active=true;",
+     "new": "for(auto id:a.active) { auto& moved=*a.generations.at(id); if(moved.behind && moved.command.deadline<=nowUs)moved.command.deadline=ipc::add(nowUs,1000000); moved.active=true; }"
     }
    ],
    "products": [
@@ -2956,8 +2956,8 @@
    "edits": [
     {
      "file": "snmp3App/src/Runtime.cpp",
-     "old": "auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs()); wake.signal(); return admitted;",
-     "new": "auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs()); return admitted;"
+     "old": "auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs(),subscription,marked); wake.signal(); return admitted;",
+     "new": "auto admitted=owner->admit(handles,payload,budgetMs,monotonicUs(),subscription,marked); return admitted;"
     }
    ],
    "products": [
@@ -3176,8 +3176,8 @@
    "edits": [
     {
      "file": "snmp3App/src/Request.cpp",
-     "old": "if(!self.entryOpen) {",
-     "new": "if(false && !self.entryOpen) {"
+     "old": "if(!self.entryOpen) {\n            context.callbackState=CallbackState::Inert;",
+     "new": "if(false && !self.entryOpen) {\n            context.callbackState=CallbackState::Inert;"
     }
    ],
    "products": [
