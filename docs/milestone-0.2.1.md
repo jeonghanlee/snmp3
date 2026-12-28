@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M3 is In progress; the control table is repaired, and Release Verification 1 to 7 run again on the first commit that holds it.
+Next session entry point: M4 is In progress with T1 and T2 passed, and its commit and landing are still due; M3 is In progress and its matrix runs start again on the commit that holds M4.
 
 ## Milestone
 
@@ -17,7 +17,8 @@ Next session entry point: M3 is In progress; the control table is repaired, and 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | Complete | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
 | Tests | M2 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | Complete | No | D4 | The cases of the second send and of the second size read for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m2---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
-| Release | M3 | Release 0.2.1 | Milestone | In progress | No | M1, M2, G1 | Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded; [detail](#m3---release-021) |
+| Native | M4 | Size read of a new session after the report of the time window on Net-SNMP 5.8 | Milestone | In progress | No | D5 | A new session sends the read of the message size again at once after the report `notInTimeWindows` on Net-SNMP 5.8 as on 5.9, with `retries` 0 as well; [detail](#m4---size-read-again-after-the-report-of-the-time-window) |
+| Release | M3 | Release 0.2.1 | Milestone | In progress | No | M1, M2, G1, M4 | Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded; [detail](#m3---release-021) |
 | Release | G1 | Rocky Linux 8.10 guest for Release Verification 4 | External gate | Complete | No | | The session that provides virtual machines has given the guest of the matrix; [detail](#g1---rocky-linux-810-guest-for-release-verification-4) |
 
 ### Decisions
@@ -28,6 +29,7 @@ Next session entry point: M3 is In progress; the control table is repaired, and 
 | D2 | The module accepts Base 7.0.10 and every later release of 7.0, as the patch of the site environment does. | 2026-12-26 |
 | D3 | The Base 7.0.11 of the tests is built as the site environment builds it, from its `master` with its patches, not from the plain Base source. | 2026-12-26 |
 | D4 | The fixture proxy of D51 of `docs/milestone-0.2.0.md` is taken into the release `0.2.1`: its unit moves from the Backlog of that document to this one as M2. | 2026-12-26 |
+| D5 | The failure of the Rocky Linux 8.10 matrix is taken up in the module, not in the fault proxy alone: the module gets the size read sent again after the report of the time window on Net-SNMP 5.8. | 2026-12-28 |
 
 ### Milestone Details
 
@@ -158,6 +160,65 @@ A run is repeated only when the environment made it Incomplete or after the byte
 - The second-person pass of 2026-12-26 returned no finding above its severity floor after its findings were applied.
 - Landing: the commit `379be26` holds the change. On 2026-12-27T21:39Z (2026-12-27 13:39 PST), after a fetch, `origin/master` was at `379be26`, with the 5 paths of the commit.
 
+#### M4 - Size read again after the report of the time window
+
+Origin: 0.2.1 / M4
+Identity History: none
+GitHub Issue: none
+Status: In progress
+
+##### Summary
+
+A new session reads `snmpEngineMaxMessageSize.0` of the unit. When the unit answers with the report `notInTimeWindows`, the module before this unit answered its callback with 0 and relied on the library to send the read again. Net-SNMP 5.8 sends it again at once only when the callback answers 1; so with 5.8 the read waits for its timeout, and with `retries` 0 the session does not learn the size and uses `maxMessageSize` of the profile. The Net-SNMP 5.9.4 of Debian 13 sends the read again at once. Release Verification 4 showed this: the case `unreadable` of the request sizing test failed on Rocky Linux 8.10, because the fault proxy took the first object request for the read that did not come.
+
+##### Scope
+
+- `snmp3App/native/Native.cpp`, the callback of the size read: after the report `notInTimeWindows` the library sends the read again at once on Net-SNMP 5.8 and on 5.9, and the read is sent once.
+- A check of the native adapter test: after that report the second send of the read leaves before the timeout, with `retries` 0 and with `retries` 1, and one second send only.
+
+Out of scope: application requests that receive the same report, which the module handles as before; the fault proxy; the failure of `rec-chain-flow` on Rocky Linux 8.10, which did not come again when the cell ran twice alone.
+
+##### Completion Criteria
+
+- On Net-SNMP 5.8 and on 5.9 the read leaves again before the timeout, once, and the session uses the size that the unit answers.
+- The added check fails on a build without the change on Net-SNMP 5.8.
+- The case `unreadable` of the request sizing test passes on Rocky Linux 8.10.
+
+##### Dependencies And Decisions
+
+- D5 (2026-12-28). M3 depends on this unit: its candidate changes, and its three matrix runs start again.
+
+##### Implementation Plan
+
+Plan Status: accepted
+Plan Acceptance: 2026-12-28
+Implementation Authorization: 2026-12-28, implementation of this plan
+Superseded Plan Artifacts: none
+
+1. In the callback of the size read, answer 1 for the report of the time window and leave the read open. Closed by T1 and T2.
+2. Add the check to `tests/rewrite/test_native.py`. Closed by T1 and T2.
+3. Read how the Net-SNMP library of Debian 13 sends the read again with the answer 1, from the events of T1. Closed by T1.
+
+##### Test Plan
+
+| Label | Layer | Method | Environment | Expected Result |
+| --- | --- | --- | --- | --- |
+| T1 | Fixture | The native adapter test and the request sizing test on the tree with the change | Debian 13 host, and the Rocky Linux 8.10 guest | The added check passes; one second read; `unreadable` passes |
+| T2 | Failure of a check | The same two tests of the tree on a build without the change | Rocky Linux 8.10 guest | The added check and `unreadable` fail |
+
+The whole matrix of each environment runs as Release Verification 2 to 4 of M3 and is not counted here.
+
+##### Verification Results
+
+| Label | Observed At | Environment | Result | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | 2026-12-28T09:28Z to 09:32Z (2026-12-28 01:28 to 01:32 PST) | Debian 13 host, Base 7.0.10, Net-SNMP 5.9.4.pre2; Rocky Linux 8.10 guest, Net-SNMP 5.8; a copy of the tree with the change on each | Passed | On each platform the native adapter test ran 1041 checks, none failed, and the request sizing test 366 PASS and no FAIL, `unreadable` with them. With the report of the time window the second read left once, 0.4 ms after the first on Debian and 0.2 ms on Rocky Linux, with `retries` 0 and 1, and the session used the size of the unit. The library of Debian 13 sends the read once with the answer 1. First 16 digits of the SHA-256: `Native.cpp` b63d446e176e99bc, `test_native.py` 848ea3066b36d452 |
+| T2 | 2026-12-28T09:32Z to 09:34Z (2026-12-28 01:32 to 01:34 PST) | The Rocky Linux 8.10 guest, the tree with the added check and the `Native.cpp` of `5f282e1` | Passed | `one-second-read-before-the-timeout` failed with `retries` 0 and 1, the second request leaving 100 ms after the first; with `retries` 0 `value-read` failed too; 3 of 1041 checks failed. The request sizing test failed in the case `unreadable`, 34 checks, and passed every other case |
+
+##### Closure Evidence
+
+- none
+
 #### M3 - Release 0.2.1
 
 Origin: 0.2.1 / M3
@@ -206,6 +267,7 @@ Superseded Plan Artifacts: none
 | M1 / T1 | A later change of the source or of the tests | The whole module | Release Verification 2 | As M1 / T1 | pending |
 | M1 / T2 | A later change of the source or of the tests | The whole module | Release Verification 3 | As M1 / T2 | pending |
 | M2 / T1 | A later change of the fault proxy or of its tests | `udp_fault.py` | Release Verification 2 | The six cases pass | pending |
+| M4 / T1 | A later change of the source or of the tests | `Native.cpp` and the native adapter test | Release Verification 2, 3 and 4 | The check of the second read after the report of the time window passes | pending |
 
 ##### Production Environment Tests
 
@@ -254,7 +316,7 @@ Superseded Plan Artifacts: none
 | Release Verification 1 | Not run | none | Pending | none |
 | Release Verification 2 | 2026-12-27T21:54Z to 2026-12-28T01:13Z (2026-12-27 13:54 to 17:13 PST) | Debian 13 host, Base 7.0.10, a clone at `21429ca` | Fail | `run_matrix.py` with every stage: 96 cells PASS, and `ctl-d7-controls` and `ctl-shutdown-controls` FAIL. In the two cells no row survived and six rows were Incomplete: the text that a row of `tests/rewrite/mutations/controls.json` changes is found twice or not at all in the source of the candidate (`binding-lookup-component`, `binding-lookup-qualification`, `binding-lookup-record`, `queued-deadline-restart`, `admit-signal-omitted`, `nonisolated-late-entry`). `run_independence.py` ended with status 0 |
 | Release Verification 3 | 2026-12-28T01:14Z to 04:36Z (2026-12-27 17:14 to 20:36 PST) | Debian 13 host, Base 7.0.11 built as in M1, a clone at `21429ca` | Fail | `run_matrix.py` with every stage: 96 cells PASS, and `ctl-d7-controls` and `ctl-shutdown-controls` FAIL, as in Release Verification 2. `run_independence.py` ended with status 0 |
-| Release Verification 4 | Not run | none | Pending | none |
+| Release Verification 4 | 2026-12-28T05:26Z to 09:15Z (2026-12-27 21:26 to 2026-12-28 01:15 PST) | Rocky Linux 8.10 guest, Net-SNMP 5.8, Python 3.9.25, EPICS Base `R7.0.10` built on the guest, an archive copy of `5f282e1` | Fail | `run_matrix.py` with every stage: 95 cells PASS, `mib-tools` NOT APPLICABLE (the MIB files it reads are not on the guest), and `request-sizing` and `rec-chain-flow` FAIL. `run_independence.py` ended with status 0. `rec-chain-flow` passed when it was run again twice alone. `request-sizing` failed again in the case `unreadable`, whose profile has `retries` 0: with the answer 0 of the module, Net-SNMP 5.8 does not send the size read of a new session again at once after the report `notInTimeWindows`, and without a retry not at all, so the fault proxy takes the first object request for that read and damages the replies one round later; with the proxy option `--read-attempts 1` for that case every check of the cell passed on the guest |
 | Release Verification 5 | Not run | none | Pending | none |
 | Release Verification 6 | Not run | none | Pending | none |
 | Release Verification 7 | Not run | none | Pending | none |
@@ -288,7 +350,7 @@ The release verification runs the matrix on a Rocky Linux 8.10 guest (Release Ve
 
 ##### Closure Evidence
 
-- The guest is provided and reachable (Verification Results); it is provided until 2026-12-28T20:00Z (2026-12-28 12:00 PST).
+- The guest is provided and reachable (Verification Results); it is provided until 2026-12-29T20:00Z (2026-12-29 12:00 PST), extended on 2026-12-28 by the session that provides it.
 
 ## Backlog
 

@@ -503,9 +503,10 @@ int sizeCallback(int operation, netsnmp_session*, int, netsnmp_pdu* pdu, void* d
     const bool received = operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE;
     track(attempt, operation);
     if (received) ++attempt.session->replies;
-    // The library sends the read again by itself after a REPORT of the time window.
+    // The library sends the read again by itself after a REPORT of the time window. Net-SNMP 5.8 does so only when the
+    // callback answers 1; the read stays open for the reply of the second send.
     if (received && attempt.request && pdu && pdu->command == SNMP_MSG_REPORT &&
-        snmpv3_get_report_type(pdu) == SNMPERR_NOT_IN_TIME_WINDOW) return 0;
+        snmpv3_get_report_type(pdu) == SNMPERR_NOT_IN_TIME_WINDOW) return 1;
     if (received) { attempt.held = false; attempt.session->setRetries(); }
     // The first send measures the time of the read; a second send can only bring its reply.
     if (!attempt.request || (attempt.second && !received)) return 1;

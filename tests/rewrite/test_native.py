@@ -595,6 +595,34 @@ def unreadable_size_cases(runner, helper, driver):
                          actual={"sent_ms_after_the_first": after})
 
 
+def time_window_size_cases(runner, helper, driver):
+    """A session with a configured engine ID gets the report of the time window for its size read. The library sends
+    the read again at once, once, with and without a retry, and not at the timeout of 100 ms."""
+    timeout_ns, value, configured = 100000000, 700, 1472
+    for retries in (0, 1):
+        name = "adapter-ipv4-size-time-window-" + str(retries)
+        peer, paths = runner.agent(4, size=value)
+        target, proxy_child = runner.fault(name + "-proxy", 4, peer, "pass", read_attempts=2)
+        config, document = adapter_configuration(runner, name, 4, target, paths, version=3)
+        document["profiles"][0].update(maxMessageSize=configured, retries=retries, securityEngineId=ENGINE_ID)
+        write_json(config, document)
+        events = runner.invoke(name, [driver, "settle", str(config), helper, "Main"])
+        runner.stop_entry(proxy_child)
+        packets = [json.loads(line) for line in (runner.output / (name + "-proxy.stdout")).read_text().splitlines()]
+        reads = [e["monotonic_ns"] for e in packets if e.get("event") == "fault_size_read_request"]
+        identity = [e for e in events if e.get("event") == "identity"]
+        results = [e for e in events if e.get("event") == "result"]
+        after = [(moment - reads[0]) / 1e6 for moment in reads[1:]] if reads else []
+        runner.check(name + ":report-of-the-time-window", any(e.get("event") == "fault_size_read_response" and
+                     e.get("report_cause") == 2 for e in packets))
+        runner.check(name + ":one-second-read-before-the-timeout",
+                     len(reads) == 2 and reads[1] - reads[0] < timeout_ns // 2, actual={"sent_ms_after_the_first": after})
+        runner.check(name + ":value-read", len(identity) == 1 and identity[0].get("unit_message_size") == value,
+                     actual={"identity": [e.get("unit_message_size") for e in identity]})
+        runner.check(name + ":request-answered", len(results) == 1 and results[0].get("outcome") == 0,
+                     actual={"results": len(results)})
+
+
 def bulk_cases(runner, helper, driver):
     """Table reads on the fixture agent: a column of consecutive instances is read with GETBULK, each row
     reaches its own binding by OID, and what the agent does not hold or does not answer is NoSuchInstance."""
@@ -992,6 +1020,7 @@ def adapter(runner):
     bulk_cases(runner, helper, driver)
     size_cases(runner, helper, driver)
     unreadable_size_cases(runner, helper, driver)
+    time_window_size_cases(runner, helper, driver)
 
 
 def main():
