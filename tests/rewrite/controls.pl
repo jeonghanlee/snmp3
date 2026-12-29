@@ -375,6 +375,10 @@ sub run_cell {
     elsif ($kind eq 'qualification') {
         @argv = ('python3', "$ROOT/tests/rewrite/test_qualification.py", '--cases', $cell, '--products', $products,
                  '--output', "$directory/run", '--sanitizers');
+    } elsif ($kind eq 'record' && $cell eq 'wake-loop') {
+        # The matrix judges this case with records.pl, so its rows run the same cell.
+        @argv = ('bash', "$ROOT/tests/rewrite/test_records.bash", '--case', $cell, '--products', $products,
+                 '--output', "$directory/run", '--sanitizers');
     } elsif ($kind eq 'recovery') {
         @argv = ('bash', "$ROOT/tests/rewrite/test_recovery.bash", '--only', $cell, '--products', $products,
                  '--output', "$directory/run");
@@ -406,7 +410,10 @@ sub run_cell {
         $outcome{failed_names} = [map { $_->{name} } @failed];
     }
     my $pattern = $ALL_RECEIPTS{$cell} ? '*.receipt.json' : 'records*.receipt.json';
-    $outcome{forced_cleanup} = (grep { read_json($_)->{forced_cleanup} } sort glob("$run/$pattern")) ? 1 : 0;
+    my @forced = grep { read_json($_)->{forced_cleanup} } sort glob("$run/$pattern");
+    # test_records.bash keeps the status and the forced end of the record program in records*.rc, not in a receipt.
+    push @forced, grep { (split ' ', read_file($_))[1] } sort glob("$run/records*.rc") if $kind eq 'record';
+    $outcome{forced_cleanup} = @forced ? 1 : 0;
     my $event = $kind eq 'record' ? $STOP_EVENT{$cell} : undef;
     $outcome{observed} = !defined $event ? 1 :
         (-f "$run/record-observations.json" &&

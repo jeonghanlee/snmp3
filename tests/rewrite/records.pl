@@ -1010,8 +1010,10 @@ sub case_checks {
         # The loop hands the remaining contexts over before it waits again. The order of its calls, recorded by gdb, shows
         # this; a time would not, because another wake can end the wait of a loop that left contexts behind.
         my ($again, $calls) = service_order("$dir/loop-order.gdb");
+        # A record with too few calls shows no order; the control row of the next check requires this one.
+        push @$checks, ['loop-order-recorded', $calls >= $ORDER_CALLS ? 1 : 0];
         push @$checks, ['burst-of-contexts-handed-over-in-one-wake', $active > 128 && ($cell->{pending_seen} // -1) == 0 &&
-            ($cell->{queued_seen} // 0) + ($cell->{running_seen} // 0) == $active && 0 < $queued_us && $calls >= $ORDER_CALLS && $again > 0 ? 1 : 0];
+            ($cell->{queued_seen} // 0) + ($cell->{running_seen} // 0) == $active && 0 < $queued_us && $again > 0 ? 1 : 0];
         my $return_us = $cell->{release_to_return_us} // 0;
         push @$checks, ['stop-settles-when-locks-release', is_true($cell->{still_stopping_at_release}) && 0 < $return_us &&
             $return_us <= 100000 && ($cell->{completions_delta} // -1) == ($cell->{active_at_stop} // -2) &&

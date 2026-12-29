@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M3 is In progress; the check of D6 is in the tree, and the cells of D6 run on the first commit that holds it; Release Verification 1 and 5 to 7 are still to be run.
+Next session entry point: M3 is In progress; the change of D7 is in the tree, the cells and rows of D7 run on the first commit that holds it, and Release Verification 1 and 5 to 7 are still to be run.
 
 ## Milestone
 
@@ -31,6 +31,7 @@ Next session entry point: M3 is In progress; the check of D6 is in the tree, and
 | D4 | The fixture proxy of D51 of `docs/milestone-0.2.0.md` is taken into the release `0.2.1`: its unit moves from the Backlog of that document to this one as M2. | 2026-12-26 |
 | D5 | The failure of the Rocky Linux 8.10 matrix is taken up in the module, not in the fault proxy alone: the module gets the size read sent again after the report of the time window on Net-SNMP 5.8. | 2026-12-28 |
 | D6 | The check `burst-of-contexts-handed-over-in-one-wake` judges the order of the calls of the servicing thread, which `gdb` records, in place of a bound on a time. After this change of the tests only, Release Verification 2 to 4 run again the cells that the change touches, `rec-wake-loop`, `san-rec-wake-loop` and `ctl-d7-controls`; the other cells keep their results of `59427b7`. | 2026-12-28 |
+| D7 | The rows of the case `wake-loop` in `ctl-d7-controls` run `test_records.bash`, which judges the case as the cells `rec-wake-loop` and `san-rec-wake-loop` do. They ran `test_records.py`, whose check still bounds a burst by a time, so the check of D6 did not reach them. The row `more-omitted` is judged only when the record of the order holds at least 10 calls of the service. After this change of the tests only, Release Verification 2 to 4 run `rec-wake-loop`, `san-rec-wake-loop` and the seven `wake-loop` rows again; the other 135 rows keep their results of `a9bcd9c`, and their runner is unchanged. | 2026-12-29 |
 
 ### Milestone Details
 
@@ -258,7 +259,7 @@ Plan Acceptance: 2026-12-27, with the three matrix runs, the device run of GET r
 Implementation Authorization: 2026-12-27, items 1 to 3; each Release Execution action under its own delegation
 Superseded Plan Artifacts: none
 
-1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST). The later candidate is the first commit that holds the check of D6; on it the cells of D6 run again in each of the three environments, with `gdb` installed, and the other results stay those of `59427b7`.
+1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST). The check of D6 is in `a9bcd9c`, and the cells of D6 ran on it in each of the three environments, with `gdb` installed. The later candidate is the first commit that holds the change of D7; on it the cells and rows of D7 run in the same three environments, and Release Verification 5 to 7 run on it. The other results stay those of `59427b7` and `a9bcd9c`.
 2. The version change, with its commit and push (Release Execution 1), then Release Verification 8.
 3. The tag (Release Execution 2 and 3) and the GitHub release (Release Execution 4), each under its own authority, then Release Verification 9; a clean Rocky Linux 8.10 guest asked of the session that provides virtual machines, then Release Verification 10.
 
@@ -326,6 +327,14 @@ Superseded Plan Artifacts: none
 | Release Verification 9 | Not run | none | Pending | none |
 | Release Verification 10 | Not run | none | Pending | none |
 
+The cells of D6 on `a9bcd9c`. Each run built `san-build` first, and in each `rec-wake-loop`, `san-rec-wake-loop` and `ctl-d7-controls` were PASS with 142 rows Killed. The seven `wake-loop` rows ran `test_records.py`, so their results are not evidence for the check of D6 (D7); on the two Debian runs the defective build of `more-omitted` took 10724 and 10738 us, over the bound of 7000 us. D7 keeps the results of the other 135 rows.
+
+| Observed At | Environment |
+| --- | --- |
+| 2026-12-29T03:48Z to 05:37Z (2026-12-28 19:48 to 21:37 PST) | Rocky Linux 8.10 guest, Net-SNMP 5.8, EPICS Base `R7.0.10`, an archive copy of `a9bcd9c` |
+| 2026-12-29T05:37Z to 07:11Z (2026-12-28 21:37 to 23:11 PST) | Debian 13 host, Base 7.0.10, Net-SNMP 5.9.4.pre2, a clone at `a9bcd9c` |
+| 2026-12-29T07:12Z to 08:46Z (2026-12-28 23:12 to 2026-12-29 00:46 PST) | Debian 13 host, Base 7.0.11 built as in M1, Net-SNMP 5.9.4.pre2, a clone at `a9bcd9c` |
+
 ##### Closure Evidence
 
 - none
@@ -352,7 +361,8 @@ The release verification runs the matrix on a Rocky Linux 8.10 guest (Release Ve
 
 ##### Closure Evidence
 
-- The guest is provided and reachable (Verification Results); it is provided until 2026-12-29T20:00Z (2026-12-29 12:00 PST), extended on 2026-12-28 by the session that provides it.
+- The guest was provided and reachable (Verification Results), valid until 2026-12-29T20:00Z (2026-12-29 12:00 PST), extended on 2026-12-28 by the session that provides it.
+- The guest was shut down on 2026-12-29 after the finished notice, with its disk kept. The cells and rows of D7 on Rocky Linux 8.10 need it started again by the session that provides virtual machines.
 
 ## Backlog
 

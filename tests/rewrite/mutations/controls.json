@@ -3023,6 +3023,9 @@
    "products": [
     "libsnmp3.so",
     "snmp3RecordTest"
+   ],
+   "require": [
+    "loop-order-recorded"
    ]
   },
   {
