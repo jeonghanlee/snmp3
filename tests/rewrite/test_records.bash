@@ -339,6 +339,7 @@ function run_stop_queued {
 # queue that holds the completions of all its records.
 function run_wake {
     local case="$1" status=0
+    command -v gdb > /dev/null || die "the case ${case} needs gdb"
     local -a command=("${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker"
         "${ROOT}/dbd/snmp3RecordTest.dbd" "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db"
         "${OUTPUT}/workers.stderr" "${case}")
@@ -346,6 +347,39 @@ function run_wake {
         "SNMP3_CALLBACK_QUEUE=${WAKE_CALLBACK_QUEUE}" "${command[@]}" \
         < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?
     write_rc records "${status}"
+    run_loop_order "${case}"
+}
+
+# A second execution of the program of the case wake-loop with gdb attached, which records the order in which the
+# servicing thread calls Requests::service() and waits. The timing of the first execution stays without a debugger.
+# The program runs in the foreground, as in the first execution; attach_loop_order runs beside it. The record of gdb
+# goes to OUTPUT/loop-order.gdb; an execution without events leaves the check that reads it failed.
+function run_loop_order {
+    local case="$1" attacher directory="${OUTPUT}/loop-order"
+    mkdir -m 700 "${directory}" || die "cannot create ${directory}"
+    attach_loop_order "${directory}" &
+    attacher=$!
+    timeout -s KILL "${WAKE_PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_WAKE_DB=${OUTPUT}/record-wake.db" \
+        "SNMP3_CALLBACK_QUEUE=${WAKE_CALLBACK_QUEUE}" "${PRODUCTS}/snmp3RecordTest" "${OUTPUT}/records.json" \
+        "${PRODUCTS}/snmp3NativeProbe" "${PRODUCTS}/snmp3Worker" "${ROOT}/dbd/snmp3RecordTest.dbd" \
+        "${ROOT}/tests/rewrite/db/records.db" "${ROOT}/tests/rewrite/db/record-output.db" "${directory}/workers.stderr" \
+        "${case}" < /dev/null > "${directory}/records.stdout" 2> "${directory}/records.stderr"
+    wait "${attacher}"
+}
+
+# Attaches gdb to the program that writes into DIRECTORY, after its worker has written its first line: an attach during
+# the startup of the runtime would hold the preflight of the worker past its bound.
+# usage: attach_loop_order DIRECTORY
+function attach_loop_order {
+    local directory="$1" try program=""
+    for ((try = 0; try < 600; try++)); do
+        [[ ! -s "${directory}/workers.stderr" ]] || program="$(pgrep -n -f "snmp3RecordTest .*${directory}/workers[.]stderr")"
+        [[ -z "${program}" ]] || break
+        sleep 0.05
+    done
+    [[ -n "${program}" ]] || return 0
+    timeout -s KILL "${WAKE_PROCESS_SECONDS}" gdb -nx -q -batch -p "${program}" \
+        -x "${ROOT}/tests/rewrite/helpers/loop_order.gdb" < /dev/null > "${OUTPUT}/loop-order.gdb" 2>&1
 }
 
 # The case queued-simm: one execution of the program for each mode and each output record kind. A normal execution holds one Retired

@@ -546,6 +546,10 @@ directory. All traffic traverses the shipped record/DSET/Runtime/Scheduler/IPC/
 worker/native path and a real loopback agent. Base record support, its callback
 queue, FLNK and isolated shutdown run unchanged.
 
+The case `wake-loop` needs `gdb`. It runs the program a second time with `gdb` attached and
+`tests/rewrite/helpers/loop_order.gdb`, which records the order of the calls of the servicing thread; the times of the
+first run stay without a debugger.
+
 ```bash
 make -C snmp3App/native/tests -j4
 make -C tests/rewrite -j4
@@ -1118,7 +1122,7 @@ The first seven rows and `stale-wake-kept` are qualification or lifecycle cells 
 | retry-spins | record `stop-enqueue-failed` | `enqueue-retry-passes-on-timer-without-spinning` alone | The wait before a refused enqueue is retried. |
 | stop-notifier-omitted | record `stop-enqueue-failed` | `release-settles-stop-without-waiting-for-bound`, also `release-within-budget-completes-every-record-once` | The wake raised when a terminal is released while stopping. |
 | drain-ignores-wake | record `stop-enqueue-failed` | `drain-returns-on-completion-wake`; the late mode also fails `records-late:return`, `release-after-stop-bound-completes-every-record-once` and `retained-records-finalized-once-at-cleanup` | The drain's wait on the completion notification (it sleeps a fixed time). |
-| more-omitted | record `wake-loop` | `burst-of-contexts-handed-over-in-one-wake`, also `single-read-completes-without-waiting-for-the-poll` | The continuation after a 128-visit pass until every context has been visited. |
+| more-omitted | record `wake-loop` | `burst-of-contexts-handed-over-in-one-wake`, also `single-read-completes-without-waiting-for-the-poll` | The continuation after a 128-visit pass until every context has been visited. The check reads the order of the calls that `gdb` recorded: a second call of the service follows the first one before the thread waits. |
 | channel-readiness-omitted | record `wake-loop` | `hung-up-channel-reaps-at-once-without-spinning`, also `single-read-completes-without-waiting-for-the-poll` and `result-frame-accepted-within-2ms-of-completion` | The worker channels in the loop's wait set. |
 | channel-pollin-omitted | record `wake-loop` | `single-read-completes-without-waiting-for-the-poll`, also `result-frame-accepted-within-2ms-of-completion` | Read readiness of the worker channels (write readiness and hang-up remain). |
 | admit-signal-omitted | record `wake-loop` | `single-read-completes-without-waiting-for-the-poll` alone | The wake raised by an admission. |

@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M4 is In progress with T1 and T2 passed, and its commit and landing are still due; M3 is In progress and its matrix runs start again on the commit that holds M4.
+Next session entry point: M3 is In progress; the check of D6 is in the tree, and the cells of D6 run on the first commit that holds it; Release Verification 1 and 5 to 7 are still to be run.
 
 ## Milestone
 
@@ -17,7 +17,7 @@ Next session entry point: M4 is In progress with T1 and T2 passed, and its commi
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | Complete | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
 | Tests | M2 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | Complete | No | D4 | The cases of the second send and of the second size read for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m2---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
-| Native | M4 | Size read of a new session after the report of the time window on Net-SNMP 5.8 | Milestone | In progress | No | D5 | A new session sends the read of the message size again at once after the report `notInTimeWindows` on Net-SNMP 5.8 as on 5.9, with `retries` 0 as well; [detail](#m4---size-read-again-after-the-report-of-the-time-window) |
+| Native | M4 | Size read of a new session after the report of the time window on Net-SNMP 5.8 | Milestone | Complete | No | D5 | A new session sends the read of the message size again at once after the report `notInTimeWindows` on Net-SNMP 5.8 as on 5.9, with `retries` 0 as well; [detail](#m4---size-read-again-after-the-report-of-the-time-window) |
 | Release | M3 | Release 0.2.1 | Milestone | In progress | No | M1, M2, G1, M4 | Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded; [detail](#m3---release-021) |
 | Release | G1 | Rocky Linux 8.10 guest for Release Verification 4 | External gate | Complete | No | | The session that provides virtual machines has given the guest of the matrix; [detail](#g1---rocky-linux-810-guest-for-release-verification-4) |
 
@@ -30,6 +30,7 @@ Next session entry point: M4 is In progress with T1 and T2 passed, and its commi
 | D3 | The Base 7.0.11 of the tests is built as the site environment builds it, from its `master` with its patches, not from the plain Base source. | 2026-12-26 |
 | D4 | The fixture proxy of D51 of `docs/milestone-0.2.0.md` is taken into the release `0.2.1`: its unit moves from the Backlog of that document to this one as M2. | 2026-12-26 |
 | D5 | The failure of the Rocky Linux 8.10 matrix is taken up in the module, not in the fault proxy alone: the module gets the size read sent again after the report of the time window on Net-SNMP 5.8. | 2026-12-28 |
+| D6 | The check `burst-of-contexts-handed-over-in-one-wake` judges the order of the calls of the servicing thread, which `gdb` records, in place of a bound on a time. After this change of the tests only, Release Verification 2 to 4 run again the cells that the change touches, `rec-wake-loop`, `san-rec-wake-loop` and `ctl-d7-controls`; the other cells keep their results of `59427b7`. | 2026-12-28 |
 
 ### Milestone Details
 
@@ -165,7 +166,7 @@ A run is repeated only when the environment made it Incomplete or after the byte
 Origin: 0.2.1 / M4
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -217,7 +218,8 @@ The whole matrix of each environment runs as Release Verification 2 to 4 of M3 a
 
 ##### Closure Evidence
 
-- none
+- The second-person pass of 2026-12-28 returned no finding above its severity floor after its findings were applied.
+- Landing: the commit `59427b7` holds the change. On 2026-12-28T09:47Z (2026-12-28 01:47 PST), after a fetch, `origin/master` was at `59427b7`.
 
 #### M3 - Release 0.2.1
 
@@ -256,7 +258,7 @@ Plan Acceptance: 2026-12-27, with the three matrix runs, the device run of GET r
 Implementation Authorization: 2026-12-27, items 1 to 3; each Release Execution action under its own delegation
 Superseded Plan Artifacts: none
 
-1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST).
+1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST). The later candidate is the first commit that holds the check of D6; on it the cells of D6 run again in each of the three environments, with `gdb` installed, and the other results stay those of `59427b7`.
 2. The version change, with its commit and push (Release Execution 1), then Release Verification 8.
 3. The tag (Release Execution 2 and 3) and the GitHub release (Release Execution 4), each under its own authority, then Release Verification 9; a clean Rocky Linux 8.10 guest asked of the session that provides virtual machines, then Release Verification 10.
 
@@ -314,9 +316,9 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | Release Verification 1 | Not run | none | Pending | none |
-| Release Verification 2 | 2026-12-27T21:54Z to 2026-12-28T01:13Z (2026-12-27 13:54 to 17:13 PST) | Debian 13 host, Base 7.0.10, a clone at `21429ca` | Fail | `run_matrix.py` with every stage: 96 cells PASS, and `ctl-d7-controls` and `ctl-shutdown-controls` FAIL. In the two cells no row survived and six rows were Incomplete: the text that a row of `tests/rewrite/mutations/controls.json` changes is found twice or not at all in the source of the candidate (`binding-lookup-component`, `binding-lookup-qualification`, `binding-lookup-record`, `queued-deadline-restart`, `admit-signal-omitted`, `nonisolated-late-entry`). `run_independence.py` ended with status 0 |
-| Release Verification 3 | 2026-12-28T01:14Z to 04:36Z (2026-12-27 17:14 to 20:36 PST) | Debian 13 host, Base 7.0.11 built as in M1, a clone at `21429ca` | Fail | `run_matrix.py` with every stage: 96 cells PASS, and `ctl-d7-controls` and `ctl-shutdown-controls` FAIL, as in Release Verification 2. `run_independence.py` ended with status 0 |
-| Release Verification 4 | 2026-12-28T05:26Z to 09:15Z (2026-12-27 21:26 to 2026-12-28 01:15 PST) | Rocky Linux 8.10 guest, Net-SNMP 5.8, Python 3.9.25, EPICS Base `R7.0.10` built on the guest, an archive copy of `5f282e1` | Fail | `run_matrix.py` with every stage: 95 cells PASS, `mib-tools` NOT APPLICABLE (the MIB files it reads are not on the guest), and `request-sizing` and `rec-chain-flow` FAIL. `run_independence.py` ended with status 0. `rec-chain-flow` passed when it was run again twice alone. `request-sizing` failed again in the case `unreadable`, whose profile has `retries` 0: with the answer 0 of the module, Net-SNMP 5.8 does not send the size read of a new session again at once after the report `notInTimeWindows`, and without a retry not at all, so the fault proxy takes the first object request for that read and damages the replies one round later; with the proxy option `--read-attempts 1` for that case every check of the cell passed on the guest |
+| Release Verification 2 | 2026-12-28T13:34Z to 17:02Z (2026-12-28 05:34 to 09:02 PST) | Debian 13 host, Base 7.0.10, a clone at `59427b7` | Pass | `run_matrix.py` with every stage: 98 cells PASS; `run_independence.py` ended with status 0. The run on the first candidate `21429ca` failed on six stale rows of the control table |
+| Release Verification 3 | 2026-12-28T17:03Z to 20:31Z (2026-12-28 09:03 to 12:31 PST) | Debian 13 host, Base 7.0.11 built as in M1, a clone at `59427b7` | Pass | `run_matrix.py` with every stage: 98 cells PASS; `run_independence.py` ended with status 0. The run on the first candidate `21429ca` failed as Release Verification 2 did |
+| Release Verification 4 | 2026-12-28T09:48Z to 13:33Z (2026-12-28 01:48 to 05:33 PST) | Rocky Linux 8.10 guest of 2 CPUs, Net-SNMP 5.8, Python 3.9.25, EPICS Base `R7.0.10`, an archive copy of `59427b7` | Fail | `run_matrix.py` with every stage: 96 cells PASS, `mib-tools` NOT APPLICABLE (the MIB files it reads are not on the guest) and `ctl-d7-controls` FAIL; `run_independence.py` ended with status 0. In the cell 141 rows were Killed and `more-omitted` Survived: its check `burst-of-contexts-handed-over-in-one-wake` passed on the defective build, while `single-read-completes-without-waiting-for-the-poll` failed. The row alone, run five times on the guest, Survived twice and was Killed three times: the check bounds the time of a burst at 7000 us, the defective build took about 11000 us in the three kills and 220 and 1193 us in the two survivals, and the other check failed in all five. The row was Killed on both Debian runs. The run on `5f282e1` failed on `request-sizing`, which M4 took up, and on `rec-chain-flow`, which did not fail again |
 | Release Verification 5 | Not run | none | Pending | none |
 | Release Verification 6 | Not run | none | Pending | none |
 | Release Verification 7 | Not run | none | Pending | none |

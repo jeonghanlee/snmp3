@@ -76,8 +76,9 @@ my $DRAIN_BUDGET_MS = 2000;
 my $COMM_INVALID = 93;
 # The case wake-loop: its records, and its bounds (passes and iterations for 10 s of idleness, times in microseconds).
 my $WAKE_RECORDS = 200;
-my $WAKE_BURST_BOUND_US = 7000;
 my $WAKE_REAP_BOUND_US = 20000;
+# The calls of service() that the record of their order must hold.
+my $ORDER_CALLS = 10;
 my $WAKE_RESULT_BOUND_US = 40000;
 my $WAKE_IDLE_PASSES = 130;
 my $WAKE_WORKER_IDLE_ITERATIONS = 30;
@@ -110,6 +111,23 @@ my @SPECS = (['IntegerRead', 1, 'get', 'integer', 1], ['Counter32Read', 2, 'get'
              ['IntegerWrite', 1, 'set', 'integer', 1], ['Counter64Write', 5, 'set', 'counter64', 1],
              ['OctetsWrite', 6, 'set', 'octets', 1024], ['MaxOctetsRead', 6, 'get', 'octets', 32766],
              ['MaxOctetsWrite', 6, 'set', 'octets', 32766], ['FloatWrite', 9, 'set', 'opaqueFloat', 1]);
+
+# Of the lines of loop_order.gdb: the number of calls of service() by the servicing thread, the thread of the first
+# call, and the number of them that the next recorded call of that thread follows without a wait. A hit of the PLT
+# entry is not a call.
+sub service_order {
+    my ($path) = @_;
+    return (0, 0) unless -r $path;
+    my ($loop, @events);
+    for my $line (split /\n/, read_file($path)) {
+        my ($name, $thread, $symbol) = $line =~ /^EVENT (service|wait) (\d+)\s?(.*)/ or next;
+        next if $name eq 'service' && $symbol =~ /\@plt/;
+        $loop //= $thread if $name eq 'service';
+        push @events, $name if defined $loop && $thread == $loop;
+    }
+    my $again = grep { $events[ $_ - 1 ] eq 'service' && $events[$_] eq 'service' } 1 .. $#events;
+    return ($again, scalar grep { $_ eq 'service' } @events);
+}
 
 sub read_file {
     my ($path) = @_;
@@ -989,8 +1007,11 @@ sub case_checks {
             @deltas == 3 && $within->(0, $WAKE_HANGUP_PASSES, @deltas) ? 1 : 0];
         my $active = $cell->{active_at_stop} // 0;
         my $queued_us = $cell->{all_queued_us} // 0;
+        # The loop hands the remaining contexts over before it waits again. The order of its calls, recorded by gdb, shows
+        # this; a time would not, because another wake can end the wait of a loop that left contexts behind.
+        my ($again, $calls) = service_order("$dir/loop-order.gdb");
         push @$checks, ['burst-of-contexts-handed-over-in-one-wake', $active > 128 && ($cell->{pending_seen} // -1) == 0 &&
-            ($cell->{queued_seen} // 0) + ($cell->{running_seen} // 0) == $active && 0 < $queued_us && $queued_us <= $WAKE_BURST_BOUND_US ? 1 : 0];
+            ($cell->{queued_seen} // 0) + ($cell->{running_seen} // 0) == $active && 0 < $queued_us && $calls >= $ORDER_CALLS && $again > 0 ? 1 : 0];
         my $return_us = $cell->{release_to_return_us} // 0;
         push @$checks, ['stop-settles-when-locks-release', is_true($cell->{still_stopping_at_release}) && 0 < $return_us &&
             $return_us <= 100000 && ($cell->{completions_delta} // -1) == ($cell->{active_at_stop} // -2) &&
