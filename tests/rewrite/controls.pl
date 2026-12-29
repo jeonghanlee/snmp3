@@ -52,6 +52,10 @@ my %STOP_EVENT = ('stop-queued' => 'stop_queued', 'stop-inflight' => 'stop_infli
                   'live-detach' => 'live_detach', 'repeat-detach' => 'repeat_detach', 'live-dtype' => 'dtype',
                   'support-transition' => 'support');
 my %ALL_RECEIPTS = map { $_ => 1 } qw(repeat-detach live-dtype support-transition);
+# The record cases of d7 rows that test_records.bash runs. The matrix judges them with records.pl, so their rows run
+# the same cell; the other record cases run test_records.py.
+my %SHELL_RECORD = map { $_ => 1 } qw(deadline-queue live-detach rebuild repeat-detach stop-enqueue-failed stop-inflight
+                                      stop-queued wake-loop);
 my @REPEAT_REQUIRED = qw(records:return sanitizer-diagnostics-absent secret-sentinels-absent IOC-native-free
                          repeat-detach-events record-response-drop:normal-stop agent-ipv4-1:normal-stop);
 my @STALE_REQUIRED = qw(stale-record-helper-cleanup stale-record-real-frame-fault stale-response:normal-stop
@@ -375,8 +379,7 @@ sub run_cell {
     elsif ($kind eq 'qualification') {
         @argv = ('python3', "$ROOT/tests/rewrite/test_qualification.py", '--cases', $cell, '--products', $products,
                  '--output', "$directory/run", '--sanitizers');
-    } elsif ($kind eq 'record' && $cell eq 'wake-loop') {
-        # The matrix judges this case with records.pl, so its rows run the same cell.
+    } elsif ($kind eq 'record' && $SHELL_RECORD{$cell}) {
         @argv = ('bash', "$ROOT/tests/rewrite/test_records.bash", '--case', $cell, '--products', $products,
                  '--output', "$directory/run", '--sanitizers');
     } elsif ($kind eq 'recovery') {

@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M3 is In progress; the change of D7 is in the tree, the cells and rows of D7 run on the first commit that holds it, and Release Verification 1 and 5 to 7 are still to be run.
+Next session entry point: M3 is In progress; the change of D8 is in the tree, its 79 rows run on the first commit that holds it, and Release Verification 1 and 5 to 7 are still to be run on that commit.
 
 ## Milestone
 
@@ -32,6 +32,7 @@ Next session entry point: M3 is In progress; the change of D7 is in the tree, th
 | D5 | The failure of the Rocky Linux 8.10 matrix is taken up in the module, not in the fault proxy alone: the module gets the size read sent again after the report of the time window on Net-SNMP 5.8. | 2026-12-28 |
 | D6 | The check `burst-of-contexts-handed-over-in-one-wake` judges the order of the calls of the servicing thread, which `gdb` records, in place of a bound on a time. After this change of the tests only, Release Verification 2 to 4 run again the cells that the change touches, `rec-wake-loop`, `san-rec-wake-loop` and `ctl-d7-controls`; the other cells keep their results of `59427b7`. | 2026-12-28 |
 | D7 | The rows of the case `wake-loop` in `ctl-d7-controls` run `test_records.bash`, which judges the case as the cells `rec-wake-loop` and `san-rec-wake-loop` do. They ran `test_records.py`, whose check still bounds a burst by a time, so the check of D6 did not reach them. The row `more-omitted` is judged only when the record of the order holds at least 10 calls of the service. After this change of the tests only, Release Verification 2 to 4 run `rec-wake-loop`, `san-rec-wake-loop` and the seven `wake-loop` rows again; the other 135 rows keep their results of `a9bcd9c`, and their runner is unchanged. | 2026-12-29 |
+| D8 | The rows of `ctl-d7-controls` for the other record cases that `test_records.bash` runs, `deadline-queue`, `live-detach`, `rebuild`, `repeat-detach`, `stop-enqueue-failed`, `stop-inflight` and `stop-queued`, run that script as D7 has the `wake-loop` rows do, so the checks they test are the ones that judge the matrix cells. There are 79 such rows; each was Killed with its named check failed on the sanitizer products of the Base 7.0.10 tree of `59611c0` with this change, 2026-12-29. After this change of the tests only, Release Verification 2 to 4 run these 79 rows again; the other rows and cells keep their results. | 2026-12-29 |
 
 ### Milestone Details
 
@@ -259,7 +260,7 @@ Plan Acceptance: 2026-12-27, with the three matrix runs, the device run of GET r
 Implementation Authorization: 2026-12-27, items 1 to 3; each Release Execution action under its own delegation
 Superseded Plan Artifacts: none
 
-1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST). The check of D6 is in `a9bcd9c`, and the cells of D6 ran on it in each of the three environments, with `gdb` installed. The later candidate is the first commit that holds the change of D7; on it the cells and rows of D7 run in the same three environments, and Release Verification 5 to 7 run on it. The other results stay those of `59427b7` and `a9bcd9c`.
+1. The candidate is the first commit that holds the repaired `tests/rewrite/mutations/controls.json`; Release Verification 1 to 7 on it, the three matrix runs from the beginning. The first candidate, `21429ca`, failed Release Verification 2 and 3 on six stale rows of that table; the six rows of the repaired table were each Killed on the sanitizer products of the Base 7.0.10 matrix on 2026-12-28T04:42Z (2026-12-27 20:42 PST). The check of D6 is in `a9bcd9c`, and the cells of D6 ran on it in each of the three environments, with `gdb` installed. The later candidate is `59611c0`, the first commit that holds the change of D7; the cells and rows of D7 ran on it in the same three environments, and the next candidate is the first commit that holds the change of D8: the rows of D8 run on it in the same three environments, and Release Verification 5 to 7 run on it. The other results stay those of `59427b7`, `a9bcd9c` and `59611c0`.
 2. The version change, with its commit and push (Release Execution 1), then Release Verification 8.
 3. The tag (Release Execution 2 and 3) and the GitHub release (Release Execution 4), each under its own authority, then Release Verification 9; a clean Rocky Linux 8.10 guest asked of the session that provides virtual machines, then Release Verification 10.
 
@@ -267,10 +268,10 @@ Superseded Plan Artifacts: none
 
 | Source Check | Re-run Trigger | Shared Surface | Release Verification Label | Expected Result | Result Evidence |
 | --- | --- | --- | --- | --- | --- |
-| M1 / T1 | A later change of the source or of the tests | The whole module | Release Verification 2 | As M1 / T1 | pending |
-| M1 / T2 | A later change of the source or of the tests | The whole module | Release Verification 3 | As M1 / T2 | pending |
-| M2 / T1 | A later change of the fault proxy or of its tests | `udp_fault.py` | Release Verification 2 | The six cases pass | pending |
-| M4 / T1 | A later change of the source or of the tests | `Native.cpp` and the native adapter test | Release Verification 2, 3 and 4 | The check of the second read after the report of the time window passes | pending |
+| M1 / T1 | A later change of the source or of the tests | The whole module | Release Verification 2 | As M1 / T1 | Passed: every cell, and `snmp3Report` names 7.0.10 |
+| M1 / T2 | A later change of the source or of the tests | The whole module | Release Verification 3 | As M1 / T2 | Passed: every cell, and `snmp3Report` names 7.0.11 in the outputs of `record-ca` and `r5-operator` |
+| M2 / T1 | A later change of the fault proxy or of its tests | `udp_fault.py` | Release Verification 2 | The six cases pass | Passed: `unreadable-once` of SNMPv1 and SNMPv2c in `request-sizing`, `size-unreadable-once` and `size-unreadable-always` of both in `native-adapter` |
+| M4 / T1 | A later change of the source or of the tests | `Native.cpp` and the native adapter test | Release Verification 2, 3 and 4 | The check of the second read after the report of the time window passes | Passed: `native-adapter` of each of the three runs on `59427b7`, 1041 checks, none failed |
 
 ##### Production Environment Tests
 
@@ -317,9 +318,9 @@ Superseded Plan Artifacts: none
 | Label | Observed At | Environment | Result | Evidence |
 | --- | --- | --- | --- | --- |
 | Release Verification 1 | Not run | none | Pending | none |
-| Release Verification 2 | 2026-12-28T13:34Z to 17:02Z (2026-12-28 05:34 to 09:02 PST) | Debian 13 host, Base 7.0.10, a clone at `59427b7` | Pass | `run_matrix.py` with every stage: 98 cells PASS; `run_independence.py` ended with status 0. The run on the first candidate `21429ca` failed on six stale rows of the control table |
-| Release Verification 3 | 2026-12-28T17:03Z to 20:31Z (2026-12-28 09:03 to 12:31 PST) | Debian 13 host, Base 7.0.11 built as in M1, a clone at `59427b7` | Pass | `run_matrix.py` with every stage: 98 cells PASS; `run_independence.py` ended with status 0. The run on the first candidate `21429ca` failed as Release Verification 2 did |
-| Release Verification 4 | 2026-12-28T09:48Z to 13:33Z (2026-12-28 01:48 to 05:33 PST) | Rocky Linux 8.10 guest of 2 CPUs, Net-SNMP 5.8, Python 3.9.25, EPICS Base `R7.0.10`, an archive copy of `59427b7` | Fail | `run_matrix.py` with every stage: 96 cells PASS, `mib-tools` NOT APPLICABLE (the MIB files it reads are not on the guest) and `ctl-d7-controls` FAIL; `run_independence.py` ended with status 0. In the cell 141 rows were Killed and `more-omitted` Survived: its check `burst-of-contexts-handed-over-in-one-wake` passed on the defective build, while `single-read-completes-without-waiting-for-the-poll` failed. The row alone, run five times on the guest, Survived twice and was Killed three times: the check bounds the time of a burst at 7000 us, the defective build took about 11000 us in the three kills and 220 and 1193 us in the two survivals, and the other check failed in all five. The row was Killed on both Debian runs. The run on `5f282e1` failed on `request-sizing`, which M4 took up, and on `rec-chain-flow`, which did not fail again |
+| Release Verification 2 | 2026-12-28T13:34Z to 17:02Z (2026-12-28 05:34 to 09:02 PST), and 2026-12-29 as below | Debian 13 host, Base 7.0.10, a clone at `59427b7`; the cells of D6 and D7 at `a9bcd9c` and `59611c0` | Pass | `run_matrix.py` with every stage: 98 cells PASS; `run_independence.py` ended with status 0. The run on the first candidate `21429ca` failed on six stale rows of the control table. The cells of D6 and D7 ran again: `rec-wake-loop`, `san-rec-wake-loop` and the seven `wake-loop` rows passed on `59611c0`, and the other 135 rows of `ctl-d7-controls` on `a9bcd9c` (the tables below) |
+| Release Verification 3 | 2026-12-28T17:03Z to 20:31Z (2026-12-28 09:03 to 12:31 PST), and 2026-12-29 as below | Debian 13 host, Base 7.0.11 built as in M1, a clone at `59427b7`; the cells of D6 and D7 at `a9bcd9c` and `59611c0` | Pass | `run_matrix.py` with every stage: 98 cells PASS; `run_independence.py` ended with status 0. The run on the first candidate `21429ca` failed as Release Verification 2 did. The cells of D6 and D7 ran again: `rec-wake-loop`, `san-rec-wake-loop` and the seven `wake-loop` rows passed on `59611c0`, and the other 135 rows of `ctl-d7-controls` on `a9bcd9c` (the tables below) |
+| Release Verification 4 | 2026-12-28T09:48Z to 13:33Z (2026-12-28 01:48 to 05:33 PST), and 2026-12-29 as below | Rocky Linux 8.10 guest of 2 CPUs, Net-SNMP 5.8, Python 3.9.25, EPICS Base `R7.0.10`, an archive copy of `59427b7`; the cells of D6 and D7 at `a9bcd9c` and `59611c0` | Pass | `run_matrix.py` with every stage: 96 cells PASS, `mib-tools` NOT APPLICABLE (the MIB files it reads are not on the guest) and `ctl-d7-controls` FAIL; `run_independence.py` ended with status 0. In the cell 141 rows were Killed and `more-omitted` Survived: its check `burst-of-contexts-handed-over-in-one-wake` passed on the defective build, while `single-read-completes-without-waiting-for-the-poll` failed. The row alone, run five times on the guest, Survived twice and was Killed three times: the check bounds the time of a burst at 7000 us, the defective build took about 11000 us in the three kills and 220 and 1193 us in the two survivals, and the other check failed in all five. The row was Killed on both Debian runs. The run on `5f282e1` failed on `request-sizing`, which M4 took up, and on `rec-chain-flow`, which did not fail again. The cells of D6 and D7 ran again: `rec-wake-loop`, `san-rec-wake-loop` and the seven `wake-loop` rows passed on `59611c0`, and the other 135 rows of `ctl-d7-controls` on `a9bcd9c` (the tables below), and with them every cell that its policy runs has passed |
 | Release Verification 5 | Not run | none | Pending | none |
 | Release Verification 6 | Not run | none | Pending | none |
 | Release Verification 7 | Not run | none | Pending | none |
@@ -334,6 +335,14 @@ The cells of D6 on `a9bcd9c`. Each run built `san-build` first, and in each `rec
 | 2026-12-29T03:48Z to 05:37Z (2026-12-28 19:48 to 21:37 PST) | Rocky Linux 8.10 guest, Net-SNMP 5.8, EPICS Base `R7.0.10`, an archive copy of `a9bcd9c` |
 | 2026-12-29T05:37Z to 07:11Z (2026-12-28 21:37 to 23:11 PST) | Debian 13 host, Base 7.0.10, Net-SNMP 5.9.4.pre2, a clone at `a9bcd9c` |
 | 2026-12-29T07:12Z to 08:46Z (2026-12-28 23:12 to 2026-12-29 00:46 PST) | Debian 13 host, Base 7.0.11 built as in M1, Net-SNMP 5.9.4.pre2, a clone at `a9bcd9c` |
+
+The cells and rows of D7 on `59611c0`. In each run `rec-wake-loop` and `san-rec-wake-loop` were PASS with 18 checks and no FAIL, and the seven `wake-loop` rows were Killed. In the record of the order of the row `more-omitted` no call of the service followed another before the thread waited, while the record of the reference held such calls.
+
+| Observed At | Environment | Calls of the service in the record |
+| --- | --- | --- |
+| 2026-12-29T09:43Z to 09:57Z (2026-12-29 01:43 to 01:57 PST) | Debian 13 host, Base 7.0.10, a clone at `59611c0` | 40, with 20 second calls in the reference |
+| 2026-12-29T09:58Z to 10:13Z (2026-12-29 01:58 to 02:13 PST) | Debian 13 host, Base 7.0.11 built as in M1, a clone at `59611c0` | 40, with 20 second calls in the reference |
+| 2026-12-29T10:14Z to 10:29Z (2026-12-29 02:14 to 02:29 PST) | Rocky Linux 8.10 guest, an archive copy of `59611c0` | 20, with 10 second calls in the reference |
 
 ##### Closure Evidence
 
@@ -362,7 +371,7 @@ The release verification runs the matrix on a Rocky Linux 8.10 guest (Release Ve
 ##### Closure Evidence
 
 - The guest was provided and reachable (Verification Results), valid until 2026-12-29T20:00Z (2026-12-29 12:00 PST), extended on 2026-12-28 by the session that provides it.
-- The guest was shut down on 2026-12-29 after the finished notice, with its disk kept. The cells and rows of D7 on Rocky Linux 8.10 need it started again by the session that provides virtual machines.
+- The guest was shut down on 2026-12-29 after the finished notice, with its disk kept. It was started again for the cells and rows of D7 and shut down after their finished notice.
 
 ## Backlog
 

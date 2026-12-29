@@ -1015,7 +1015,9 @@ row, records the hashes of each source before and after in `mutation.json`,
 rebuilds the products with the compiler arguments of an identified sanitizer
 build (the other products are linked, and the other shared libraries copied so
 that a worker loads the rebuilt ones), runs the row's cell and writes one `result.json` per row with one
-outcome:
+outcome. A `d7` row of the record cases `deadline-queue`, `live-detach`, `rebuild`, `repeat-detach`,
+`stop-enqueue-failed`, `stop-inflight`, `stop-queued` and `wake-loop` runs `test_records.bash`, so the checks of
+`records.pl` judge it as they judge the matrix cell; a `d7` row of another record case runs `test_records.py`:
 
 | Outcome | Condition |
 | --- | --- |
@@ -1095,7 +1097,7 @@ cleanup observations without credentials.
 
 ### Wake And Timer Controls
 
-These 27 controls each remove one rule of the readiness-driven servicing loop or of the worker's wait. They run through `controls.pl` against an instrumented build made after the last source change; the build receipt lists 18 products, including `snmp3LifecycleTest`. Each control must pass its named case on the unmodified products and fail on its defective copy. The rows of the record case `wake-loop` run it through `test_records.bash` and need `gdb`:
+These 27 controls each remove one rule of the readiness-driven servicing loop or of the worker's wait. They run through `controls.pl` against an instrumented build made after the last source change; the build receipt lists 18 products, including `snmp3LifecycleTest`. Each control must pass its named case on the unmodified products and fail on its defective copy. The rows of the record case `wake-loop` need `gdb`:
 
 ```bash
 WAKE="grace-timer-omitted grace-offered-after-containment partial-timer-omitted reap-poll-uniform reap-backstop-omitted write-readiness-omitted next-wake-without-poll"
@@ -1141,7 +1143,7 @@ The first seven rows and `stale-wake-kept` are qualification or lifecycle cells 
 
 ### Repeated Detach Controls
 
-These 45 controls run the repeat-detach case of `test_records.py` and the
+These 45 controls run the repeat-detach case of `test_records.bash` and the
 shipped fixtures against
 compiled defective support copies. All undeclared product spans remain intact.
 Here `r` expands to `ai` and `ao`, and `n` expands to `1` and `2`; every
