@@ -7,7 +7,8 @@
 #
 # --products names the directory of snmp3NativeAgent (default: bin/<architecture> of the tree); --tools names the
 # directory of the tools (default: docs/snmp-performance/tools of the tree), so that a changed copy can be tested.
-# Exit status: 0 when every check passed, 1 when one failed, 2 when the test could not run.
+# Exit status: 0 when every check passed, 1 when one failed, 2 when the test could not run, or when no check failed
+# but the damage checks of the relay could not be made (the summary then says INCOMPLETE).
 set -u
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,11 +21,12 @@ readonly LABEL="unit"
 readonly READY_TRIES=200
 readonly READY_STEP=0.05
 readonly DELAY_SECONDS=0.4
+readonly DAMAGE_ATTEMPTS=5
 # The epoch of 2026-01-01T00:00:00Z, the start of the logs that the test writes.
 readonly BASE=1767225600
 
 declare -a CHILDREN=()
-declare -i PASSED=0 FAILED=0
+declare -i PASSED=0 FAILED=0 INCOMPLETE=0
 
 function cleanup {
     local pid
@@ -113,6 +115,36 @@ function field {
         print defined $value ? (ref $value ? JSON::PP->new->canonical->encode($value) : $value) : "null", "\n";' "$@"
 }
 
+# The relay damages only a reply of the length in its switch file, and the length of a reply varies between requests.
+# Each attempt arms one length, sends two GETs through a relay of its own and reads the log after that relay has
+# stopped. The attempt whose two replies have the armed length is judged; otherwise the first reply length is armed
+# next. With no such attempt the checks are not made and the test ends as INCOMPLETE, or as failed when a check failed.
+function damage_checks {
+    local length="$1" attempt name first second count
+    local -a replies
+    for (( attempt = 1; attempt <= DAMAGE_ATTEMPTS; attempt++ )); do
+        name="damage${attempt}"
+        start_relay "${name}" --control "${OUTPUT}/control"
+        printf "1 %s\n" "${length}" > "${OUTPUT}/control/damage-${LABEL}"
+        first="$(get_through 1)"
+        count="$(cat "${OUTPUT}/control/damage-${LABEL}")"
+        second="$(get_through 1)"
+        rm "${OUTPUT}/control/damage-${LABEL}"
+        stop_relay
+        mapfile -t replies < <(sed -n 's/.*"dir": "reply", "len": \([0-9]*\).*/\1/p' "${OUTPUT}/${name}.jsonl")
+        printf "INFO relay-damage attempt=%d armed=%s replies=[%s]\n" "${attempt}" "${length}" "${replies[*]}"
+        if [[ "${replies[*]}" == "${length} ${length}" ]]; then
+            check "relay-damage-no-value" "${first}" "none"
+            check "relay-damage-count" "${count}" "0 ${length}"
+            check "relay-damage-value-after" "${second}" "value"
+            check "relay-damage-log" "$(lines_with "${name}" '"damaged": true')" "1"
+            return 0
+        fi
+        length="${replies[0]:-${length}}"
+    done
+    INCOMPLETE=1
+}
+
 function relay_checks {
     local length
     start_relay plain
@@ -143,14 +175,7 @@ function relay_checks {
         "${began}" "${ended}" "${DELAY_SECONDS}")" "late"
     check "relay-delay-log" "$(lines_with delay "\"delayed\": ${DELAY_SECONDS}")" "1"
 
-    start_relay damage --control "${OUTPUT}/control"
-    printf "1 %s\n" "${length}" > "${OUTPUT}/control/damage-${LABEL}"
-    check "relay-damage-no-value" "$(get_through 1)" "none"
-    check "relay-damage-count" "$(cat "${OUTPUT}/control/damage-${LABEL}")" "0 ${length}"
-    check "relay-damage-value-after" "$(get_through 1)" "value"
-    rm "${OUTPUT}/control/damage-${LABEL}"
-    stop_relay
-    check "relay-damage-log" "$(lines_with damage '"damaged": true')" "1"
+    damage_checks "${length}"
 
     # The control directory of the environment, without the option.
     UDP_RELAY_CONTROL="${OUTPUT}/control" start_relay environment
@@ -299,5 +324,10 @@ grep -q '"event":"agent_ready"' "${OUTPUT}/agent.stdout" || die "the fixture age
 relay_checks
 write_run
 measure_checks
-printf "%s: %d passed, %d failed\n" "$([[ ${FAILED} -eq 0 ]] && printf PASS || printf FAIL)" "${PASSED}" "${FAILED}"
-[[ ${FAILED} -eq 0 ]]
+verdict=PASS
+[[ ${INCOMPLETE} -eq 0 ]] || verdict=INCOMPLETE
+[[ ${FAILED} -eq 0 ]] || verdict=FAIL
+printf "%s: %d passed, %d failed\n" "${verdict}" "${PASSED}" "${FAILED}"
+[[ ${INCOMPLETE} -eq 0 ]] || printf "test_tools: no attempt of relay-damage had replies of the armed length\n" >&2
+[[ ${FAILED} -eq 0 ]] || exit 1
+[[ ${INCOMPLETE} -eq 0 ]] || exit 2
