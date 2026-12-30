@@ -595,7 +595,7 @@ bash tests/rewrite/test_records.bash --case repeat-detach --output work/r6-repea
 | numeric | record-numeric.db; all 68 advertised numeric GET pairs, including 48 native-tag/waveform-FTVL pairs; all 20 numeric SET pairs; range/precision boundaries, previous data and NORD preservation after valid input, complete Counter64 range, nonfinite input and rejected SET with separate native GET |
 | shutdown | An actual module callback has entered but waits for a held Base record lock; drain expiry closes the gate, shutdown waits for the lease to finish and restart is refused |
 | queued-shutdown | An external callback holds the actual Base queue; a module completion remains queued after gate closure/detach and retains its storage until actual isolated queue cleanup |
-| stop-queued | record-queue.db and actual outer UDP response dropping; a stopped worker leaves a Deadline-selected predecessor retirement-pending while a Base RPRO successor is queued behind it, then `Runtime::stop`, the operation behind `snmp3Stop`, completes the successor once and reaps the predecessor; the `stop_queued` event in `record-observations.json` records the wait rule of the [worker reference](../../docs/snmp-worker-reference.md#the-stop-queued-case) |
+| stop-queued | record-queue.db and actual outer UDP response dropping; a stopped worker leaves a Deadline-selected predecessor retirement-pending while a Base RPRO successor is queued behind it, then `Runtime::stop`, the operation behind `snmp3Stop`, completes the successor once and reaps the predecessor; the `stop_queued` event in `record-observations.json` records the wait rule of the [stop-queued case](#the-stop-queued-case) |
 | alarm-flow | records.db and record-output.db; real SETs establish agent values, then each of the six input types completes a valid GET before each of eight external response faults. Checks prior bytes/UDF/LEN/NORD, native-success history, no failed publication, Base FLNK, actual DBE_ALARM subscriptions, native error metadata, competing ai limit/UDF alarms and recovery. |
 | chain-flow | record-chain.db with the existing input/output records; all eleven source types drive actual FLNK observers and a native ai target on success, protocol failure, deadline and duplicate response. Independent IPv4/IPv6 fanout targets reverse response delays. |
 | queued-simm | record-active.db and record-queued-simm.db; five output types switch SIMM while their second SET is actually queued behind retirement, on normal and never-sent Deadline paths. Real GETs distinguish delivered and undelivered payloads; DBE_ALARM metadata observes the changed deadline message. |
@@ -621,6 +621,47 @@ bash tests/rewrite/test_records.bash --case repeat-detach --output work/r6-repea
 | support-transition | record-support.db passive ai/ao; five fresh-process modes combine DTYP and compatible INP/OUT puts, first transfer to Base Soft Channel, post-detach refusal and rejected return to snmp3 |
 | live-dtype | record-dtype.db passive ai/ao; four fresh-process modes exercise idle refusal, active mismatch, restoration before completion and changed-DTYP isolated shutdown, with real UDP and Base lifecycle observations |
 
+
+### Diagnostics of the record cases
+
+#### The wake-loop case
+
+The `wake-loop` case reads two idle lines of one worker 9.5 to 10.5 s apart. The first idle line comes 10 s after Ready and the second 20 s after, so the case observes for at least 20 s after Ready and waits 22 s. It checks `worker-idle-iterations-within-bound` in the `workers.stderr` file of its output directory.
+
+#### The stop-queued case
+
+A record cell that stops the runtime behind a Base reprocess must first observe that reprocess. The Base function `recGblFwdLink` clears RPRO and hands the record to `scanOnce`. Between the completion of the predecessor and the reprocess, the record shows neither PACT nor RPRO.
+
+The `stop-queued` cell therefore counts FLNK of `Records_QueueCompleted` from before the predecessor completes. It waits up to 3 s for one of two results:
+
+- A queued successor holds PACT (`wait_exit` is `queued`).
+- The counter has risen by 2, so a rejected reprocess has completed its own FLNK (`wait_exit` is `rejected`).
+
+Otherwise the cell records `timeout`.
+
+A run writes its `stop_queued` event to `record-observations.json` and its trial output to `records.stderr` in the output directory of the run. Under an output of the negative-control runner `controls.pl`, these files are in:
+
+- `<control>/cell/run/` and `reference-record-stop-queued/run/`;
+- `<control>-attempt2/cell/run/` and `reference-record-stop-queued-attempt2/run/` when `controls.pl` runs an Incomplete control again. That second run decides the outcome.
+
+The event carries `wait_exit` and the record state when the wait ended: `wait_rpro`, `wait_pact`, `wait_generation`, and `wait_flnk_delta`. A passing run shows `queued`, 0, 1, 2, and 1. The `pact` and `generation` fields are read after the stop has drained the record, so they do not describe the wait.
+
+A run is inconclusive in either of two cases:
+
+- Its event shows `timeout`.
+- It has no event, and its `records.stderr` has a `record test failed after N checks` line. That trial stopped before the wait, and the line names the failed step.
+
+For such a run, the runner writes the events, skips the product checks, and reports `aborted`. The runner is `test_records.bash`, which the controls of `controls.pl` also run; the thread sanitizer cell runs `test_records.py`, which does the same. `controls.pl` counts it neither as a passing reference nor as a detected defect. Rerun it. If a timeout recurs, the `wait_` fields show which of three states applies:
+
+- The reprocess was never scheduled (RPRO is set).
+- The reprocess is pending (neither PACT nor RPRO).
+- The record held PACT without a generation increase.
+
+A run without the event and without the failure line ended without its failure report, such as inside the stop under test. The file `records.stderr` and the exit status show where it ended; the status is in `records.rc` (`test_records.bash`) or `records.receipt.json` (`test_records.py`). The product checks of that run are judged and fail. A trial that exceeds the 180 s child bound is killed, shows 1 as the second value in `records.rc` (`test_records.bash`) or `forced_cleanup` in `records.receipt.json` (`test_records.py`), and is judged the same way. `controls.pl` counts neither kind of run as a detected defect.
+
+#### Receipts of the verification runs
+
+Receipts keep the sources, headers, products, and libraries; the argument vector without secrets; the monotonic identity and events; the terminal consumption; the native observations; the file descriptor and PID cleanup; and every child wait. Generated secret sentinels must be absent from diagnostics. A PASS qualifies the identified invocation only. Full completion also requires current foundation, configuration, lifecycle, and native regressions and full reviews.
 
 ### Device-Support Transitions
 

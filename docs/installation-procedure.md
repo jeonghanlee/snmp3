@@ -17,7 +17,7 @@ You build the module in a clone of the repository at a release tag and use its p
     git clone --branch <tag> https://github.com/jeonghanlee/snmp3.git <install_dir>
     ```
 
-    Replace `<tag>` with the release tag, for example `0.2.0`. The release `0.2.0` builds on EPICS Base 7.0.10 only. Replace `<install_dir>` with the absolute path of a directory that does not exist yet.
+    Replace `<tag>` with the release tag, for example `0.2.1`. Replace `<install_dir>` with the absolute path of a directory that does not exist yet.
 
 2. To name the EPICS Base installation of the build, run:
 

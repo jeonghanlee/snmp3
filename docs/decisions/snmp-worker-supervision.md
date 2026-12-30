@@ -8,7 +8,7 @@ Amended: 2026-12-15 (a dispatched batch no byte of which was transmitted is with
 Amended: 2026-12-24 (a worker keeps the session of a GET that ends at its deadline when the unit has answered since the batch began; the first request of a subscription after a silence of its unit is its smallest one and leaves before the queue front)
 Decision evidence: [committed decisions and acceptance](https://github.com/jeonghanlee/snmp3/blob/6f015f8aa1d6b8c7c92811d5a87ded0bac9228bf/docs/milestone-5dff352.md#decisions).
 Status: accepted for the verified R5 component and IOC supervision boundary
-Checkpoint boundary: this ADR records worker component acceptance. Its references to record integration as R6 describe that boundary. See the [record contract](../snmp-rewrite-contract.md) and [qualified products](../introduction.md#verification-status-of-the-module) for integrated support and evidence.
+Checkpoint boundary: this ADR records worker component acceptance. Its references to record integration as R6 describe that boundary. See the [record contract](../snmp-rewrite-contract.md) and [qualified products](https://github.com/jeonghanlee/snmp3/blob/5d2efbd/docs/introduction.md#verification-status-of-the-module) for integrated support and evidence.
 Source Session: standalone author work in this repository
 Source Decisions: User-approved `<local>/plan-r5-20260930-02.md`, SHA256
 `f4209d83308b3518c70506a1dd0785276461ade07689bb584463ec98f45bbc38`, and

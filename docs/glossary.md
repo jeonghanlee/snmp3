@@ -1,12 +1,6 @@
 # Glossary of terms in this book
 
-The terms below have a specific meaning in this book. Each page also defines an abbreviation at its first use, so you can open any page alone.
-
-## Scope
-
-This page lists each defined term once, in alphabetical order, with the definition that the pages use.
-
-**Out of scope:** record field names of EPICS Base (see the EPICS Record Reference Manual) and the SNMP protocol terms that Net-SNMP defines.
+The terms below have a specific meaning in this book, in alphabetical order. Abbreviations are defined here.
 
 | Term | Definition |
 | --- | --- |
@@ -20,10 +14,9 @@ This page lists each defined term once, in alphabetical order, with the definiti
 | Binding | An immutable definition that links a record to a device object set, defined in JSON (`@binding=<id>`) or by shell command and record link (`@<session or subscription> <object>`). |
 | Burst | A run of admission calls, each less than 5 ms after the previous one. |
 | Charge | The byte count, written Q, that the scheduler counts against the queue byte limit of an address for a request; it reserves no storage. It stays charged until consumption and retirement both finish. |
-| Config | The immutable configuration snapshot of the process. The first API binding, `AfterFinishDevSup`, or `snmp3Stop` freezes it. |
+| Config | The immutable configuration snapshot of the process. The first of `iocBuild`, the first API binding, `AfterFinishDevSup`, or `snmp3Stop` freezes it. |
 | Deadline | The absolute time at which an unresolved admitted request expires. It covers queueing, relaunch, IPC, and native service; Base callback delivery can follow later. |
 | Declared group | Bindings with the same `group` label. Compatible queued members share a batch deadline; batch limits can split the group across requests. |
-| devSnmp | The legacy SNMP device support that links Net-SNMP into the IOC process and serves records from a polled OID cache. snmp3 retains it only as a comparator. |
 | DSET | The device support entry table of an EPICS record type. The module provides eleven `snmp3` DSETs and two `snmp3 state` DSETs (`mbbi` and `longin`). |
 | EPICS | The Experimental Physics and Industrial Control System. |
 | Epoch | The count of launches of one address worker. A new worker gets the next epoch. |

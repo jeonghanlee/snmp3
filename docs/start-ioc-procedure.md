@@ -45,6 +45,8 @@ The capability line reads:
 snmp3: Base 7.0.10; capability=owned-worker-transport; recordSupport=available
 ```
 
+The version is that of the EPICS Base that built the module.
+
 Among its lines, the runtime report from step 3 shows a running runtime and a ready worker for each configured address:
 
 ```text

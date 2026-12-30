@@ -46,7 +46,7 @@ Replace `<base_dir>` with the absolute path to that EPICS Base. For tag-based in
 
 The full documentation book is written with mdBook under [docs/](docs/SUMMARY.md) and built by `.github/workflows/docs.yml`:
 
-- **Start here**: [Introduction](docs/introduction.md) and [The operating problems behind snmp3](docs/why-snmp3.md)
+- **Start here**: [Introduction](docs/introduction.md) and [What the snmp3 module does](docs/why-snmp3.md)
 - **Procedures**: [Install from a release tag](docs/installation-procedure.md), [Configure at startup](docs/configure-procedure.md), [Start the IOC and check workers](docs/start-ioc-procedure.md), and [Create SNMPv3 localized keys](docs/localized-key-procedure.md)
 - **References**: [Startup configuration](docs/snmp-rewrite-config.md), [Module contract and record support](docs/snmp-rewrite-contract.md), [Worker commands, limits and timers](docs/snmp-worker-reference.md), and [Native result outcomes and value types](docs/snmp-native-reference.md)
 - **Release history**: [CHANGELOG.md](CHANGELOG.md)

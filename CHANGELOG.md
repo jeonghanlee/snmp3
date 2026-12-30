@@ -1,12 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 — EPICS Base 7.0.11 And Values After Each Reply
+
+This release builds on EPICS Base 7.0.11. A reply that cannot be parsed is asked for again at once, the records of a subscription process with each reply, and a unit that stops answering is asked with its smallest requests first.
 
 ### Product
 
 - The module builds on EPICS Base 7.0.10 and on every later 7.0 release. Before, it built on 7.0.10 only.
 - A GET or GETBULK whose reply Net-SNMP cannot parse is sent again at once, once for a request. Before, it waited for `timeoutMs`. It still waits after an SNMPv1 or SNMPv2c reply that is damaged outside its PDU, because the library does not count such a reply. A SET is not sent again this way. The timeout, the retries and the latest end of a request do not change.
 - The read of `snmpEngineMaxMessageSize.0` at the open of a session is sent again at once in the same way. Before, a reply that could not be parsed held the open for `timeoutMs`.
+- With Net-SNMP 5.8, the version of Rocky Linux 8.10, the same read is also sent again at once after the report `notInTimeWindows` of the unit. Before, it waited for its timeout, and with `retries` 0 the session did not read the size of the unit and used `maxMessageSize` of the profile.
 - The records of a subscription process when the request that holds their object ends. Before, all records of a subscription waited for its last request. The records of a subscription of more than `maxVarbinds` objects therefore process at different times in a round, and `PHAS` orders the records of one reply only: a record that computes from values of several replies can no longer rely on its `PHAS` to see them all from the same round.
 - After two or more requests in a row that ended with a timeout, the first request of each subscription is its smallest one, of at most 4 objects, and leaves before the other requests of the address, the smallest one of all subscriptions first, except before a SET. While the unit does not answer, a request that ends with a timeout also ends the requests of the same round that have not left, with `no reply`; before, they waited for their own attempt or their deadline. A request that reaches its deadline before its timeout does not count. The order of the requests of a unit that answers does not change.
 - The link of a record of a subscription takes the word `first`. A marked record is read at the front of each round, and after a silence the subscription asks first with its marked records alone, before the smallest requests of the other subscriptions. A subscription takes at most 4 marked records, and not more than `maxVarbinds`; a record beyond that, and a marked record that is not on a subscription, is rejected at initialization.
@@ -18,6 +21,36 @@
 - The fault proxy `tests/rewrite/helpers/udp_fault.py` takes the number of replies that it changes (`--mutations`). The request sizing cell has the cases `unreadable-once` and `unreadable-always`, and the native adapter cell checks that a SET whose reply cannot be parsed is not sent again before its timeout.
 - The fault proxy has the mode `malformed-size`, which cuts the replies to the read of `snmpEngineMaxMessageSize.0`. The native adapter cell has the cases `size-unreadable-once` and `size-unreadable-always`.
 - The subscription cell has the cases `each-reply`, `deadline-late`, `deadline-silent`, `deadline-set` and `silence-return`, the IPC program checks which request the worker takes as stale, and the scheduler program has the cells `silence-order`, `silence-smallest`, `silence-limit`, `silence-late-round`, `silence-single`, `silence-write`, `silence-ends`, `silence-marked` and `silence-marked-limits`. The subscription cell also has the case `first-return`, and its case `wrong-records` checks the rejected marks.
+- The fault proxy takes `--damage-pdu`, which makes the PDU of an SNMPv1 or SNMPv2c reply unreadable. The request sizing and native adapter cells use it for the second send and the second size read of those versions.
+- The case `wake-loop` judges the hand-over of a burst of records by the order of the calls of the servicing thread, which `gdb` records. The case needs `gdb`.
+- The negative-control rows of the record cases that `test_records.bash` runs use that script, so they test the checks of the matrix cells.
+- `tests/performance` tests the tools of the measurements against changed copies, and `tests/book` checks the built book.
+
+### Documentation
+
+- The book is revised to the code of `0.2.0`, and the localized key procedure is four task pages.
+- The book is about half as long: it keeps commands, values, limits, alarms, and procedures, and leaves out the earlier SNMP module and the internal verification detail.
+- The pages [Compare the module with the legacy module on two units](docs/snmp-performance/comparison-procedure.md) and [Hold an IOC while a relay loses a unit](docs/snmp-performance/relay-loss-procedure.md) use the new tools of `docs/snmp-performance/tools`: switches of the UDP relay that drop, delay or damage, measures of a start, a steady run and a return, and `compare_hold.bash` with `compare_judge.bash`.
+- Two measurement tools are corrected: the module database tool counts an unanswered request as lost, and the direct sweep tool ends each request once.
+- The build of the book fails on an mdBook error and on a broken internal link.
+
+### Verification of the release
+
+- The test matrix passed all 98 cells on Debian 13 with EPICS Base 7.0.10 and with 7.0.11. On Rocky Linux 8.10 with Base 7.0.10 it passed 97 cells, and `mib-tools` is not applicable there. The module sources of the release are those of these runs. Later changes touched the tests only, and the changed checks ran again.
+- On Debian 13 with Base 7.0.11 each of the 163 negative controls was detected. On Rocky Linux 8.10 with Base 7.0.11 the 79 rows of the record cases that changed last were detected.
+- The tests of the book check and of the measurement tools passed, and each changed copy was detected.
+- On the two laboratory units, one APC NMC2 and one NMC3 sharing one IOC built on Base 7.0.11, with GET requests only: a run of 300 s had no alarm event and no error line, with a median interval of new `EngineTime` values of 1470 ms on the NMC2 unit and 1000 ms on the NMC3 unit. With the requests to the NMC2 unit stopped at a UDP relay for 300 s, its records showed `no reply`, the other unit was read without alarm, and all records of the stopped unit were valid again 3.3 s after the relay forwarded again. No SET was sent to a unit for this release.
+
+### Compatibility
+
+- A configuration, a database, a record link and the lines of the report work as in `0.2.0`, except that a declared group above the frame limit by the full result record size is rejected. A link of a subscription record also takes the word `first`.
+- The records of a subscription of more than `maxVarbinds` objects process at different times in a round; a database that relies on `PHAS` across them must be checked.
+- The worker and the IOC are installed together from one build, and the shared libraries keep their SONAME.
+
+### Known limits
+
+- The known limits of `0.2.0` still hold unless this entry changes them.
+- On Rocky Linux 8.10, only the negative-control rows named above ran with Base 7.0.11; the whole matrix ran there with Base 7.0.10.
 
 ## 0.2.0 — Worker Kept Through Unsent Deadlines And Per-Unit Startup
 

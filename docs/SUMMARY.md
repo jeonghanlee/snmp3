@@ -4,7 +4,7 @@
 
 # Concepts
 
-- [The operating problems behind snmp3](why-snmp3.md)
+- [What the snmp3 module does](why-snmp3.md)
 - [Architecture of the snmp3 module](snmp-rewrite-architecture.md)
 - [Address worker supervision](snmp-worker-supervision.md)
 - [Record request behavior](snmp-record-behavior.md)

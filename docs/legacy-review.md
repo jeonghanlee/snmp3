@@ -4,7 +4,7 @@ This page records the full source review carried out on 2026-11-09 before the ne
 
 ## Scope
 
-This page covers the sources examined and the mechanisms found in the legacy source behind the five operating problems of [The operating problems behind snmp3](why-snmp3.md). It also covers further structural defects found in a complete read of that source, Net-SNMP behavior confirmed from library source, the position of snmp3 `0.0.1` against those findings, and the Base 7.0.10 facilities a new driver can use.
+This page covers the sources examined and the mechanisms found in the legacy source behind the five operating problems of [The operating problems behind snmp3](https://github.com/jeonghanlee/snmp3/blob/5d2efbd/docs/why-snmp3.md). It also covers further structural defects found in a complete read of that source, Net-SNMP behavior confirmed from library source, the position of snmp3 `0.0.1` against those findings, and the Base 7.0.10 facilities a new driver can use.
 
 **Out of scope:** the design of the next goal (recorded in the work register), the snmp3 architecture (see [Architecture](snmp-rewrite-architecture.md)), and any measurement on equipment. Every statement below comes from reading source; none was observed on a device.
 
@@ -38,7 +38,7 @@ Line numbers refer to `snmpApp/src/devSnmp.cpp` at commit `db9ebf5`. The structu
 
 ## Legacy module: additional structural defects
 
-These items come from the complete read and were not among the five observed problems. The grouping of all 23 items into five causes, and the guarantee of snmp3 against each cause, are in [The operating problems behind snmp3](why-snmp3.md).
+These items come from the complete read and were not among the five observed problems. The grouping of all 23 items into five causes, and the guarantee of snmp3 against each cause, are in [The operating problems behind snmp3](https://github.com/jeonghanlee/snmp3/blob/5d2efbd/docs/why-snmp3.md).
 
 | No. | Defect | Lines |
 | --- | --- | --- |

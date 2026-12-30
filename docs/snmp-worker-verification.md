@@ -90,4 +90,4 @@ A PASS qualifies the identified invocation only. Full completion also requires t
 
 The ASan and UBSan runs instrument the module, wire, and native libraries, plus the actual worker, owner, and IOC test products. The dependencies stay uninstrumented, and leak detection is disabled. The run keeps the private qualification standard error and scans it, because the production redirect to `/dev/null` cannot establish sanitizer success. The test-only IPC proxy alters real frames between the IOC and the worker; the selected worker and the full native path stay unchanged. The Runtime rejects transport overrides and offers no production selector for them.
 
-The [reference page](snmp-worker-reference.md#diagnostics-of-the-verification-cases) explains how to read the diagnostics of the `wake-loop` and `stop-queued` cases.
+[Diagnostics of the record cases](../tests/rewrite/README.md#diagnostics-of-the-record-cases) explains how to read the `wake-loop` and `stop-queued` cases.

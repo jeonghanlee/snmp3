@@ -4,18 +4,18 @@ An SNMPv3 profile can hold localized keys instead of passphrases, so that the IO
 
 Abbreviations on this page: SNMP is the Simple Network Management Protocol, IOC is an EPICS input/output controller, NMC is the network management card of an APC power distribution unit, RFC is a Request for Comments, AMSG is the alarm message field of a record, and COMM/INVALID is the alarm status COMM with the severity INVALID.
 
-[Where the secret files live](snmp-rewrite-config.md#where-the-secret-files-live) lists the host, the owner, and the mode of each file of this procedure.
+[Secret files and permissions](snmp-rewrite-config.md#secret-files-and-permissions) lists the host, the owner, and the mode of each file of this procedure.
 
 ## Prerequisites
 
 - On the key host: the module built at `<checkout>`, so that `<checkout>/bin/linux-x86_64/snmp3LocalizedKey.pl` exists, Perl 5.26 or later with the module `Digest::SHA` (package `perl-Digest-SHA` on Rocky Linux), and the Net-SNMP command `snmpget`.
 - The SNMPv3 user name, the security level, and the algorithm set of the user on the unit. Both NMC2 and NMC3 cards accept SHA with AES-128.
-- The authentication and privacy passphrases of that user, or the legacy `ver3.txt` file that holds them.
+- The authentication and privacy passphrases of that user, or a `ver3.txt` file that holds them.
 - The numeric address of the unit, reachable from the key host.
 
-## Create the passphrase files from a legacy file
+## Create the passphrase files from a ver3.txt file
 
-The legacy module reads one SNMPv3 parameter per line of `ver3.txt`: a name, a space or tab, and a value. Names ignore case and can carry the prefix `def`; blank lines and lines that begin with `#` are skipped, and blanks around the value are removed. The steps run on the key host and write each passphrase into its own file with the mode that the key program requires.
+A `ver3.txt` file holds one SNMPv3 parameter per line: a name, a space or tab, and a value. Names ignore case and can carry the prefix `def`; blank lines and lines that begin with `#` are skipped, and blanks around the value are removed. The steps run on the key host and write each passphrase into its own file with the mode that the key program requires.
 
 1. To create a private directory in the secret store, run:
 
@@ -25,15 +25,15 @@ The legacy module reads one SNMPv3 parameter per line of `ver3.txt`: a name, a s
 
     Replace `<secret_dir>` with the absolute path, in the secret store, of a directory that does not exist yet.
 
-2. Copy the legacy file from the IOC host into `<secret_dir>` over the channel that your site uses for secrets. `<ver3_file>` in the steps below is this copy.
+2. Copy the `ver3.txt` file from the IOC host into `<secret_dir>` over the channel that your site uses for secrets. `<ver3_file>` in the steps below is this copy.
 
-3. To show the parameters of the legacy file that are not secret, run:
+3. To show the parameters of the file that are not secret, run:
 
     ```bash
     grep -iE '^[[:space:]]*(def)?(securityName|securityLevel|authType|privType|context)[[:space:]]' <ver3_file>
     ```
 
-    `securityName` is the `user` of the profile, `securityLevel` its `securityLevel`, `authType` its `authAlgorithm`, `privType` its `privAlgorithm`, and `context` its `contextName`; the legacy value `AES128` is `AES`.
+    `securityName` is the `user` of the profile, `securityLevel` its `securityLevel`, `authType` its `authAlgorithm`, `privType` its `privAlgorithm`, and `context` its `contextName`; the value `AES128` is `AES`.
 
 4. To write the authentication passphrase into a file of mode `0600`, run:
 
@@ -56,13 +56,13 @@ The legacy module reads one SNMPv3 parameter per line of `ver3.txt`: a name, a s
     stat -c '%a %U %n' <secret_dir>/auth.txt <secret_dir>/priv.txt
     ```
 
-    Each file holds `1` line and shows `600` with your user name. A file of two lines comes from a legacy file that names the passphrase twice; keep the line that the legacy module used, the last one.
+    Each file holds `1` line and shows `600` with your user name. A file of two lines comes from a `ver3.txt` file that names the passphrase twice; keep the last line.
 
-7. Remove the legacy file from the IOC host when no IOC reads it. The legacy module reads it without a permission check.
+7. Remove the `ver3.txt` file from the IOC host when no IOC reads it.
 
 ## Create the passphrase files from passphrases
 
-When you hold the passphrases instead of a legacy file, these steps read each one from the terminal, so it appears on no command line, and write it into its own file on the key host. A passphrase holds 8 to 1024 bytes and no control character.
+When you hold the passphrases instead of a `ver3.txt` file, these steps read each one from the terminal, so it appears on no command line, and write it into its own file on the key host. A passphrase holds 8 to 1024 bytes and no control character.
 
 1. To create a private directory in the secret store, run:
 
@@ -228,6 +228,6 @@ snmp3 peer: address=<address_index> state=normal
 snmp3 endpoint: id=<endpoint_id> address=<address_index> state=normal
 ```
 
-The state does not show that the keys match the passphrases of the user on the unit; the records do. With matching keys, the records of the unit read without alarm. Keys of other passphrases leave every record of the unit COMM/INVALID with the AMSG text `no reply` or `deadline before send`, while the endpoint shows `state=normal`. The [startup configuration reference](snmp-rewrite-config.md#profile-fields-and-defaults) lists the fields of a profile and the rules for key files.
+The state does not show that the keys match the passphrases of the user on the unit; the records do. With matching keys, the records of the unit read without alarm. Keys of other passphrases leave every record of the unit COMM/INVALID with the AMSG text `no reply` or `deadline before send`, while the endpoint shows `state=normal`. The [startup configuration reference](snmp-rewrite-config.md#profile-fields) lists the fields of a profile and the rules for key files.
 
 To replace the passphrases of a user, see [Rotate the passphrases of SNMPv3 localized keys](localized-key-rotation-procedure.md). After a card is replaced or reset, see [Make new keys after an engine ID change](localized-key-engine-id-procedure.md). To check that no secret entered the repository, see [Keep the secrets out of the repository](secret-scan-procedure.md).
