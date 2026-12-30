@@ -41,4 +41,4 @@ The intervals are medians. The runs of release `0.2.1` gave 1.47 s and 1.00 s fo
 - The sustained performance target with a second client is not met.
 - CPU and memory use were not compared.
 
-The runs and their conditions are in the [register of release `0.2.0`](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.0.md); those of release `0.2.1` are in [its register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.1.md). How the earlier module works is in the [review of its source](https://github.com/jeonghanlee/snmp3/blob/master/docs/legacy-review.md).
+The runs and their conditions are in the [register of release `0.2.0`](https://github.com/jeonghanlee/snmp3/blob/f1e16e9cee0d422d03b38e2433932404cee6eaf9/docs/milestone-0.2.0.md); those of release `0.2.1` are in [its register](https://github.com/jeonghanlee/snmp3/blob/f1e16e9cee0d422d03b38e2433932404cee6eaf9/docs/milestone-0.2.1.md). How the earlier module works is in the [review of its source](https://github.com/jeonghanlee/snmp3/blob/master/docs/legacy-review.md).

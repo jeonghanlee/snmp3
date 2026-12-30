@@ -17,7 +17,6 @@ from pathlib import Path
 
 CALL = re.compile(r"snmp3Load\(\s*[\"']")
 WORKER = re.compile(r"snmp3WorkerPath\(")
-SKIP = {"docs/milestone-0.2.0.md"}
 
 
 def calls(path):
@@ -55,7 +54,7 @@ def main():
         return 2
     count = 0
     seen = 0
-    for name in sorted(n for n in names if n and n not in SKIP):
+    for name in sorted(n for n in names if n):
         path = args.root / name
         if not path.is_file():
             continue

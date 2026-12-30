@@ -27,4 +27,4 @@ Release `0.2.1` was verified as follows. The [change log](https://github.com/jeo
 - The unit file serves one form of unit: SNMPv3 at `authPriv` with localized keys. Define another form with `snmp3Session`. The IOC shell prints each line of the unit file, so the console shows the key file paths and the key engine IDs, though not the keys. See [One startup file per unit](snmp-rewrite-config.md#one-startup-file-per-unit).
 - On Base 7.0.10 without the EPICS-env patch `7.0.10-site03-lsi-udf`, a long string input record can keep `UDF=1` with a valid value. See [record validity](snmp-rewrite-contract.md#mapping-of-failures-to-alarms).
 
-Unfinished work is in the [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.2.1.md).
+Unfinished work is in the [work register](https://github.com/jeonghanlee/snmp3/blob/master/docs/milestone-0.3.0.md).

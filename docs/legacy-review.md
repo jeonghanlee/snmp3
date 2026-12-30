@@ -6,7 +6,7 @@ This page records the full source review carried out on 2026-11-09 before the ne
 
 This page covers the sources examined and the mechanisms found in the legacy source behind the five operating problems of [The operating problems behind snmp3](https://github.com/jeonghanlee/snmp3/blob/5d2efbd/docs/why-snmp3.md). It also covers further structural defects found in a complete read of that source, Net-SNMP behavior confirmed from library source, the position of snmp3 `0.0.1` against those findings, and the Base 7.0.10 facilities a new driver can use.
 
-**Out of scope:** the design of the next goal (recorded in the work register), the snmp3 architecture (see [Architecture](snmp-rewrite-architecture.md)), and any measurement on equipment. Every statement below comes from reading source; none was observed on a device.
+**Out of scope:** the design of the next goal, the snmp3 architecture (see [Architecture](snmp-rewrite-architecture.md)), and any measurement on equipment. Every statement below comes from reading source; none was observed on a device.
 
 Abbreviations on this page: SNMP is the Simple Network Management Protocol, OID is an SNMP object identifier, PDU is an SNMP protocol data unit, USM is the SNMP user-based security model, NMC is the network management card of an APC power distribution unit, IOC is an EPICS input/output controller, and SCAN is the scan field of an EPICS record.
 
@@ -118,6 +118,6 @@ The Net-SNMP calls of the worker, from `snmp3App/native`, are `snmp_sess_init`, 
 - Confirm on an NMC2 and an NMC3 unit whether a session `rcvMsgMaxSize` of 1472 or less makes the agent answer `tooBig` instead of a malformed reply (problem 1).
 - Confirm with two devices on one IOC that a silent or slow device leaves the other device's cadence unchanged under snmp3 (problem 2).
 - Decide whether the next driver processes records on reply arrival (`I/O Intr`) and stamps them with the reply time (problems 4 and 5).
-- Decide the SNMPv3 credential handling: localized keys, permitted authentication and privacy protocols per card generation, and the secret file procedure (item 13; the work register carries this as its secret management unit).
+- Decide the SNMPv3 credential handling: localized keys, permitted authentication and privacy protocols per card generation, and the secret file procedure (item 13).
 - Decided: the probe spawn uses the worker's environment list (the probe process environment row above).
 - Keep `GETBULK` and adaptive request splitting as design options for problem 1 and for performance.
