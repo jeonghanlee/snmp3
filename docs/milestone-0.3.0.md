@@ -111,7 +111,7 @@ GitHub Milestone: none
 Observed State: open
 Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: 2026-12-30T18:48Z; issue updatedAt 2026-11-16T17:12:08Z; state open, label and assignee jeonghanlee unchanged, no milestone; the body still states that the work is deferred.
+Last Compared: 2026-12-30T19:07Z; issue updatedAt 2026-12-30T19:07:32Z; state open, label and assignee jeonghanlee unchanged, no milestone; the body states that the work is planned for release `0.3.0` and not implemented.
 
 ## Backlog
 
