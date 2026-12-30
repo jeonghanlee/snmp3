@@ -2,9 +2,12 @@
 
 [Documentation for the snmp3 module](introduction.md)
 
+# Why snmp3
+
+- [Why snmp3](why-snmp3.md)
+
 # Concepts
 
-- [What the snmp3 module does](why-snmp3.md)
 - [Architecture of the snmp3 module](snmp-rewrite-architecture.md)
 - [Address worker supervision](snmp-worker-supervision.md)
 - [Record request behavior](snmp-record-behavior.md)
@@ -20,6 +23,10 @@
 - [Rotate the passphrases of SNMPv3 localized keys](localized-key-rotation-procedure.md)
 - [Make new keys after an engine ID change](localized-key-engine-id-procedure.md)
 - [Keep the secrets out of the repository](secret-scan-procedure.md)
+
+# Troubleshooting
+
+- [When a value does not arrive](value-troubleshooting.md)
 
 # Reference
 

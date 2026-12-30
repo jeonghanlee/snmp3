@@ -29,7 +29,7 @@ This release builds on EPICS Base 7.0.11. A reply that cannot be parsed is asked
 ### Documentation
 
 - The book is revised to the code of `0.2.0`, and the localized key procedure is four task pages.
-- The book is about half as long: it keeps commands, values, limits, alarms, and procedures, and leaves out the earlier SNMP module and the internal verification detail.
+- The book is about half as long: it keeps commands, values, limits, alarms, and procedures, and leaves out the internal verification detail. The pages [Why snmp3](docs/why-snmp3.md), which states the goals and the measured differences from the earlier module, and [When a value does not arrive](docs/value-troubleshooting.md) are part of it.
 - The pages [Compare the module with the legacy module on two units](docs/snmp-performance/comparison-procedure.md) and [Hold an IOC while a relay loses a unit](docs/snmp-performance/relay-loss-procedure.md) use the new tools of `docs/snmp-performance/tools`: switches of the UDP relay that drop, delay or damage, measures of a start, a steady run and a return, and `compare_hold.bash` with `compare_judge.bash`.
 - Two measurement tools are corrected: the module database tool counts an unanswered request as lost, and the direct sweep tool ends each request once.
 - The build of the book fails on an mdBook error and on a broken internal link.

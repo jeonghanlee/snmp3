@@ -1,6 +1,6 @@
 # Documentation for the snmp3 module
 
-snmp3 is an Experimental Physics and Industrial Control System (EPICS) module. Records of an input/output controller (IOC) use it to read and write Simple Network Management Protocol (SNMP) objects. See [What the snmp3 module does](why-snmp3.md).
+snmp3 is an Experimental Physics and Industrial Control System (EPICS) module. Records of an input/output controller (IOC) use it to read and write Simple Network Management Protocol (SNMP) objects. Read [Why snmp3](why-snmp3.md) for its goals and how it compares with the earlier module.
 
 ## Readers of this book
 

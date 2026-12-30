@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M3 is In progress; Release Verification 1 to 8 pass, and the tag of step 3 of the plan of M3 is next.
+Next session entry point: M3 is In progress; Release Verification 1 to 7 pass, the change of D12 is in the tree, and Release Verification 8 runs again on the commit that holds it, before the tag of step 3 of the plan of M3.
 
 ## Milestone
 
@@ -36,6 +36,7 @@ Next session entry point: M3 is In progress; Release Verification 1 to 8 pass, a
 | D9 | The module is deployed from EPICS Base 7.0.11 on. From `ac5441f`, the release verification runs on Base 7.0.11: Release Verification 5, the whole control table, on the Debian host, and the 79 rows of D8 on the Rocky Linux 8.10 guest with a Base 7.0.11 built as in M1. The 79 rows are not run again on Base 7.0.10, whose other results stay. | 2026-12-29 |
 | D10 | The checks of the damage switch in `tests/performance/test_tools.bash` are judged only on an attempt whose two replies have the armed length, because the length of a reply varies between requests. After this change of the tests only, Release Verification 6 runs again on the first commit that holds it; the other results stay. | 2026-12-30 |
 | D11 | The release `0.2.1` shortens the book: each page keeps the commands, values, defaults, limits, alarms and procedures, and leaves out the earlier SNMP module, internal design and verification detail. The diagnostics of the record cases move to `tests/rewrite/README.md`. The documents of this change are part of Version Changes. | 2026-12-30 |
+| D12 | The book of the release `0.2.1` states the goals of the module and the measured differences from the earlier module on the page `why-snmp3.md`, and has a page for a value that does not arrive. This replaces the part of D11 that leaves the earlier module out, for that page only. Release Verification 8 runs again on the commit that holds the change, and the tag is on that commit. | 2026-12-30 |
 
 ### Milestone Details
 
@@ -291,7 +292,7 @@ Superseded Plan Artifacts: none
 | Release tag of the example | `docs/installation-procedure.md` | `0.2.0`, with the sentence on its Base | `0.2.1` | Read the step | Release Verification 1 | Read the step | Release Verification 8 |
 | Base version of the report line | `docs/start-ioc-procedure.md`, `docs/snmp-rewrite-contract.md`, `docs/snmp-worker-reference.md` | `snmp3: Base 7.0.10;` | the example lines unchanged, each with the sentence `The version is that of the EPICS Base that built the module.` | `grep -rn 'snmp3: Base' docs` | Release Verification 1 | The same | Release Verification 8 |
 | Work register link and verified products | `docs/introduction.md` | the link to `milestone-0.2.0.md`; no row of `0.2.1` | the link to `milestone-0.2.1.md`, and a row of the verified products of `0.2.1`: Debian 13 with EPICS Base 7.0.10 and 7.0.11, Rocky Linux 8.10 with EPICS Base 7.0.10 (Release Verification 2 to 4), and the two laboratory units with Base 7.0.11 (Release Verification 7) | Read the two places | Release Verification 1 | The same | Release Verification 8 |
-| Length of the book | `docs/SUMMARY.md` and its pages, `README.md`, `tests/rewrite/README.md`, `docs/snmp-worker-verification.md`, `docs/legacy-review.md`, `docs/snmp-native-transport.md` and the four pages of `docs/decisions` | 32,733 words at `5d2efbd`, counted on 2026-12-30 after Release Verification 1, with the earlier module described | about half, the earlier module not described, and every link valid | Count the words of the pages of `docs/SUMMARY.md` | Release Verification 1 | Build the book and run `tests/book/check_book.pl` | Release Verification 8 |
+| Length of the book | `docs/SUMMARY.md` and its pages, `README.md`, `tests/rewrite/README.md`, `docs/snmp-worker-verification.md`, `docs/legacy-review.md`, `docs/snmp-native-transport.md` and the four pages of `docs/decisions` | 32,733 words at `5d2efbd`, counted on 2026-12-30 after Release Verification 1, with the earlier module described | about half, the earlier module described on `why-snmp3.md` only, and every link valid | Count the words of the pages of `docs/SUMMARY.md` | Release Verification 1 | Build the book and run `tests/book/check_book.pl` | Release Verification 8 |
 
 ##### Release Execution
 
