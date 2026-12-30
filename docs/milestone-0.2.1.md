@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M3 is In progress; Release Verification 1 to 8 pass, and the tag of step 3 of the plan of M3, on `fd1774d`, is next.
+Next session entry point: the release line `0.2.1` is closed: M1 to M4 and G1 are Complete. No next release line is open (D13); the unassigned work, M7, M8 and M9, stays in the Backlog of `docs/milestone-0.2.0.md`.
 
 ## Milestone
 
@@ -18,7 +18,7 @@ Next session entry point: M3 is In progress; Release Verification 1 to 8 pass, a
 | Base | M1 | Build and run on EPICS Base 7.0.11 | Milestone | Complete | No | D1, D2, D3 | The module builds and its tests pass on Base 7.0.10 and on Base 7.0.11, and the documents name both; [detail](#m1---build-and-run-on-epics-base-7011) |
 | Tests | M2 | Fixture proxy that damages the PDU of a reply of SNMPv1 and SNMPv2c | Milestone | Complete | No | D4 | The cases of the second send and of the second size read for SNMPv1 and SNMPv2c run from the tree with the tracked fixture proxy, pass on the tree and fail on the builds before each change; [detail](#m2---fixture-proxy-that-damages-the-pdu-of-a-reply-of-snmpv1-and-snmpv2c) |
 | Native | M4 | Size read of a new session after the report of the time window on Net-SNMP 5.8 | Milestone | Complete | No | D5 | A new session sends the read of the message size again at once after the report `notInTimeWindows` on Net-SNMP 5.8 as on 5.9, with `retries` 0 as well; [detail](#m4---size-read-again-after-the-report-of-the-time-window) |
-| Release | M3 | Release 0.2.1 | Milestone | In progress | No | M1, M2, G1, M4 | Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded; [detail](#m3---release-021) |
+| Release | M3 | Release 0.2.1 | Milestone | Complete | No | M1, M2, G1, M4 | Every Release Verification row passes, the tag `0.2.1` and its GitHub release exist on the released commit, and the release results are recorded; [detail](#m3---release-021) |
 | Release | G1 | Rocky Linux 8.10 guest for Release Verification 4 | External gate | Complete | No | | The session that provides virtual machines has given the guest of the matrix; [detail](#g1---rocky-linux-810-guest-for-release-verification-4) |
 
 ### Decisions
@@ -37,6 +37,7 @@ Next session entry point: M3 is In progress; Release Verification 1 to 8 pass, a
 | D10 | The checks of the damage switch in `tests/performance/test_tools.bash` are judged only on an attempt whose two replies have the armed length, because the length of a reply varies between requests. After this change of the tests only, Release Verification 6 runs again on the first commit that holds it; the other results stay. | 2026-12-30 |
 | D11 | The release `0.2.1` shortens the book: each page keeps the commands, values, defaults, limits, alarms and procedures, and leaves out the earlier SNMP module, internal design and verification detail. The diagnostics of the record cases move to `tests/rewrite/README.md`. The documents of this change are part of Version Changes. | 2026-12-30 |
 | D12 | The book of the release `0.2.1` states the goals of the module and the measured differences from the earlier module on the page `why-snmp3.md`, and has a page for a value that does not arrive. This replaces the part of D11 that leaves the earlier module out, for that page only. Release Verification 8 runs again on the commit that holds the change, and the tag is on that commit. | 2026-12-30 |
+| D13 | No next release line is opened now. The unassigned work stays in the Backlog of `docs/milestone-0.2.0.md`. | 2026-12-30 |
 
 ### Milestone Details
 
@@ -232,11 +233,11 @@ The whole matrix of each environment runs as Release Verification 2 to 4 of M3 a
 Origin: 0.2.1 / M3
 Identity History: none
 GitHub Issue: none
-Status: In progress
+Status: Complete
 
 ##### Summary
 
-The release `0.2.1` holds every change of `master` after the tag `0.2.0` (D1): the changes of M15 to M26 of the release line `0.2.0` and M1 and M2 of this document.
+The release `0.2.1` holds every change of `master` after the tag `0.2.0` (D1): the changes of M15 to M26 of the release line `0.2.0` and M1, M2 and M4 of this document.
 
 ##### Scope
 
@@ -282,7 +283,7 @@ Superseded Plan Artifacts: none
 | Release Verification Label | Timing | System | Version | Architecture | Deployment Path | Method | Expected Result | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release Verification 7 | pre-change | Laboratory IOC host with both units | candidate | x86_64 | laboratory IOC startup | The module built on Base 7.0.11 as in M1. One steady run of 300 s and one hold of 480 s with a loss of 300 s of one unit made at its relay, by `compare_hold.bash`, judged by `compare_judge.bash`; GET only | No alarm event and no error line in the steady run; the four checks of `link_check.pl` pass in the hold | Passed (Release Verification 7) |
-| Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.1 | x86_64 | the installation procedure page, from the tag `0.2.1` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | pending |
+| Release Verification 10 | post-release | Clean Rocky Linux 8.10 host | 0.2.1 | x86_64 | the installation procedure page, from the tag `0.2.1` | Follow the page step by step and run its Verification section | The IOC of the page acquires from the fixture agent | Passed (Release Verification 10) |
 
 ##### Version Changes
 
@@ -298,10 +299,10 @@ Superseded Plan Artifacts: none
 
 | Step | Action | Authorization | Expected Result | Evidence |
 | --- | --- | --- | --- | --- |
-| 1 | Commit the version change and push it | Commit and Push scopes | The release commit on `origin/master` | pending |
-| 2 | Create the annotated tag `0.2.1` | Tag create scope | The tag exists locally | pending |
-| 3 | Push the tag `0.2.1` | Tag push scope | The tag exists on `origin` | pending |
-| 4 | Create the GitHub release `0.2.1` | Release scope | The release object exists | pending |
+| 1 | Commit the version change and push it | Commit and Push scopes | The release commit on `origin/master` | Version change `ae612f9`, pushed 2026-12-30T04:55Z (2026-12-29 20:55 PST); release commit `fd1774d`, with the pages of D12, pushed 2026-12-30T08:24Z (2026-12-30 00:24 PST) |
+| 2 | Create the annotated tag `0.2.1` | Tag create scope | The tag exists locally | Annotated tag object `d2061e9` on `fd1774d`, 2026-12-30T09:02Z (2026-12-30 01:02 PST) |
+| 3 | Push the tag `0.2.1` | Tag push scope | The tag exists on `origin` | Pushed 2026-12-30T09:03Z (2026-12-30 01:03 PST) |
+| 4 | Create the GitHub release `0.2.1` | Release scope | The release object exists | Published 2026-12-30T09:09:02Z (2026-12-30 01:09 PST) |
 
 ##### Release Verification Plan
 
@@ -330,8 +331,8 @@ Superseded Plan Artifacts: none
 | Release Verification 6 | 2026-12-30T02:13Z to 02:16Z (2026-12-29 18:13 to 18:16 PST) | Debian 13 host, Perl 5.40.1, Base 7.0.11 built as in M1, a clone at `050710f` | Pass | `test_check_book.bash`: 8 checks passed, and each of the 8 changed copies failed its checks. `test_tools.bash`: 33 checks passed, and each of the 26 changed copies failed the checks of its row. The run on `ac5441f` from 2026-12-30T00:47Z to 00:49Z failed on the row `T3`, which failed `relay-damage-count` and `relay-damage-log` too: the reply that gave the armed length had 64 bytes and the replies under the switch 65, so the relay damaged none |
 | Release Verification 7 | 2026-12-30T02:49Z to 03:04Z (2026-12-29 18:49 to 19:04 PST) | Laboratory IOC host, Debian 13, both units through the relays, the module built from `050710f` on Base 7.0.11 as in M1 | Pass | GET only, no cable and no unit touched, no other IOC of this host running. A start of 75 s first: all 164 inputs of each unit valid, no error line. Steady run of 300 s: no alarm event and no error line, 164 records of each unit, 161 new values of `EngineTime` of PDU1 at a median of 1.47 s and 300 of PDU2 at 1.00 s. Hold of 480 s with the relay of PDU1 dropping its requests from 02:57:19.49Z to 03:02:19.50Z, 300.0 s: 150 requests dropped, no reply of PDU1 in the loss, the four checks of `link_check.pl` passed, 164 records of PDU1 and none of PDU2 in alarm, the first reply 0.941 s and the last of the 164 inputs of PDU1 valid 3.272 s after the restore, the replies of PDU2 with a median interval of 1000 ms; exit status 1 of the hold from the alarm of PDU1. No run had an incomplete reason, and each recorded the SHA-256 of the built library, worker and IOC (library 24a627c7ffacb327, worker b21ad0047ffb7e2c, first 16 digits) |
 | Release Verification 8 | 2026-12-30T07:06Z (2026-12-29 23:06 PST), and 2026-12-30T08:26Z (2026-12-30 00:26 PST) | repository at `ae612f9`, then at `fd1774d` | Pass | Each field has its value of Planned After: the first heading of `CHANGELOG.md` is `0.2.1`; the installation procedure names `0.2.1`; the three documents with the report line carry the sentence on the version; `docs/introduction.md` links `milestone-0.2.1.md` and lists the verified environments; the pages of the book hold 15,846 words, no earlier module is described, and the build of `ae612f9` had no broken link (GitHub Actions run 52682634049 of `Deploy Docs`, which runs `check_book.pl`). `git diff --name-only 050710f` lists 24 files, the files of Version Changes and this register. `docs/SUMMARY.md` was missing from the files of the row of the length of the book and was added to it on this check. At `fd1774d`, the commit of D12, the version fields are the same, the pages of the book hold 16,685 words, the earlier module is described on `why-snmp3.md` and named in one sentence of `introduction.md` that leads there, `git diff --name-only 050710f` lists 25 files, the new page `value-troubleshooting.md` among them, and GitHub Actions run 52711422799 of `Deploy Docs` ended with success |
-| Release Verification 9 | Not run | none | Pending | none |
-| Release Verification 10 | Not run | none | Pending | none |
+| Release Verification 9 | 2026-12-30T09:09Z (2026-12-30 01:09 PST) | repository and GitHub | Pass | `refs/tags/0.2.1` is the annotated tag object `d2061e9` on `fd1774d`; the release `0.2.1`, https://github.com/jeonghanlee/snmp3/releases/tag/0.2.1, published at 2026-12-30T09:09:02Z (2026-12-30 01:09 PST), is neither a draft nor a prerelease and is marked latest |
+| Release Verification 10 | 2026-12-30T09:17Z to 09:22Z (2026-12-30 01:17 to 01:22 PST) | Fresh Rocky Linux 8.10 guest (kernel 4.18.0-553.el8_10, 2 vCPU, 8 GiB), with no compiler, Git, Net-SNMP development files or EPICS Base before the run | Pass | Prerequisites of the page: `dnf install gcc-c++ make perl git net-snmp-devel` gave gcc-c++ 8.5.0 and Net-SNMP 5.8; EPICS Base 7.0.11 was built from `jeonghanlee/EPICS-env` at `d585fae` as in M1, for which `patch` and `python3` were installed too. Steps of `docs/installation-procedure.md` as at the tag `0.2.1`: the clone with `--branch 0.2.1` is at `fd1774d`; `make -j4` ended with exit status 0 and no warning line; the list of `bin/linux-x86_64` holds the nine programs of the page; the IOC printed `-123` and `NO_ALARM` for the record that reads the fixture agent, and stopped with `exit`; no fixture agent process was left. The one change to the page was that `exit` was given on standard input |
 
 The cells of D6 on `a9bcd9c`. Each run built `san-build` first, and in each `rec-wake-loop`, `san-rec-wake-loop` and `ctl-d7-controls` were PASS with 142 rows Killed. The seven `wake-loop` rows ran `test_records.py`, so their results are not evidence for the check of D6 (D7); on the two Debian runs the defective build of `more-omitted` took 10724 and 10738 us, over the bound of 7000 us. D7 keeps the results of the other 135 rows.
 
@@ -353,7 +354,11 @@ The rows of D8 on `ac5441f` with Base 7.0.11. On the Debian host they ran with t
 
 ##### Closure Evidence
 
-- none
+- Release: the commit `fd1774d`, the annotated tag `0.2.1` (object `d2061e9`) and the GitHub release https://github.com/jeonghanlee/snmp3/releases/tag/0.2.1 (Release Verification 9).
+- Landing: on 2026-12-30T09:30Z (2026-12-30 01:30 PST), after a fetch, `origin/master` was at `7c94876` and held `fd1774d`.
+- Production results: the device run of Release Verification 7 and the installation from the tag of Release Verification 10, both Pass.
+- Next release line: none opened (D13).
+- The second-person pass of 2026-12-30 returned no finding above its severity floor after its findings were applied.
 
 #### G1 - Rocky Linux 8.10 guest for Release Verification 4
 
