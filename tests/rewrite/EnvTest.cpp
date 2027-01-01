@@ -11,8 +11,10 @@
 #include <functional>
 #include <poll.h>
 #include <set>
+#include <spawn.h>
 #include <sstream>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 using namespace snmp3;
@@ -61,15 +63,43 @@ std::string absolutePath(const std::string& path)
     free(resolved);
     return result;
 }
-// The decided rule: the directory of every library that ldd reports, resolved, sorted, unique, joined by ':'.
+// The output of the executable under the dynamic loader's trace request, which lists the libraries the loader resolves and
+// does not run the executable; the executable is dynamically linked.
+std::string loaderListing(const std::string& executable)
+{
+    int pipes[2];
+    if (pipe(pipes) != 0) throw std::runtime_error("pipe not created");
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, pipes[1], 1);
+    posix_spawn_file_actions_addclose(&actions, pipes[0]);
+    posix_spawn_file_actions_addclose(&actions, pipes[1]);
+    std::string program = executable;
+    char trace[] = "LD_TRACE_LOADED_OBJECTS=1", lang[] = "LANG=C";
+    char* arguments[] = {&program[0], nullptr};
+    char* environment[] = {trace, lang, nullptr};
+    pid_t pid = 0;
+    const int spawned = posix_spawn(&pid, program.c_str(), &actions, nullptr, arguments, environment);
+    posix_spawn_file_actions_destroy(&actions);
+    close(pipes[1]);
+    std::string listing;
+    char bytes[4096];
+    ssize_t count = 0;
+    while (!spawned && (count = read(pipes[0], bytes, sizeof(bytes))) > 0) listing.append(bytes, count);
+    close(pipes[0]);
+    int status = 0;
+    if (spawned || count < 0 || waitpid(pid, &status, 0) != pid || !WIFEXITED(status) || WEXITSTATUS(status))
+        throw std::runtime_error("loader library list not read");
+    return listing;
+}
+// The decided rule: the directory of every library that ldd reports, resolved, sorted, unique, joined by ':'. The list is
+// read from the dynamic loader's trace, which holds what ldd reports.
 std::string expectedLibraryPath(const std::string& executable)
 {
-    FILE* pipe = popen(("/usr/bin/ldd " + executable).c_str(), "r");
-    if (!pipe) throw std::runtime_error("ldd not started");
+    std::istringstream lines(loaderListing(executable));
     std::set<std::string> directories;
-    char line[4096];
-    while (std::fgets(line, sizeof(line), pipe)) {
-        const std::string text(line);
+    std::string text;
+    while (std::getline(lines, text)) {
         if (text.find("linux-vdso.so.") != std::string::npos) continue;
         const auto begin = text.find('/');
         const auto end = text.find(" (", begin);
@@ -77,7 +107,6 @@ std::string expectedLibraryPath(const std::string& executable)
         const std::string library = absolutePath(text.substr(begin, end - begin));
         directories.insert(library.substr(0, library.find_last_of('/')));
     }
-    pclose(pipe);
     std::string result;
     for (const auto& directory : directories) { if (!result.empty()) result += ':'; result += directory; }
     return result;
@@ -147,9 +176,9 @@ int main(int argc, char** argv)
         report("probe_environment_holds_no_variable_outside_the_list", onlyTheFourNames(probeList));
         report("probe_fixed_entries_equal_the_literals",
                probeList.size() >= 3 && std::vector<std::string>(probeList.begin(), probeList.begin() + 3) == fixed);
-        report("probe_library_path_equals_worker_ldd_directories",
+        report("probe_library_path_equals_worker_library_directories",
                !probeList.empty() && probeList.back() == "LD_LIBRARY_PATH=" + expectedPath);
-        report("worker_library_path_equals_worker_ldd_directories",
+        report("worker_library_path_equals_worker_library_directories",
                !workerList.empty() && workerList.back() == "LD_LIBRARY_PATH=" + expectedPath);
         report("probe_and_worker_environments_byte_identical", join(probeList) == join(workerList) && !probeList.empty());
 
