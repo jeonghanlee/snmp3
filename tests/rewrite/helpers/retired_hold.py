@@ -106,7 +106,7 @@ def hold(child, worker, marker, windows=1):
             if len(header) != HEADER_BYTES:
                 raise RuntimeError("incomplete actual send header")
             fields = struct.unpack("!IHHII6Q", header)
-            if fields[:3] != (0x46534e35, 1, 5):
+            if fields[:3] != (0x46534e35, 2, 5):
                 continue
             seen = dict(held_ns=time.monotonic_ns(), activation=fields[5], epoch=fields[6], address=fields[7],
                         revision=fields[8], batch=fields[9], sequence=fields[10], syscall=number, send_bytes=args[2])

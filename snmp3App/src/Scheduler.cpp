@@ -113,7 +113,7 @@ std::vector<ipc::Identity> Scheduler::admit(const std::vector<uint64_t>& ids, co
         require(existing<=1 && consumed); behind.push_back(existing==1);
         if(h.generation==UINT64_MAX) { a.accepting=false; throw std::runtime_error("generation identity exhausted"); }
         total=ipc::add(total,ipc::add(ipc::charge(b),h.generationBytes)); require(ipc::add(a.bytes,total)<=a.byteLimit);
-        require(ipc::add(8+ipc::ResultRecordBytes,ipc::responseBytes(b))<=ipc::DataBytes);
+        require(ipc::add(ipc::ResultFrameBytes+ipc::ResultRecordBytes,ipc::responseBytes(b))<=ipc::DataBytes);
         if(operation==Operation::Set) {
             require(values[index].type()==b.valueType);
             if(b.valueType==ValueType::Octets)require(values[index].octets().size()<=b.capacity);
@@ -130,7 +130,7 @@ std::vector<ipc::Identity> Scheduler::admit(const std::vector<uint64_t>& ids, co
         g->command.definition=h.definition; g->command.id.binding=id; g->command.id.generation=h.generation+1;
         g->command.id.admission=admission++; g->command.deadline=deadline; g->command.operation=operation;
         g->admittedUs=nowUs; g->subscription=subscription; g->round=round; g->marked=index<marked;
-        g->q=ipc::add(ipc::charge(b),h.generationBytes); g->behind=behind[index]; require(ipc::add(8+ipc::ResultRecordBytes,ipc::responseBytes(b))<=ipc::DataBytes);
+        g->q=ipc::add(ipc::charge(b),h.generationBytes); g->behind=behind[index]; require(ipc::add(ipc::ResultFrameBytes+ipc::ResultRecordBytes,ipc::responseBytes(b))<=ipc::DataBytes);
         if(operation==Operation::Set) {
             auto encoded=ipc::encodeValue(values[index]); ipc::Reader check(encoded);
             ipc::decodeValue(check,b,true); check.end();
@@ -219,7 +219,7 @@ template<typename List> size_t Scheduler::batchSize(const Address& a, const List
     const auto first=ids[from].first; const auto& initial=*a.generations.at(ids[from]);
     auto maximum=std::min<unsigned>(handles.at(first).binding->profile().maxVarbinds,ipc::MaxMembers);
     if(a.batchLimit)maximum=std::min<unsigned>(maximum,unsigned(a.batchLimit));
-    uint64_t commandBytes=8,resultBytes=8; size_t count=0;
+    uint64_t commandBytes=8,resultBytes=ipc::ResultFrameBytes; size_t count=0;
     for(size_t index=from;index<end && count<maximum;++index,++count) {
         const auto& id=ids[index]; const auto& g=*a.generations.at(id);
         if(g.command.deadline<=nowUs || !compatible(first,id.first,initial,g))break;

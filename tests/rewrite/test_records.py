@@ -14,6 +14,7 @@ from helpers.retired_hold import hold as hold_retired
 DEADLINE_SAMPLE_BUDGET_MS = 1000
 DEADLINE_TRIALS = 3
 NATIVE_TIMEOUT_MS = 10000
+ANSWERED_TIMEOUT_MS = 2000
 WAKE_RECORDS = 200
 WAKE_BURST_BOUND_US = 7000
 WAKE_REAP_BOUND_US = 20000
@@ -836,6 +837,11 @@ def main():
             database.write_text(rows)
             runner.env["SNMP3_WAKE_DB"] = str(database)
             runner.env["SNMP3_CALLBACK_QUEUE"] = "512"
+        if configuration["profiles"][0]["timeoutMs"] == 100:
+            # An answered request waits long for its reply; the endpoints that get none keep the profile Local.
+            configuration["profiles"].append(dict(configuration["profiles"][0], id="Answered",
+                                                   timeoutMs=ANSWERED_TIMEOUT_MS))
+            configuration["endpoints"][0]["profile"] = "Answered"
         config = output / "records.json"
         write_json(config, configuration)
         fixtures = [ROOT / "tests/rewrite/db/records.db", ROOT / "tests/rewrite/db/record-output.db"]

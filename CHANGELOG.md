@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Product
+
+- A record with `TSE=-2` takes the time at which the worker received its reply. The records that take their values from one reply, those of one request of a group or of a subscription, have exactly the same `TIME`. An output record takes the time of the reply to its SET. Without a reply before the deadline, and for a state record, `TIME` is the time of the processing. Before, the module wrote no time, and a record with `TSE=-2` kept the time it had. A record with `TSE=0`, the default, is as before.
+- The worker and the IOC of one release are installed together, as before: a result frame carries the receive time in 12 more bytes, and the version in the header of a frame is 2.
+- A declared group is checked against the frame limit with those 12 bytes. A group whose results came within 12 bytes of the limit is rejected with `group exceeds the request frame`.
+
+### Tests
+
+- The record cell has the case `reply-time`. It also checks a security report, a rejected reply, records of a subscription, output records without a reply, and requests that end at their deadline, with the loss of their worker or of its channel, and at a stop.
+- The subscription cell has the cases `reply-time` and `reply-time-processing`. The IPC program checks the receive time of a result frame and the version of a frame header.
+- The negative-control runner runs rows of the IPC program, of the configuration cell, of the subscription cell and of the native adapter cell. The native adapter cell checks that a security report and a rejected reply have a receive time and a failed send has none. `test_config.bash` takes `--products` to judge the configuration documents with the programs of a given directory. The configuration and native adapter tests name a stand-in program that is built beside them as their worker path, in place of `/usr/bin/true`.
+
 ## 0.2.1 — EPICS Base 7.0.11 And Values After Each Reply
 
 This release builds on EPICS Base 7.0.11. A reply that cannot be parsed is asked for again at once, the records of a subscription process with each reply, and a unit that stops answering is asked with its smallest requests first.

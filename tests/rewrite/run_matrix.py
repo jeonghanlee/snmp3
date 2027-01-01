@@ -54,11 +54,11 @@ REHEARSAL_CELLS = ["spawn-descriptors", "rec-baseline", "supervisor-ioc", "load-
 RECORD_CASES = ("baseline scan-proc alarm-flow chain-flow queued-simm boundaries retirement-flow edges alarms active "
                 "policy numeric shutdown queued-shutdown stop-queued active-unforced accounting deadline-queue "
                 "near-deadline rebuild stop-inflight stop-enqueue-failed stop-downstream live-detach repeat-detach "
-                "contract stale-record final-clauses wake-loop").split()
+                "contract stale-record final-clauses wake-loop reply-time").split()
 # The cases that test_records.bash runs; the other cases run in test_records.py.
 MOVED_RECORD_CASES = ("baseline", "shutdown", "queued-shutdown", "edges", "accounting", "near-deadline", "deadline-queue", "queued-simm",
                        "retirement-flow", "stop-inflight", "stop-downstream", "alarms", "stop-enqueue-failed", "policy", "live-detach",
-                       "stop-queued", "rebuild", "wake-loop", "repeat-detach")
+                       "stop-queued", "rebuild", "wake-loop", "repeat-detach", "reply-time")
 
 
 def sha256(path):

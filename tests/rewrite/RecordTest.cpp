@@ -21,6 +21,7 @@
 #include <aoRecord.h>
 #include <calcRecord.h>
 #include <longinRecord.h>
+#include <menuYesNo.h>
 #include <longoutRecord.h>
 #include <int64inRecord.h>
 #include <int64outRecord.h>
@@ -48,6 +49,8 @@
 #include <fcntl.h>
 #include <spawn.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
+#include <map>
 #include <sys/ioctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -88,6 +91,7 @@ bool contract=false;
 bool staleRecord=false;
 bool finalClauses=false;
 bool wakeLoop=false;
+bool replyTime=false;
 const unsigned BoundaryRows[][6]={{15,16,16,6,7,3},{16,16,15,7,6,4},{39,41,40,8,8,5},
     {40,40,39,6,8,4},{255,256,256,8,6,5},{256,257,255,7,7,4},{32767,32767,32767,8,8,4}};
 const size_t BoundaryLengths[]={0,1,14,15,16,17,38,39,40,41,254,255,256,257,32765,32766,32767};
@@ -2779,6 +2783,262 @@ void stopWithEnqueueFailures()
                 timeline(events).c_str());
 }
 
+// The wall clock in nanoseconds since the POSIX epoch.
+int64_t wallNs()
+{
+    timespec now{}; check(clock_gettime(CLOCK_REALTIME,&now)==0,"wall clock failed");
+    return int64_t(now.tv_sec)*1000000000+now.tv_nsec;
+}
+int64_t timeNs(const dbCommon* rec)
+{ return (int64_t(rec->time.secPastEpoch)+POSIX_TIME_AT_EPICS_EPOCH)*1000000000+rec->time.nsec; }
+// The offset of the wall clock to the monotonic clock, from the narrowest of 50 readings between two readings of the latter.
+int64_t clockOffsetNs()
+{
+    int64_t offset=0,narrowest=INT64_MAX;
+    for(unsigned i=0;i<50;++i) {
+        timespec first{},last{};
+        check(clock_gettime(CLOCK_MONOTONIC,&first)==0,"monotonic clock failed");
+        const auto wall=wallNs();
+        check(clock_gettime(CLOCK_MONOTONIC,&last)==0,"monotonic clock failed");
+        const int64_t before=int64_t(first.tv_sec)*1000000000+first.tv_nsec,after=int64_t(last.tv_sec)*1000000000+last.tv_nsec;
+        if(after-before<narrowest) { narrowest=after-before; offset=wall-before-(after-before)/2; }
+    }
+    return offset;
+}
+// Gives the output record a value to send.
+void replyTimeValue(dbCommon* rec,RecordKind kind)
+{
+    rec->udf=FALSE;
+    switch(kind) {
+    case RecordKind::Ao: reinterpret_cast<aoRecord*>(rec)->val=1.5; break;
+    case RecordKind::Longout: reinterpret_cast<longoutRecord*>(rec)->val=17; break;
+    case RecordKind::Int64out: reinterpret_cast<int64outRecord*>(rec)->val=18; break;
+    case RecordKind::Stringout: std::strcpy(reinterpret_cast<stringoutRecord*>(rec)->val,"stamped"); break;
+    case RecordKind::Lso: { auto& value=*reinterpret_cast<lsoRecord*>(rec); std::strcpy(value.val,"stamped"); value.len=8; break; }
+    default: rec->udf=TRUE;
+    }
+}
+// Processes one record of record-time.db and prints its time stamp with the times that bound it. The lock of the record is
+// held until the result has arrived and 20 ms longer, so the outcome processes that much later than its reply was received.
+void replyTimeRow(const char* set,const char* suffix)
+{
+    const std::string name=std::string("Records_")+set+suffix;
+    auto* rec=record(name.c_str()); auto* context=static_cast<RecordContext*>(rec->dpvt);
+    check(context!=nullptr,"reply-time record has no binding");
+    Runtime::instance().takeSupervisionEvents();
+    const auto startedAt=monotonicUs();
+    RecordLock lock(rec);
+    replyTimeValue(rec,context->definition.kind);
+    dbProcess(rec);
+    check(rec->pact,(std::string("reply-time record was not admitted: ")+name).c_str());
+    check(until([&]{ return Requests::instance().snapshot().entered && context->terminal.result; }),"reply-time result did not arrive");
+    const auto received=context->terminal.result->received;
+    const unsigned outcome=unsigned(context->terminal.result->outcome),native=context->terminal.result->nativeOutcome;
+    epicsThreadSleep(0.02);
+    const auto processedAfter=wallNs();
+    lock.unlock();
+    check(until([&]{ RecordLock poll(rec); return !rec->pact; }),"reply-time record did not complete");
+    const auto processedBefore=wallNs();
+    int64_t time=0; { RecordLock last(rec); time=timeNs(rec); }
+    check(until([&]{ return context->owner->settled(); }),"reply-time request did not settle");
+    const auto endedAt=monotonicUs();
+    std::string accepted;
+    for(const auto& e:Runtime::instance().takeSupervisionEvents())if(e.code==4)accepted+=(accepted.empty()?"":",")+std::to_string(e.at);
+    std::printf("{\"event\":\"reply_time\",\"set\":\"%s\",\"record\":\"%s\",\"outcome\":%u,\"native\":%u,\"received\":%s,\"received_ns\":%lld,"
+                "\"time_ns\":%lld,\"processed_after_ns\":%lld,\"processed_before_ns\":%lld,\"started_us\":%llu,\"ended_us\":%llu,\"accepted_us\":[%s]}\n",
+                set,suffix,outcome,native,received.present?"true":"false",
+                (long long)(int64_t(received.seconds)*1000000000+received.nanoseconds),(long long)time,(long long)processedAfter,
+                (long long)processedBefore,(unsigned long long)startedAt,(unsigned long long)endedAt,accepted.c_str());
+}
+// A processing that ends in the same call: a state record, or a request that the runtime does not admit.
+void replyTimeAtOnce(const char* event,const char* suffix)
+{
+    auto* rec=record((std::string("Records_Device")+suffix).c_str());
+    RecordLock lock(rec);
+    const auto after=wallNs(); dbProcess(rec); const auto before=wallNs();
+    check(!rec->pact,"reply-time record did not end at once");
+    std::printf("{\"event\":\"%s\",\"record\":\"%s\",\"severity\":%u,\"time_ns\":%lld,\"processed_after_ns\":%lld,\"processed_before_ns\":%lld}\n",
+                event,suffix,rec->sevr,(long long)timeNs(rec),(long long)after,(long long)before);
+}
+// The events of one name that the proxy whose log the environment variable names has reported so far.
+unsigned proxyEvents(const char* variable,const char* event)
+{
+    const char* path=std::getenv(variable); check(path!=nullptr,"reply-time proxy log absent");
+    std::ifstream stream(path); const std::string wanted=std::string("\"event\": \"")+event+"\""; std::string line; unsigned count=0;
+    while(std::getline(stream,line))if(line.find(wanted)!=std::string::npos)++count;
+    return count;
+}
+// Waits until the batch of the one request in flight has left the supervisor and the dropping proxy, which had reported
+// before requests, has reported this one. A request that the proxy does not report within 2 s is left to the judge; the
+// bound is short enough for all three of these waits to end within the time of the run. Returns the process of the worker.
+pid_t replyTimeSent(unsigned before)
+{
+    std::vector<SupervisionEvent> events; pid_t worker=0;
+    check(until([&]{ for(auto& e:Runtime::instance().takeSupervisionEvents())events.push_back(e);
+        for(const auto& queued:events)if(queued.code==13 && queued.pid>0)for(const auto& sent:events)
+            if(sent.code==14 && sent.address==queued.address && sent.at>=queued.at)worker=pid_t(queued.pid);
+        return worker>0; }),"reply-time request did not leave");
+    until([&]{ return proxyEvents("SNMP3_TIME_DROP_TRACE","fault_request")>before; },2000000);
+    return worker;
+}
+// Prints the end of a request that no reply ended: what the IOC made of it and the TIME of its processing. The caller holds
+// the lock of the record, so the outcome processes after the unlock here, at least 20 ms after it was there. TIME is read a
+// second time at the end; for a request whose reply comes later, after the delaying proxy has delivered it.
+void replyTimeEnded(const char* suffix,dbCommon* rec,RecordContext* context,RecordLock& lock,uint64_t startedAt,uint64_t actedAt,std::thread* stopper,bool delayed=false)
+{
+    check(until([&]{ return Requests::instance().snapshot().entered && context->terminal.result; }),"reply-time ending did not arrive");
+    const auto resultAt=monotonicUs();
+    const bool received=context->terminal.result->received.present;
+    const unsigned outcome=unsigned(context->terminal.result->outcome);
+    epicsThreadSleep(0.02);
+    const auto processedAfter=wallNs();
+    lock.unlock();
+    check(until([&]{ RecordLock poll(rec); return !rec->pact; }),"reply-time ended record did not complete");
+    const auto processedBefore=wallNs();
+    int64_t time=0; { RecordLock last(rec); time=timeNs(rec); }
+    if(stopper)stopper->join();
+    else {
+        check(until([&]{ return context->owner->settled(); }),"reply-time ended request did not settle");
+    }
+    if(delayed) {
+        until([&]{ return proxyEvents("SNMP3_TIME_DELAY_TRACE","fault_delayed_delivery")>0; });
+        // Nothing reports that the worker and the IOC have acted on a late reply; 500 ms are assumed to be enough.
+        epicsThreadSleep(0.5);
+    }
+    const auto laterAt=monotonicUs();
+    int64_t later=0; { RecordLock last(rec); later=timeNs(rec); }
+    std::printf("{\"event\":\"reply_time_ended\",\"record\":\"%s\",\"outcome\":%u,\"received\":%s,\"time_ns\":%lld,\"later_ns\":%lld,"
+                "\"processed_after_ns\":%lld,\"processed_before_ns\":%lld,\"started_us\":%llu,\"acted_us\":%llu,\"result_us\":%llu,\"later_us\":%llu}\n",
+                suffix,outcome,received?"true":"false",(long long)time,(long long)later,(long long)processedAfter,
+                (long long)processedBefore,(unsigned long long)startedAt,(unsigned long long)actedAt,(unsigned long long)resultAt,
+                (unsigned long long)laterAt);
+}
+// The inodes of the local stream sockets that the process holds, each with its descriptor. The channel of a worker is one.
+std::map<ino_t,int> channelSockets()
+{
+    std::map<ino_t,int> found;
+    for(int fd=3;fd<1024;++fd) {
+        struct stat info{}; int family=0,type=0; socklen_t length=sizeof family;
+        if(fstat(fd,&info)!=0 || !S_ISSOCK(info.st_mode) || getsockopt(fd,SOL_SOCKET,SO_DOMAIN,&family,&length)!=0 || family!=AF_UNIX)continue;
+        length=sizeof type;
+        if(getsockopt(fd,SOL_SOCKET,SO_TYPE,&type,&length)==0 && type==SOCK_STREAM)found[info.st_ino]=fd;
+    }
+    return found;
+}
+// The one round of each subscription of the case. The test takes the locks of all their records before a reply of the
+// round can be there, reads what the supervisor decoded for each, and lets them process at least 20 ms later. No second
+// round follows within an hour, so a lock taken after a record had processed would find no result.
+void replyTimeSubscriptions()
+{
+    const char* const suffixes[]={"SubAi","SubLongin","SubInt64in","SubStringin","SubLsi","SubWaveform","SubDead"};
+    struct Row { const char* suffix; dbCommon* record; RecordContext* context; bool early; ReceiveTime received; unsigned outcome,native; };
+    std::vector<Row> rows; std::vector<std::unique_ptr<RecordLock>> locks;
+    for(const char* suffix:suffixes) {
+        auto* rec=record((std::string("Records_Device")+suffix).c_str()); auto* context=static_cast<RecordContext*>(rec->dpvt);
+        check(context!=nullptr,"reply-time subscription record has no binding");
+        locks.emplace_back(new RecordLock(rec));
+        // A record that has processed an outcome no longer has the status of a record without a value.
+        rows.push_back({suffix,rec,context,rec->stat!=UDF_ALARM,ReceiveTime(),0,0});
+    }
+    // A round that does not happen as expected does not end the program: its row is printed without a result and is judged.
+    for(auto& row:rows) {
+        // A record that had processed before its lock has no further result within the hour.
+        if(!row.early)until([&]{ return row.context->terminal.result!=nullptr; });
+        if(!row.context->terminal.result)continue;
+        row.received=row.context->terminal.result->received;
+        row.outcome=unsigned(row.context->terminal.result->outcome); row.native=row.context->terminal.result->nativeOutcome;
+    }
+    epicsThreadSleep(0.02);
+    const auto processedAfter=wallNs();
+    locks.clear();
+    for(const auto& row:rows)until([&]{ RecordLock poll(row.record); return !row.context->terminal.result; });
+    const auto processedBefore=wallNs();
+    for(const auto& row:rows) {
+        int64_t time=0; { RecordLock last(row.record); time=timeNs(row.record); }
+        std::printf("{\"event\":\"reply_time_subscription\",\"record\":\"%s\",\"early\":%s,\"outcome\":%u,\"native\":%u,\"received\":%s,"
+                    "\"received_ns\":%lld,\"time_ns\":%lld,\"processed_after_ns\":%lld,\"processed_before_ns\":%lld}\n",
+                    row.suffix,row.early?"true":"false",row.outcome,row.native,row.received.present?"true":"false",
+                    (long long)(int64_t(row.received.seconds)*1000000000+row.received.nanoseconds),(long long)time,
+                    (long long)processedAfter,(long long)processedBefore);
+    }
+}
+void replyTimeTrial()
+{
+    const char* const suffixes[]={"Ai","Longin","Int64in","Stringin","Lsi","Waveform","Ao","Longout","Int64out","Stringout","Lso","Error","Silent"};
+    const auto firstOffset=clockOffsetNs();
+    // First, while the reply of the one round of each subscription is not there yet.
+    replyTimeSubscriptions();
+    for(const char* set:{"Device","Base"})for(const char* suffix:suffixes)replyTimeRow(set,suffix);
+    // The first processing of a record whose TSE comes from its TSEL link: an input record, and a long string output
+    // record, which Base also stamps only after its device support.
+    replyTimeRow("Device","Linked"); replyTimeRow("Device","LinkedText");
+    // Two output records that get no reply.
+    replyTimeRow("Device","SilentOut"); replyTimeRow("Device","SilentText");
+    // A security report of the agent and a reply that the worker rejects.
+    replyTimeRow("Device","Report"); replyTimeRow("Device","Rejected");
+    // The eight records of one group leave in one request; their outcomes process one after the other.
+    std::vector<dbCommon*> group;
+    for(unsigned i=0;i<8;++i)group.push_back(record(("Records_DeviceGroup"+std::to_string(i)).c_str()));
+    const auto startedAt=monotonicUs();
+    for(auto* rec:group) { RecordLock lock(rec); dbProcess(rec); check(rec->pact,"reply-time group record was not admitted"); }
+    check(until([&]{ for(auto* rec:group) { RecordLock lock(rec); if(rec->pact)return false; } return true; }),"reply-time group did not complete");
+    const auto endedAt=monotonicUs();
+    std::string times;
+    for(auto* rec:group) {
+        RecordLock lock(rec); check(rec->sevr==NO_ALARM,"reply-time group record has an alarm");
+        times+=(times.empty()?"":",")+std::to_string(timeNs(rec));
+    }
+    std::printf("{\"event\":\"reply_time_group\",\"times_ns\":[%s],\"started_us\":%llu,\"ended_us\":%llu}\n",
+                times.c_str(),(unsigned long long)startedAt,(unsigned long long)endedAt);
+    replyTimeAtOnce("reply_time_state","State"); replyTimeAtOnce("reply_time_state","Number"); replyTimeAtOnce("reply_time_state","LinkedNumber");
+    check(until([&]{ return static_cast<RecordContext*>(group[0]->dpvt)->owner->settled(); }),"reply-time group did not settle");
+    // Base completes this record from its SIOL after its result has arrived, so the device support does not process it.
+    { auto* rec=record("Records_DeviceLongin"); auto& value=*reinterpret_cast<longinRecord*>(rec); auto* context=static_cast<RecordContext*>(rec->dpvt);
+      RecordLock lock(rec); dbProcess(rec); check(rec->pact,"reply-time simulated record was not admitted");
+      check(until([&]{ return Requests::instance().snapshot().entered && context->terminal.result; }),"reply-time simulated result did not arrive");
+      const bool received=context->terminal.result->received.present; value.simm=menuYesNoYES; lock.unlock();
+      check(until([&]{ RecordLock poll(rec); return !rec->pact; }),"reply-time simulated record did not complete");
+      { RecordLock last(rec); check(value.val==0,"reply-time record did not simulate"); value.simm=menuYesNoNO; }
+      check(until([&]{ return context->owner->settled(); }),"reply-time simulated request did not settle");
+      std::printf("{\"event\":\"reply_time_simulated\",\"received\":%s}\n",received?"true":"false"); }
+    // Four requests that no reply ends: at the deadline with a reply that comes later, by the loss of the worker, by the loss
+    // of its channel, and by the stop of the runtime.
+    std::map<ino_t,int> earlier;
+    for(const char* suffix:{"Late","Killed","Cut","Stopped"}) {
+        auto* rec=record((std::string("Records_Device")+suffix).c_str()); auto* context=static_cast<RecordContext*>(rec->dpvt);
+        check(context!=nullptr,"reply-time record has no binding");
+        Runtime::instance().takeSupervisionEvents();
+        const auto startedAt=monotonicUs();
+        const auto requests=proxyEvents("SNMP3_TIME_DROP_TRACE","fault_request");
+        RecordLock lock(rec); dbProcess(rec); check(rec->pact,"reply-time ending record was not admitted");
+        if(!std::strcmp(suffix,"Late"))replyTimeEnded(suffix,rec,context,lock,startedAt,startedAt,nullptr,true);
+        else if(!std::strcmp(suffix,"Killed")) {
+            const auto worker=replyTimeSent(requests); earlier=channelSockets(); const auto actedAt=monotonicUs();
+            check(::kill(worker,SIGKILL)==0,"reply-time worker kill failed");
+            replyTimeEnded(suffix,rec,context,lock,startedAt,actedAt,nullptr);
+        } else if(!std::strcmp(suffix,"Cut")) {
+            // The worker that replaced the killed one has the one channel that is new. It is stopped, so that the
+            // supervisor reads the end of the channel before the process can end.
+            const auto worker=replyTimeSent(requests);
+            std::vector<int> channel;
+            for(const auto& entry:channelSockets())if(!earlier.count(entry.first))channel.push_back(entry.second);
+            check(::kill(worker,SIGSTOP)==0,"reply-time worker stop failed");
+            const auto actedAt=monotonicUs();
+            if(channel.size()==1)check(::shutdown(channel.front(),SHUT_RDWR)==0,"reply-time channel shutdown failed");
+            until([&]{ return context->terminal.result!=nullptr; });
+            check(::kill(worker,SIGCONT)==0,"reply-time worker continue failed");
+            replyTimeEnded(suffix,rec,context,lock,startedAt,actedAt,nullptr);
+        } else {
+            replyTimeSent(requests); const auto actedAt=monotonicUs();
+            // The stop waits for the record, so it runs beside the thread that holds the lock.
+            std::thread stopper([]{ Runtime::instance().stop(); });
+            replyTimeEnded(suffix,rec,context,lock,startedAt,actedAt,&stopper);
+        }
+    }
+    replyTimeAtOnce("reply_time_refused","Ai");
+    replyTimeAtOnce("reply_time_after_simulation","Longin");
+    std::printf("{\"event\":\"reply_time_clock\",\"offsets_ns\":[%lld,%lld]}\n",(long long)firstOffset,(long long)clockOffsetNs());
+}
 // Loop-level wake cases on the real runtime. Phase one measures the idle service-pass count. Phase two
 // kills the live worker from outside three times and times its reaping: the hung-up channel must wake the
 // loop at once and must not make it spin. Phase three admits every record, holds all their lock sets so
@@ -4162,6 +4422,18 @@ int main(int argc,char** argv)
         staleRecord=std::strcmp(argv[8],"stale-record")==0;
         finalClauses=std::strcmp(argv[8],"final-clauses")==0;
         wakeLoop=std::strcmp(argv[8],"wake-loop")==0;
+        replyTime=std::strcmp(argv[8],"reply-time")==0;
+        if(replyTime) {
+            const std::string root=std::string(argv[5]).substr(0,std::string(argv[5]).find_last_of('/')+1);
+            testdbReadDatabase((root+"record-time.db").c_str(),nullptr,"P=Records_Device,TSE=-2");
+            testdbReadDatabase((root+"record-time.db").c_str(),nullptr,"P=Records_Base,TSE=0");
+            // The sessions and subscriptions go to the proxies of the case, whose ports the script knows.
+            const char* file=std::getenv("SNMP3_TIME_COMMANDS"); check(file!=nullptr,"reply-time commands absent");
+            std::ifstream commands(file); unsigned run=0;
+            for(std::string line;std::getline(commands,line);++run)command(line);
+            check(run==4,"reply-time commands were not run");
+            testdbReadDatabase((root+"record-time-subscription.db").c_str(),nullptr,"P=Records_Device");
+        }
         if(wakeLoop) {
             const char* file=std::getenv("SNMP3_WAKE_DB"); check(file!=nullptr,"wake database absent");
             testdbReadDatabase(file,nullptr,"P=Records_");
@@ -4252,7 +4524,7 @@ int main(int argc,char** argv)
         }
         testIocInitOk();
         if(edges)inputEdges();
-        if(!deadlineQueue && !nearDeadline && !stopQueued && !rebuild && !rebuildMaximum && !rebuildDrained && !rebuildAbandoned && !stopInflight && !stopEnqueueFailed && !stopDownstream && !liveDetach && !repeatDetach && !liveDtype && !supportTransition && !scanProc && !alarmFlow && !chainFlow && !queuedSimm && !delayedSimm && !boundaries && !retirementFlow && !contract && !staleRecord && !finalClauses && !wakeLoop) { baseline(); pressure("Records_Longin"); pressure("Records_Ao"); }
+        if(!deadlineQueue && !nearDeadline && !stopQueued && !rebuild && !rebuildMaximum && !rebuildDrained && !rebuildAbandoned && !stopInflight && !stopEnqueueFailed && !stopDownstream && !liveDetach && !repeatDetach && !liveDtype && !supportTransition && !scanProc && !alarmFlow && !chainFlow && !queuedSimm && !delayedSimm && !boundaries && !retirementFlow && !contract && !staleRecord && !finalClauses && !wakeLoop && !replyTime) { baseline(); pressure("Records_Longin"); pressure("Records_Ao"); }
         if(edges) { capacityAndOrder(); simulation(); outputEdges(); maxPayloadQueue(); }
         if(alarms)nativeTimeouts();
         if(active)activeOutputs();
@@ -4277,6 +4549,7 @@ int main(int argc,char** argv)
         if(stopInflight)stopInFlight();
         if(stopEnqueueFailed)stopWithEnqueueFailures();
         if(wakeLoop)wakeLoopCells();
+        if(replyTime)replyTimeTrial();
         if(stopDownstream)stopWithHeldDownstream();
         if(liveDetach)liveDetachCells();
         if(liveDtype)dtypeCells();

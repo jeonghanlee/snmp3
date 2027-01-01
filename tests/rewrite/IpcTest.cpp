@@ -10,8 +10,11 @@ using namespace snmp3;
 namespace {
 unsigned checks=0;
 void check(bool v) { ++checks; if(!v)throw std::runtime_error("IPC assertion failed"); }
-void rejects(const std::function<void()>& f)
-{ bool rejected=false; try { f(); } catch(const std::exception&) { rejected=true; } check(rejected); }
+bool refused(const std::function<void()>& f)
+{ try { f(); } catch(const std::exception&) { return true; } return false; }
+void rejects(const std::function<void()>& f) { check(refused(f)); }
+// A check that a negative control names: a failure prints the name before the test ends.
+void named(const char* name,bool v) { if(!v)std::fprintf(stderr,"FAIL %s\n",name); check(v); }
 void value(const Value& v, size_t capacity)
 {
     BindingDefinition b; b.valueType=v.type(); b.capacity=capacity; b.oid={1,3,6,1,4,1,53864,1,0};
@@ -29,6 +32,9 @@ void headers()
     check(got.length==56 && got.activation==1 && got.epoch==2 && got.address==3 && got.revision==4 && got.batch==5 && got.sequence==6);
     for(unsigned i=0;i<4;++i) { auto bad=b; bad[i]^=1; rejects([&]{ipc::decodeHeader(bad);}); }
     for(unsigned i:{4u,5u,12u,13u,14u,15u}) { auto bad=b; bad[i]=255; rejects([&]{ipc::decodeHeader(bad);}); }
+    // The header carries the version 2 in its bytes 4 and 5; a header of the version 1 is refused.
+    named("header-carries-version-2",b[4]==0 && b[5]==2);
+    { auto earlier=b; earlier[5]=1; named("header-version-1-refused",refused([&]{ipc::decodeHeader(earlier);})); }
     h.length=ipc::DataBytes+1; rejects([&]{ipc::encodeHeader(h);});
     h.kind=ipc::Kind::Close; h.length=0; h.batch=0; check(ipc::decodeHeader(ipc::encodeHeader(h)).length==0);
     h.length=1; rejects([&]{ipc::encodeHeader(h);});
@@ -58,8 +64,41 @@ void bodies()
     std::vector<ipc::Identity> retired; std::vector<ipc::Result> results;
     for(const auto& c:commands) { retired.push_back(c.id); ipc::Result r; r.id=c.id; r.outcome=ipc::Outcome::Deadline; results.push_back(std::move(r)); }
     auto r=ipc::encodeRetired(retired); check(r.size()==24584 && ipc::decodeRetired(r).back()==retired.back());
-    auto out=ipc::encodeResults(results); check(out.size()==8+1024*52 && ipc::decodeResults(out).size()==1024);
+    auto out=ipc::encodeResults(results); check(out.size()==20+1024*52 && ipc::decodeResults(out).size()==1024);
     commands.push_back(commands.front()); rejects([&]{ipc::encodeCommands(commands);});
+}
+// The receive time of a result frame: 8 bytes of seconds and 4 of nanoseconds after the member count, given to
+// every result of the frame; a frame without one carries zero seconds and 0xFFFFFFFF.
+void receiveTimes()
+{
+    std::vector<ipc::Result> results(2);
+    for(size_t i=0;i<results.size();++i) { auto& r=results[i]; r.id.binding=i+1; r.id.generation=1; r.id.admission=i+1; r.outcome=ipc::Outcome::Deadline; }
+    ReceiveTime time; time.present=true; time.seconds=0x0102030405060708ull; time.nanoseconds=999999999;
+    const auto with=ipc::encodeResults(results,time);
+    const uint8_t stamped[]={1,2,3,4,5,6,7,8,0x3b,0x9a,0xc9,0xff};
+    auto back=ipc::decodeResults(with);
+    named("receive-time-round-trip",with.size()==20+2*52 && std::equal(stamped,stamped+12,with.begin()+8) && back.size()==2 &&
+          std::all_of(back.begin(),back.end(),[&](const ipc::Result& r) {
+              return r.received.present && r.received.seconds==time.seconds && r.received.nanoseconds==time.nanoseconds; }));
+    const auto without=ipc::encodeResults(results);
+    const uint8_t unstamped[]={0,0,0,0,0,0,0,0,0xff,0xff,0xff,0xff};
+    back=ipc::decodeResults(without);
+    named("absent-time-stays-absent",without.size()==20+2*52 && std::equal(unstamped,unstamped+12,without.begin()+8) && back.size()==2 &&
+          std::none_of(back.begin(),back.end(),[](const ipc::Result& r) { return r.received.present; }));
+    // A frame of the earlier form holds its records right after the member count.
+    for(size_t count:{size_t(1),size_t(2)}) {
+        const std::vector<ipc::Result> some(results.begin(),results.begin()+count);
+        const auto current=ipc::encodeResults(some,time);
+        std::vector<uint8_t> earlier(current.begin(),current.begin()+8); earlier.insert(earlier.end(),current.begin()+20,current.end());
+        named("earlier-frame-refused",earlier.size()==8+count*52 && refused([&]{ipc::decodeResults(earlier);}));
+    }
+    // Nanoseconds of a second or more, and seconds without a time, are refused in both directions.
+    auto invalid=time; invalid.nanoseconds=1000000000;
+    named("nanoseconds-refused-on-encode",refused([&]{ipc::encodeResults(results,invalid);}));
+    auto bad=with; bad[16]=0x3b; bad[17]=0x9a; bad[18]=0xca; bad[19]=0x00;
+    named("nanoseconds-refused-on-decode",refused([&]{ipc::decodeResults(bad);}));
+    bad=without; bad[15]=1;
+    named("seconds-without-time-refused",refused([&]{ipc::decodeResults(bad);}));
 }
 void bootstrap()
 {
@@ -170,7 +209,7 @@ int main(int argc,char** argv)
             auto sha=ipc::digest(argv[2]); for(auto byte:sha)std::printf("%02x",byte); std::printf("\n"); return 0;
         }
         check(argc==1);
-        headers(); accounting(); bodies(); bootstrap(); channel(); streaming();
+        headers(); accounting(); bodies(); receiveTimes(); bootstrap(); channel(); streaming();
         value(Value::integer(INT64_MIN),1); value(Value::integer(INT64_MAX),1);
         for(auto t:{ValueType::Unsigned32,ValueType::Counter32,ValueType::Gauge32,ValueType::TimeTicks}) value(Value::unsigned32(t,UINT32_MAX),1);
         value(Value::counter64(UINT64_MAX),1); value(Value::octets({0,1,0,255}),4);

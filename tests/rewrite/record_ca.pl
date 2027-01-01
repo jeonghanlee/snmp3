@@ -30,6 +30,7 @@ use Time::HiRes qw(clock_gettime CLOCK_MONOTONIC);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my $DELAY_MS = 1000;
+my $ANSWERED_TIMEOUT_MS = 2000;
 # The maximum-capacity long string: fixture object, data bytes of the binding and of the lso/lsi (SIZV 32767 less the NUL), and
 # the SNMP message size of both profiles that carries a SET and its response of that size.
 my $MAXIMUM_INDEX = 27;
@@ -141,7 +142,9 @@ sub config {
                  ['ActiveCounter64Write', 5, 'set', 'counter64', 1, 'Delayed'], ['ActiveOctetsWrite', 6, 'set', 'octets', 1024, 'Delayed'],
                  ['MaximumRead', $MAXIMUM_INDEX, 'get', 'octets', $MAXIMUM_BYTES, 'Local'],
                  ['MaximumWrite', $MAXIMUM_INDEX, 'set', 'octets', $MAXIMUM_BYTES, 'Delayed']);
-    my $profile = { id => 'Local', version => '2c', communityFile => "$dir/agent-ipv4-1-community", timeoutMs => 100, retries => 0,
+    # Every request of the profile Local is answered; it waits long for the reply, so that a pause of the host does not end it.
+    my $profile = { id => 'Local', version => '2c', communityFile => "$dir/agent-ipv4-1-community",
+                    timeoutMs => $ANSWERED_TIMEOUT_MS, retries => 0,
                     maxMessageSize => $MAXIMUM_MESSAGE };
     my $delayed = { %$profile, id => 'Delayed', timeoutMs => 3 * $DELAY_MS };
     write_file("$dir/records.json", JSON::PP->new->canonical->pretty->encode({ schema => 1, profiles => [$profile, $delayed],

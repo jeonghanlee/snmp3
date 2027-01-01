@@ -8,7 +8,9 @@
 # writes results.json. A line of cases.tsv has these tab separated columns: kind (component, run, ioc, stage, repeater), name,
 # expected exit status, loader trace (1 or 0), standard input ("exit" or "-"), bound in seconds, extras ("-" or a list of
 # bounded and reaped=PIDFILE), and the command with its arguments. The lines stage and repeater have only kind and name.
-# usage: test_config.bash --base EPICS_BASE_DIRECTORY --output NEW_DIRECTORY
+# With --products the cell judges the configuration documents only, with the programs and libraries of that directory: it makes no
+# lifecycle run and ends after the stage positive-documents.
+# usage: test_config.bash --base EPICS_BASE_DIRECTORY --output NEW_DIRECTORY [--products DIRECTORY]
 # exit status: 0 every check passed, 1 a check failed, 2 the cell could not be judged (no results.json is written)
 
 set -u
@@ -25,6 +27,9 @@ readonly LIFECYCLE_SECONDS=420
 
 BASE=""
 OUTPUT=""
+PRODUCTS=""
+PROGRAMS="${ROOT}/bin/${ARCH}"
+LIBRARIES="${ROOT}/lib/${ARCH}"
 REPEATER_PID=""
 declare -a ENV_BASE=()
 declare -a ENV_RUN=()
@@ -154,8 +159,8 @@ function digest_inputs {
             sort -z | xargs -0 sha256sum -- >> "$1" || die "cannot digest the inputs of the run"
     done
     sha256sum -- "${ROOT}/Makefile" "${BASE}/include/epicsVersion.h" "${BASE}/include/yajl_parse.h" \
-        "${ROOT}/bin/${ARCH}/snmp3NativeProbe" "${ROOT}/bin/${ARCH}/snmp3ConfigTest" "${ROOT}/bin/${ARCH}/snmp3Ioc" \
-        "${ROOT}/lib/${ARCH}/libsnmp3.so" >> "$1" || die "cannot digest the products of the run"
+        "${PROGRAMS}/snmp3NativeProbe" "${PROGRAMS}/snmp3ConfigTest" "${PROGRAMS}/snmp3Ioc" \
+        "${LIBRARIES}/libsnmp3.so" >> "$1" || die "cannot digest the products of the run"
 }
 
 # Writes the digests, the metadata and the unreadable files of the fixtures of the run.
@@ -213,14 +218,19 @@ function run_cases {
 function gather {
     local fixtures="${OUTPUT}/fixtures"
     : "${fixtures}"
-    invoke lifecycle "${LIFECYCLE_SECONDS}" "-" "${ENV_BASE[@]}" bash "${ROOT}/tests/rewrite/test_lifecycle.bash" \
-        --base "${BASE}" --output "${OUTPUT}/lifecycle"
-    stage lifecycle || return 0
+    if [[ -z "${PRODUCTS}" ]]; then
+        invoke lifecycle "${LIFECYCLE_SECONDS}" "-" "${ENV_BASE[@]}" bash "${ROOT}/tests/rewrite/test_lifecycle.bash" \
+            --base "${BASE}" --output "${OUTPUT}/lifecycle"
+        stage lifecycle || return 0
+    fi
     digest_inputs "${OUTPUT}/sha256.before"
-    invoke native-capabilities "${RUN_SECONDS}" "-" "${ENV_BASE[@]}" LD_DEBUG=libs "${ROOT}/bin/${ARCH}/snmp3NativeProbe" --capabilities
-    invoke native-cli "${RUN_SECONDS}" "-" "${ENV_BASE[@]}" "${ROOT}/bin/${ARCH}/snmp3NativeProbe" --invalid
+    invoke native-capabilities "${RUN_SECONDS}" "-" "${ENV_BASE[@]}" LD_DEBUG=libs "${PROGRAMS}/snmp3NativeProbe" --capabilities
+    invoke native-cli "${RUN_SECONDS}" "-" "${ENV_BASE[@]}" "${PROGRAMS}/snmp3NativeProbe" --invalid
     stage native-cli || return 0
-    perl "${GENERATOR}" "${OUTPUT}" "${OUTPUT}/native-capabilities.stdout" || die "the generator of the inputs failed"
+    perl "${GENERATOR}" "${OUTPUT}" "${OUTPUT}/native-capabilities.stdout" "${PROGRAMS}" || die "the generator of the inputs failed"
+    if [[ -n "${PRODUCTS}" ]]; then
+        sed -i '/^stage\tpositive-documents$/q' "${OUTPUT}/cases.tsv" || die "cannot shorten the list of the runs"
+    fi
     ENV_RUN=("${ENV_BASE[@]}" LD_DEBUG=libs)
     run_cases
     digest_inputs "${OUTPUT}/sha256.after"
@@ -233,10 +243,15 @@ function main {
         case "$1" in
             --base) base="${2:-}"; shift 2 ;;
             --output) output="${2:-}"; shift 2 ;;
-            *) die "usage: test_config.bash --base EPICS_BASE_DIRECTORY --output NEW_DIRECTORY" ;;
+            --products) PRODUCTS="$(cd "${2:-}" 2> /dev/null && pwd -P)" || die "--products must name a directory"; shift 2 ;;
+            *) die "usage: test_config.bash --base EPICS_BASE_DIRECTORY --output NEW_DIRECTORY [--products DIRECTORY]" ;;
         esac
     done
     [[ -n "${base}" && -n "${output}" ]] || die "--base and --output are required"
+    if [[ -n "${PRODUCTS}" ]]; then
+        PROGRAMS="${PRODUCTS}"
+        LIBRARIES="${PRODUCTS}"
+    fi
     BASE="$(validate_base "${base}")" || exit 2
     [[ ! -e "${output}" ]] || die "--output must be a new directory"
     output="$(cd "$(dirname "${output}")" 2> /dev/null && pwd -P)/$(basename "${output}")" || die "cannot resolve --output"
@@ -251,10 +266,13 @@ function main {
     OUTPUT="${output}"
     mkdir -m 700 "${OUTPUT}/fixtures" || die "cannot create the fixture directory"
     printf "%s\n" "${BASE}" > "${OUTPUT}/base.txt"
+    [[ -z "${PRODUCTS}" ]] || printf "%s\n" "${PRODUCTS}" > "${OUTPUT}/products.txt"
     cd "${ROOT}" || die "cannot enter the checkout"
     ENV_BASE=(env -u LD_PRELOAD -u LD_AUDIT -u LD_DEBUG -u LD_DEBUG_OUTPUT -u LD_LIBRARY_PATH "EPICS_HOST_ARCH=${ARCH}"
-        "LD_LIBRARY_PATH=${ROOT}/lib/${ARCH}:${BASE}/lib/${ARCH}")
+        "LD_LIBRARY_PATH=${LIBRARIES}:${BASE}/lib/${ARCH}")
     ENV_RUN=("${ENV_BASE[@]}")
+    # The worker path of the configuration program is the stand-in beside it; it runs here once before any case.
+    "${ENV_RUN[@]}" "${PROGRAMS}/snmp3StandIn" || die "the stand-in beside the programs does not run"
     gather
     stop_repeater
     digest_fixtures

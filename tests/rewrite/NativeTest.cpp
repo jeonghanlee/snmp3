@@ -58,8 +58,9 @@ void value(const Value& data)
 }
 void result(const NativeResult& data, const char* event = "result")
 {
-    std::printf("{\"event\":\"%s\",\"token\":%llu,\"outcome\":%d,\"status\":%ld,\"index\":%ld,\"values\":[",
-        event, static_cast<unsigned long long>(data.token), static_cast<int>(data.outcome), data.errorStatus, data.errorIndex);
+    std::printf("{\"event\":\"%s\",\"token\":%llu,\"outcome\":%d,\"status\":%ld,\"index\":%ld,\"received\":%s,\"values\":[",
+        event, static_cast<unsigned long long>(data.token), static_cast<int>(data.outcome), data.errorStatus, data.errorIndex,
+        data.received.present ? "true" : "false");
     for (size_t i = 0; i < data.variables.size(); ++i) {
         if (i) std::printf(",");
         value(data.variables[i].value);
@@ -99,6 +100,14 @@ std::shared_ptr<Native> open(Worker& worker, const Configuration& config, const 
                 identity.contextName.size(), identity.unitMessageSize, identity.messageSize);
     return session;
 }
+// The stand-in program that is built beside this one, for a worker path that no case starts.
+std::string standIn()
+{
+    char path[4096]; const ssize_t length=readlink("/proc/self/exe",path,sizeof path);
+    if(length<=0 || size_t(length)>=sizeof path)throw std::runtime_error("cannot read the path of this program");
+    const std::string self(path,size_t(length));
+    return self.substr(0,self.find_last_of('/')+1)+"snmp3StandIn";
+}
 std::vector<Value> initial(unsigned context)
 {
     return {Value::integer(-123L - static_cast<long>(context)),
@@ -120,7 +129,7 @@ int main(int argc, char** argv)
     try {
         const std::string mode = argv[1], endpoint = argv[4];
         Config config;
-        config.setWorkerPath("/usr/bin/true");
+        config.setWorkerPath(standIn());
         config.load(argv[2], argv[3]);
         const auto snapshot = config.snapshot().configuration;
         std::vector<int> held;

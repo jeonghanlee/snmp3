@@ -38,9 +38,13 @@ def build(output):
             ("snmp3NativeProbe", [native / "NativeProbe.cpp"], [],
              ["-lsnmp3Native", "-lCom"] + native_libs, True),
             ("snmp3NativeAgent", [tests / "NativeAgent.cpp"], [], ["-lnetsnmpagent"] + native_libs, True),
+            ("snmp3NativeApiProbe", [tests / "NativeApiProbe.cpp"], [], native_libs, True),
+            ("snmp3StandIn", [tests / "stand-in.c"], [], [], False),
+            ("snmp3NativeTest", [tests / "NativeTest.cpp"], [],
+             ["-lsnmp3Native", "-lsnmp3", "-lsnmp3Wire", "-lCom"] + native_libs, True),
             ("snmp3Worker", [native / "WorkerMain.cpp"], [],
              ["-lsnmp3Native", "-lsnmp3Wire", "-lCom"] + native_libs, True)]
-    for name in ("Qualification", "Supervisor", "Ipc", "Scheduler", "Inventory", "Conversion"):
+    for name in ("Qualification", "Supervisor", "Ipc", "Scheduler", "Inventory", "Conversion", "Config"):
         jobs.append(("snmp3" + name + "Test", [tests / (name + "Test.cpp")], [],
                      ["-lsnmp3", "-lsnmp3Wire", "-lCom"], name == "Inventory"))
     jobs.append(("snmp3RuntimeTest", [tests / "RuntimeTest.cpp", tests / ("O." + ARCH) /
@@ -80,7 +84,7 @@ def build(output):
         receipts.append(receipt)
         write_json(output / "sanitizer-build.json", {"products": receipts,
                    "coverage": "Module, wire, native owner, actual worker, component/record drivers and actual IOC; dependencies uninstrumented; leaks disabled"})
-        if code or not receipt.get("asan_imports") or (name != "snmp3InventoryTest" and not receipt.get("ubsan_imports")):
+        if code or not receipt.get("asan_imports") or (name not in ("snmp3InventoryTest", "snmp3StandIn") and not receipt.get("ubsan_imports")):
             raise RuntimeError("instrumented build failed: " + name)
     return products
 

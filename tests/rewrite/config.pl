@@ -96,6 +96,14 @@ sub receipt {
     return ref $decoded eq 'HASH' ? $decoded : undef;
 }
 
+# The directory of the products that the cell was given with --products.
+sub products_directory {
+    my ($out) = @_;
+    my $path = read_file("$out/products.txt");
+    chomp $path;
+    return $path;
+}
+
 # The checks of one component run: exit status, libraries, and the receipt of the component; with the extras of the line the
 # bound on the time and the end of the helper process.
 sub component_checks {
@@ -104,7 +112,7 @@ sub component_checks {
     my @loaded = loaded_of($out, $name);
     my $base = base_directory($out);
     my @checks = ([$name . '_exit', $status == $expected]);
-    my $production = real("$ROOT/lib/$ARCH/libsnmp3.so");
+    my $production = real(-f "$out/products.txt" ? products_directory($out) . '/libsnmp3.so' : "$ROOT/lib/$ARCH/libsnmp3.so");
     my $common = real("$base/lib/$ARCH/libCom.so");
     push @checks, [$name . '_component_identity',
                    scalar(grep { $_ eq $production } @loaded) && scalar(grep { $_ eq $common } @loaded) &&
@@ -221,7 +229,7 @@ sub sentinels {
 
 sub run_names {
     my ($out) = @_;
-    my @names = qw(lifecycle native-capabilities native-cli);
+    my @names = ((-f "$out/products.txt" ? () : 'lifecycle'), qw(native-capabilities native-cli));
     for my $line (case_lines($out)) {
         push @names, $line->[1] if $line->[0] =~ /^(?:component|run|ioc)$/ && -f "$out/$line->[1].rc";
     }
@@ -300,8 +308,11 @@ sub evaluate {
         }
         return 1;
     };
-    return @checks unless $run->(step_lifecycle($out));
-    return @checks if defined $upto && $upto eq 'lifecycle';
+    # A cell that was given its products makes no lifecycle run.
+    if (!-f "$out/products.txt") {
+        return @checks unless $run->(step_lifecycle($out));
+        return @checks if defined $upto && $upto eq 'lifecycle';
+    }
     return @checks unless $run->(step_native($out));
     return @checks if defined $upto && $upto eq 'native-cli';
     for my $line (case_lines($out)) {

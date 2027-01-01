@@ -57,6 +57,9 @@ struct RecordContext {
     epicsCallback callback{};
     ipc::Identity identity{};
     TerminalView terminal;
+    // The receive time of the result that was prepared for the processing of the record that ends next; that
+    // processing takes it.
+    ReceiveTime received;
     CallbackState callbackState=CallbackState::Idle;
     bool active=false, published=false, nativeSuccess=false;
     // The staged value is published although an alarm is raised: system information of a unit whose engine ID

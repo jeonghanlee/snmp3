@@ -1,0 +1,217 @@
+record(ai, "$(P)Ai") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=IntegerRead deadline_ms=5000")
+}
+
+record(longin, "$(P)Longin") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=IntegerRead deadline_ms=5000")
+}
+
+record(int64in, "$(P)Int64in") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=Counter32Read deadline_ms=5000")
+}
+
+record(stringin, "$(P)Stringin") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=OidRead deadline_ms=5000")
+}
+
+record(lsi, "$(P)Lsi") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(SIZV, "256")
+    field(INP, "@binding=OctetsRead deadline_ms=5000")
+}
+
+record(waveform, "$(P)Waveform") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(FTVL, "UINT64")
+    field(NELM, "1")
+    field(INP, "@binding=Counter64Read deadline_ms=5000")
+}
+
+record(ao, "$(P)Ao") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(OUT, "@binding=FloatWrite deadline_ms=5000")
+}
+
+record(longout, "$(P)Longout") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(OUT, "@binding=IntegerWrite deadline_ms=5000")
+}
+
+record(int64out, "$(P)Int64out") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(OUT, "@binding=Counter64Write deadline_ms=5000")
+}
+
+record(stringout, "$(P)Stringout") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(OUT, "@binding=OctetsWrite deadline_ms=5000")
+}
+
+record(lso, "$(P)Lso") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(SIZV, "256")
+    field(OUT, "@binding=OctetsWrite deadline_ms=5000")
+}
+
+record(longin, "$(P)Error") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=ErrorRead deadline_ms=5000")
+}
+
+record(longin, "$(P)Silent") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=TimeoutIntegerRead deadline_ms=5000")
+}
+
+record(int64in, "$(P)Group0") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=GroupIntegerRead deadline_ms=5000")
+}
+
+record(int64in, "$(P)Group1") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=GroupCounter32Read deadline_ms=5000")
+}
+
+record(waveform, "$(P)Group2") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(FTVL, "UINT64")
+    field(NELM, "1")
+    field(INP, "@binding=GroupCounter64Read deadline_ms=5000")
+}
+
+record(lsi, "$(P)Group3") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(SIZV, "256")
+    field(INP, "@binding=GroupOctetsRead deadline_ms=5000")
+}
+
+record(stringin, "$(P)Group4") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=GroupOidRead deadline_ms=5000")
+}
+
+record(ai, "$(P)Group5") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=GroupFloatRead deadline_ms=5000")
+}
+
+record(ai, "$(P)Group6") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=GroupDoubleRead deadline_ms=5000")
+}
+
+record(stringin, "$(P)Group7") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=GroupIpRead deadline_ms=5000")
+}
+
+record(mbbi, "$(P)State") {
+    field(DTYP, "snmp3 state")
+    field(TSE, "$(TSE)")
+    field(INP, "@runtime")
+}
+
+record(longin, "$(P)Number") {
+    field(DTYP, "snmp3 state")
+    field(TSE, "$(TSE)")
+    field(INP, "@batchSplits=Local")
+}
+
+record(longin, "$(P)Event") {
+    field(VAL, "-2")
+    field(PINI, "YES")
+}
+
+record(longin, "$(P)Linked") {
+    field(DTYP, "snmp3")
+    field(TSEL, "$(P)Event.VAL")
+    field(INP, "@binding=IntegerRead deadline_ms=5000")
+}
+
+record(lso, "$(P)LinkedText") {
+    field(DTYP, "snmp3")
+    field(SIZV, "256")
+    field(TSEL, "$(P)Event.VAL")
+    field(OUT, "@binding=OctetsWrite deadline_ms=5000")
+}
+
+record(longin, "$(P)LinkedNumber") {
+    field(DTYP, "snmp3 state")
+    field(TSEL, "$(P)Event.VAL")
+    field(INP, "@batchSplits=Local")
+}
+
+record(longin, "$(P)Late") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=LateIntegerRead deadline_ms=500")
+}
+
+record(longin, "$(P)Killed") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=HeldIntegerRead deadline_ms=5000")
+}
+
+record(longin, "$(P)Stopped") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=HeldIntegerRead deadline_ms=5000")
+}
+
+record(ao, "$(P)SilentOut") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(OUT, "@binding=TimeoutFloatWrite deadline_ms=5000")
+}
+
+record(lso, "$(P)SilentText") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(SIZV, "256")
+    field(OUT, "@binding=TimeoutOctetsWrite deadline_ms=5000")
+}
+
+record(longin, "$(P)Report") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=ReportIntegerRead deadline_ms=5000")
+}
+
+record(longin, "$(P)Rejected") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=RejectedIntegerRead deadline_ms=5000")
+}
+
+record(longin, "$(P)Cut") {
+    field(DTYP, "snmp3")
+    field(TSE, "$(TSE)")
+    field(INP, "@binding=HeldIntegerRead deadline_ms=5000")
+}

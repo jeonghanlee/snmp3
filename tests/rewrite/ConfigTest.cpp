@@ -10,6 +10,7 @@
 #include <vector>
 #include <chrono>
 #include <fstream>
+#include <unistd.h>
 
 namespace {
 unsigned checks = 0;
@@ -94,11 +95,19 @@ void jsonLimits()
     expect(rejects([] { Json::parse("\"\\ud800\""); }), "lone high surrogate rejected before substitution");
     expect(Json::parse("\"\\\\ud800\"").text == "\\ud800", "escaped literal Unicode escape retained");
 }
+// The stand-in program that is built beside this one, for a worker path that no case starts.
+std::string standIn()
+{
+    char path[4096]; const ssize_t length=readlink("/proc/self/exe",path,sizeof path);
+    if(length<=0 || size_t(length)>=sizeof path)throw std::runtime_error("cannot read the path of this program");
+    const std::string self(path,size_t(length));
+    return self.substr(0,self.find_last_of('/')+1)+"snmp3StandIn";
+}
 void positive(const char* file, const char* probe, const char* replacement)
 {
     using namespace snmp3;
     Config config;
-    config.setWorkerPath("/usr/bin/true");
+    config.setWorkerPath(standIn());
     config.load(file, probe);
     const ConfigState original = config.snapshot();
     const auto& first = *original.configuration;
@@ -130,7 +139,7 @@ void positive(const char* file, const char* probe, const char* replacement)
     expect(config.snapshot().configuration == second.configuration, "repeated freeze preserves snapshot");
     values();
 
-    Config concurrent; concurrent.setWorkerPath("/usr/bin/true"); concurrent.load(file, probe);
+    Config concurrent; concurrent.setWorkerPath(standIn()); concurrent.load(file, probe);
     std::atomic<bool> valid(true);
     std::vector<std::thread> callers;
     for (int i = 0; i < 4; ++i) callers.emplace_back([&] {
@@ -151,7 +160,7 @@ void positive(const char* file, const char* probe, const char* replacement)
 }
 void negative(const char* good, const char* probe, const char* bad, const char* badProbe, const char* reason = NULL)
 {
-    snmp3::Config config; config.setWorkerPath("/usr/bin/true"); config.load(good, probe);
+    snmp3::Config config; config.setWorkerPath(standIn()); config.load(good, probe);
     const auto before = config.snapshot();
     std::string message;
     expect(rejects([&] {
@@ -168,7 +177,7 @@ void negative(const char* good, const char* probe, const char* bad, const char* 
 void accepted(const char* file, const char* probe)
 {
     snmp3::Config config;
-    config.setWorkerPath("/usr/bin/true");
+    config.setWorkerPath(standIn());
     config.load(file, probe);
     const auto state = config.snapshot();
     expect(state.revision == 1 && !state.frozen, "accepted whole candidate");
@@ -182,7 +191,7 @@ void publicationRace(const char* file, const char* probe, const char* gate,
                      const char* marker, const char* release, bool bind)
 {
     snmp3::Config config;
-    config.setWorkerPath("/usr/bin/true");
+    config.setWorkerPath(standIn());
     config.load(file, probe);
     const auto before = config.snapshot();
     std::atomic<bool> frozenRejection(false);

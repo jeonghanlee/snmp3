@@ -14,7 +14,7 @@
 # Rules of admission by group (the rules of the former harness test_record_controls.py):
 #   base      the run loaded the defective library and was not force-cleaned; stale-generation also needs its
 #             cleanup event and its required checks passed. No reference run.
-#   d7        (component, qualification, lifecycle, record and recovery cells)
+#   d7        (component, qualification, lifecycle, record, recovery, wire, configuration, reply-driven and native cells)
 #             a reference run per kind, cell and mode on the unchanged products passes the row's check (or its cell
 #             for a row without a check), without abort, forced cleanup or a missing stop event; the defective
 #             library is the one the test program resolves; the run is not aborted or force-cleaned and shows its
@@ -46,7 +46,9 @@ my $ROOT = abs_path(dirname(abs_path(__FILE__)) . '/../..');
 my $DEFAULT_TABLE = "$ROOT/tests/rewrite/mutations/controls.json";
 my %TIMEOUT = (build => 120, base => 60, d7 => 900, shutdown => 120, startup => 120);
 my %TEST_PROGRAM = (component => 'snmp3SchedulerTest', qualification => 'snmp3QualificationTest',
-                    record => 'snmp3RecordTest', lifecycle => 'snmp3LifecycleTest', recovery => 'snmp3Ioc');
+                    record => 'snmp3RecordTest', lifecycle => 'snmp3LifecycleTest', recovery => 'snmp3Ioc',
+                    wire => 'snmp3IpcTest', configuration => 'snmp3ConfigTest', 'reply-driven' => 'snmp3Ioc',
+                    native => 'snmp3NativeTest');
 my %STOP_EVENT = ('stop-queued' => 'stop_queued', 'stop-inflight' => 'stop_inflight',
                   'stop-enqueue-failed' => 'stop_enqueue_failed', 'stop-downstream' => 'stop_downstream',
                   'live-detach' => 'live_detach', 'repeat-detach' => 'repeat_detach', 'live-dtype' => 'dtype',
@@ -55,7 +57,7 @@ my %ALL_RECEIPTS = map { $_ => 1 } qw(repeat-detach live-dtype support-transitio
 # The record cases of d7 rows that test_records.bash runs. The matrix judges them with records.pl, so their rows run
 # the same cell; the other record cases run test_records.py.
 my %SHELL_RECORD = map { $_ => 1 } qw(deadline-queue live-detach rebuild repeat-detach stop-enqueue-failed stop-inflight
-                                      stop-queued wake-loop);
+                                      stop-queued wake-loop reply-time);
 my @REPEAT_REQUIRED = qw(records:return sanitizer-diagnostics-absent secret-sentinels-absent IOC-native-free
                          repeat-detach-events record-response-drop:normal-stop agent-ipv4-1:normal-stop);
 my @STALE_REQUIRED = qw(stale-record-helper-cleanup stale-record-real-frame-fault stale-response:normal-stop
@@ -385,14 +387,24 @@ sub run_cell {
     } elsif ($kind eq 'recovery') {
         @argv = ('bash', "$ROOT/tests/rewrite/test_recovery.bash", '--only', $cell, '--products', $products,
                  '--output', "$directory/run");
+    } elsif ($kind eq 'wire') { @argv = ("$products/snmp3IpcTest"); }
+    elsif ($kind eq 'configuration') {
+        @argv = ('bash', "$ROOT/tests/rewrite/test_config.bash", '--base', base_directory(), '--products', $products,
+                 '--output', "$directory/run");
+    } elsif ($kind eq 'native') {
+        @argv = ('python3', "$ROOT/tests/rewrite/test_native.py", '--phase', $cell, '--products', $products,
+                 '--output', "$directory/run");
+    } elsif ($kind eq 'reply-driven') {
+        @argv = ('bash', "$ROOT/tests/rewrite/test_reply_driven.bash", '--only', $cell, '--products', $products,
+                 '--output', "$directory/run");
     } else {
         @argv = ('python3', "$ROOT/tests/rewrite/test_records.py", '--case', $cell, '--products', $products,
                  '--output', "$directory/run", '--sanitizers');
     }
     push @argv, '--support-mode', $mode if defined $mode;
-    # The recovery cell starts its IOC under stdbuf, whose preloaded library comes before the ASan runtime.
+    # The recovery and the reply-driven cell start their IOC under stdbuf, whose preloaded library comes before the ASan runtime.
     my %environment = (ASAN_OPTIONS => 'detect_leaks=0:abort_on_error=1' .
-                                       ($kind eq 'recovery' ? ':verify_asan_link_order=0' : ''),
+                                       ($kind =~ /^(?:recovery|reply-driven)$/ ? ':verify_asan_link_order=0' : ''),
                        UBSAN_OPTIONS => 'halt_on_error=1:print_stacktrace=1');
     my $code = run_bounded(\@argv, "$directory/cell.stdout", "$directory/cell.stderr", $TIMEOUT{d7}, \%environment);
     my %outcome = (directory => $directory, returncode => $code, checks => [], failed_names => [],
@@ -412,6 +424,12 @@ sub run_cell {
         $outcome{failed_checks} = \@failed;
         $outcome{failed_names} = [map { $_->{name} } @failed];
     }
+    # The frame test ends at its first failed check and names it; a failure without a name shows nothing about a check.
+    if ($kind eq 'wire') {
+        $outcome{failed_names} = [read_file("$directory/cell.stderr") =~ /^FAIL (\S+)$/mg];
+        $outcome{failed_checks} = [map { { name => $_, passed => JSON::PP::false } } @{$outcome{failed_names}}];
+        $outcome{aborted} = 1 if ($code // 1) != 0 && !@{$outcome{failed_names}};
+    }
     my $pattern = $ALL_RECEIPTS{$cell} ? '*.receipt.json' : 'records*.receipt.json';
     my @forced = grep { read_json($_)->{forced_cleanup} } sort glob("$run/$pattern");
     # test_records.bash keeps the status and the forced end of the record program in records*.rc, not in a receipt.
@@ -422,6 +440,13 @@ sub run_cell {
         (-f "$run/record-observations.json" &&
          grep { ($_->{event} // '') eq $event } @{read_json("$run/record-observations.json")}) ? 1 : 0;
     return \%outcome;
+}
+
+# The EPICS Base of the checkout, which the sanitizer build used as well.
+sub base_directory {
+    my ($base) = read_file("$ROOT/configure/RELEASE.local") =~ /^\s*EPICS_BASE\s*=\s*(\S+)\s*$/m
+        or die "configure/RELEASE.local names no EPICS_BASE\n";
+    return $base;
 }
 
 sub dtype_completed {

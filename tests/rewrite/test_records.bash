@@ -23,8 +23,10 @@ readonly READY_SECONDS=5
 readonly STOP_SECONDS=8
 readonly PROCESS_SECONDS=30
 readonly -a CASES=(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm delayed-simm retirement-flow
-    stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild rebuild-maximum rebuild-drained rebuild-abandoned wake-loop repeat-detach)
+    stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild rebuild-maximum rebuild-drained rebuild-abandoned wake-loop repeat-detach reply-time)
 readonly -a PROXY_SPECS_DROP=("record-response-drop drop-all")
+readonly -a PROXY_SPECS_TIME=("record-response-drop drop-all" "record-response-pass pass" "record-response-delay delay 1000" "record-response-sub-delay delay 1000"
+    "record-response-sub-drop drop-all" "record-response-extra extra")
 readonly -a PROXY_SPECS_ACCOUNTING=("active-response-delay delay 750" "active-response-drop drop-all")
 readonly ACCOUNTING_WINDOWS=7
 readonly -a PROXY_SPECS_NEAR=("near-response-delay delay 300")
@@ -213,6 +215,7 @@ function start_proxies {
     case "${case}" in
         accounting | queued-simm | delayed-simm) specs=("${PROXY_SPECS_ACCOUNTING[@]}") ;;
         near-deadline) specs=("${PROXY_SPECS_NEAR[@]}") ;;
+        reply-time) specs=("${PROXY_SPECS_TIME[@]}") ;;
         deadline-queue | stop-queued | rebuild | rebuild-maximum) specs=("${PROXY_SPECS_DEADLINE[@]}") ;;
         alarms | stop-inflight | stop-downstream | stop-enqueue-failed | policy | live-detach | wake-loop | repeat-detach) specs=("${PROXY_SPECS_DROP[@]}") ;;
     esac
@@ -258,6 +261,11 @@ function run_program {
     if [[ "${case}" == accounting ]]; then
         run_held records "${OUTPUT}/hold-accounting" "${ACCOUNTING_WINDOWS}" "${PROCESS_SECONDS}" "${case}" \
             "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/active-response-delay.stdout" || status=$?
+    elif [[ "${case}" == reply-time ]]; then
+        timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_TIME_COMMANDS=${OUTPUT}/record-time.cmd" \
+            "SNMP3_TIME_DROP_TRACE=${OUTPUT}/record-response-drop.stdout" \
+            "SNMP3_TIME_DELAY_TRACE=${OUTPUT}/record-response-delay.stdout" \
+            "${command[@]}" < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?
     elif [[ "${case}" == delayed-simm ]]; then
         timeout -s KILL "${PROCESS_SECONDS}" "${ENV_RUN[@]}" "SNMP3_RECORD_DELAY_TRACE=${OUTPUT}/active-response-delay.stdout" \
             "${command[@]}" < /dev/null > "${OUTPUT}/records.stdout" 2> "${OUTPUT}/records.stderr" || status=$?

@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
+#include <ctime>
 #include <limits>
 
 namespace snmp3 { namespace detail {
@@ -374,8 +375,24 @@ void track(Attempt& attempt, int operation)
         session.setRetries();
     }
 }
+// The wall-clock time of a message of the unit, read when its callback begins; absent when the clock fails.
+ReceiveTime receiveTime() noexcept
+{
+    ReceiveTime value;
+    timespec now{};
+    if (clock_gettime(CLOCK_REALTIME, &now) != 0 || now.tv_sec < 0) return value;
+    value.present = true;
+    value.seconds = static_cast<uint64_t>(now.tv_sec);
+    value.nanoseconds = static_cast<uint32_t>(now.tv_nsec);
+    return value;
+}
 int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, void* data) noexcept
 {
+    // The library hands a security Report to the callback as a security error too; a security error of a send carries the
+    // request instead, which no message of the unit answered.
+    const bool message = operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE ||
+        (operation == NETSNMP_CALLBACK_OP_SEC_ERROR && pdu && pdu->command == SNMP_MSG_REPORT);
+    const ReceiveTime received = message ? receiveTime() : ReceiveTime();
     auto& attempt = *static_cast<Attempt*>(data);
     auto& session = *attempt.session;
     auto& owner = *session.owner;
@@ -434,6 +451,8 @@ int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, v
             }
         } else return 0;
         if (operation == NETSNMP_CALLBACK_OP_RECEIVED_MESSAGE) attempt.held = false;
+        // A request that the close of its session ends takes no time of a message.
+        if (!session.closing) result.received = received;
         owner.finish(request, std::move(result));
         return 1;
     } catch (...) {
@@ -442,6 +461,7 @@ int callback(int operation, netsnmp_session*, int requestId, netsnmp_pdu* pdu, v
             NativeResult result;
             result.outcome = NativeOutcome::ResponseRejected;
             if (pdu) { result.errorStatus = pdu->errstat; result.errorIndex = pdu->errindex; }
+            result.received = received;
             owner.finish(request, std::move(result));
         } catch (...) { std::terminate(); }
         return 1;

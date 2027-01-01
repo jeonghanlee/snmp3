@@ -12,6 +12,10 @@ import time
 
 RUNNING = True
 HEADER = struct.Struct("!IHHII6Q")
+# The version of a frame header, and the offset of the first identity in the body of a Result frame: the member
+# count of 8 bytes and the receive time of 12 bytes come before it. Its generation follows 8 bytes later.
+FRAME_VERSION = 2
+RESULT_IDENTITY = 20
 MAX_FRAME = 16777216 + HEADER.size
 MODES = ("partial", "coalesced", "stale", "stale-behind", "record-stale", "malformed", "truncated", "partial-timeout",
          "full-channel", "bad-set", "oversize", "bootstrap-mismatch", "bootstrap-secret", "ready-executable", "ready-library",
@@ -69,9 +73,9 @@ class Forwarder:
             result_fields = list(HEADER.unpack_from(self.result))
             result_fields[10] = fields[10] + 1
             result_body = bytearray(self.result[64:])
-            if struct.unpack_from("!3Q", result_body, 8) != (binding, generation, admission):
+            if struct.unpack_from("!3Q", result_body, RESULT_IDENTITY) != (binding, generation, admission):
                 raise RuntimeError("record Result/Retired identities differ")
-            struct.pack_into("!Q", result_body, 16, generation - 1)
+            struct.pack_into("!Q", result_body, RESULT_IDENTITY + 8, generation - 1)
             self.enqueue(0, HEADER.pack(*result_fields) + bytes(result_body))
             emit("record_stale_barrier", batch=fields[9], sequence=result_fields[10])
             fields[10] += 2
@@ -102,7 +106,7 @@ class Forwarder:
     def frame(self, direction, packet):
         fields = list(HEADER.unpack_from(packet))
         kind = fields[2]
-        if fields[0] != 0x46534E35 or fields[1] != 1 or fields[4] or not 1 <= kind <= 8:
+        if fields[0] != 0x46534E35 or fields[1] != FRAME_VERSION or fields[4] or not 1 <= kind <= 8:
             raise RuntimeError("actual worker frame header invalid before injection")
         fields[10] += self.offsets[direction]
         packet = HEADER.pack(*fields) + packet[64:]
@@ -253,8 +257,8 @@ class Forwarder:
                     copy[index] += 1
                     variants.append((copy, packet[64:], "header"))
                 payload = bytearray(packet[64:])
-                generation = struct.unpack_from("!Q", payload, 16)[0]
-                struct.pack_into("!Q", payload, 16, generation + 1)
+                generation = struct.unpack_from("!Q", payload, RESULT_IDENTITY + 8)[0]
+                struct.pack_into("!Q", payload, RESULT_IDENTITY + 8, generation + 1)
                 variants.append((fields.copy(), payload, "generation"))
             elif direction == 1 and kind == 5:
                 payload = bytearray(packet[64:])

@@ -3411,6 +3411,683 @@
    "require": [
     "discovery:v3k-unit:discovery-before-normal"
    ]
+  },
+  {
+   "id": "header-version-1-accepted",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "header-version-1-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "require(r.u32()==0x46534e35 && r.u16()==FrameVersion); Header v;",
+     "new": "require(r.u32()==0x46534e35); const auto version=r.u16(); require(version==1 || version==FrameVersion); Header v;"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "earlier-frame-accepted",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "earlier-frame-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "auto n=members(r); const auto received=receiveTime(r);",
+     "new": "auto n=members(r); ReceiveTime received; if((b.size()-8)%ResultRecordBytes!=0)received=receiveTime(r);"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "frame-time-nanoseconds-dropped",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "receive-time-round-trip",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "w.u32(t.present ? t.nanoseconds:NoReceiveTime);",
+     "new": "w.u32(t.present ? 0:NoReceiveTime);"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "absent-time-read-as-zero",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "absent-time-stays-absent",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "    t.present=nanoseconds!=NoReceiveTime;",
+     "new": "    t.present=true; if(nanoseconds==NoReceiveTime)return t;"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "header-version-written-as-3",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "header-carries-version-2",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "w.u16(FrameVersion); w.u16(uint16_t(v.kind));",
+     "new": "w.u16(3); w.u16(uint16_t(v.kind));"
+    },
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "r.u16()==FrameVersion); Header v;",
+     "new": "r.u16()==3); Header v;"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "encoder-takes-any-nanoseconds",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "nanoseconds-refused-on-encode",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "    require(!t.present || t.nanoseconds<1000000000u);\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "decoder-takes-any-nanoseconds",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "nanoseconds-refused-on-decode",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "require(t.present ? nanoseconds<1000000000u : t.seconds==0);",
+     "new": "require(t.present || t.seconds==0);"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "decoder-takes-seconds-without-time",
+   "group": "d7",
+   "kind": "wire",
+   "cell": "frame",
+   "mode": null,
+   "check": "seconds-without-time-refused",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Ipc.cpp",
+     "old": "require(t.present ? nanoseconds<1000000000u : t.seconds==0);",
+     "new": "require(!t.present || nanoseconds<1000000000u);"
+    }
+   ],
+   "products": [
+    "libsnmp3Wire.so",
+    "libsnmp3.so",
+    "snmp3IpcTest"
+   ]
+  },
+  {
+   "id": "worker-omits-time",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "frame-time-present",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    resultFrame=ipc::encodeResults(results,result.received); resultReady=true;",
+     "new": "    resultFrame=ipc::encodeResults(results); resultReady=true;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "time-taken-at-send",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "time-within-bounds",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "int callback(int operation, netsnmp_session*, int requestId,",
+     "new": "ReceiveTime sendTime;\nint callback(int operation, netsnmp_session*, int requestId,"
+    },
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "        if (!session.closing) result.received = received;",
+     "new": "        if (!session.closing && received.present) result.received = sendTime;"
+    },
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "    context->parseErrors = snmp_get_statistic(STAT_SNMPINASNPARSEERRS);",
+     "new": "    context->parseErrors = snmp_get_statistic(STAT_SNMPINASNPARSEERRS);\n    sendTime = receiveTime();"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "libsnmp3Native.so",
+    "snmp3Worker",
+    "snmp3NativeProbe"
+   ]
+  },
+  {
+   "id": "error-reply-time-left-out",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "error-reply-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "              closing ? ReceiveTime():result.received);",
+     "new": "              ReceiveTime());"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "current-time-for-reply",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!received.present || epicsTimeFromTimespec(&record->time,&time)!=epicsTimeOK)epicsTimeGetCurrent(&record->time);",
+     "new": "    epicsTimeGetCurrent(&record->time);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "device-time-ignored",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "no-reply-time-is-processing",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!baseStampsAfter && record->tse!=epicsTimeEventDeviceTime)return;",
+     "new": "    return;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "device-time-forced",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "tse0-time-is-processing",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "        context.storage=storage; context.storageType=storageType;",
+     "new": "        context.storage=storage; context.storageType=storageType; record->tse=epicsTimeEventDeviceTime;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "output-records-left-out",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "output-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!baseStampsAfter && record->tse!=epicsTimeEventDeviceTime)return;",
+     "new": "    if(!baseStampsAfter)return;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "state-record-time-not-written",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "state-record-time-current",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/StateSupport.cpp",
+     "old": "void stamp(dbCommon* record) { epicsTimeGetCurrent(&record->time); }",
+     "new": "void stamp(dbCommon*) {}"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "subscription-current-time",
+   "group": "d7",
+   "kind": "reply-driven",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "subscription-request-one-time",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    Requests::instance().outcomeTaken(context);\n    return status;",
+     "new": "    Requests::instance().outcomeTaken(context);\n    context.received=ReceiveTime();\n    return status;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3Ioc"
+   ]
+  },
+  {
+   "id": "subscription-round-time-reused",
+   "group": "d7",
+   "kind": "reply-driven",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "subscription-requests-differ",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "    resultFrame=ipc::encodeResults(results,result.received); resultReady=true;",
+     "new": "    static ReceiveTime first; static unsigned count=0;\n    if(count++%2==0)first=result.received;\n    resultFrame=ipc::encodeResults(results,first); resultReady=true;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3Ioc",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "frame-time-left-out-of-group-check",
+   "group": "d7",
+   "kind": "configuration",
+   "cell": "documents",
+   "mode": null,
+   "check": "group-over-result-maximum_exit",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Config.cpp",
+     "old": "response = ipc::ResultFrameBytes; };",
+     "new": "response = 8; };"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ConfigTest"
+   ]
+  },
+  {
+   "id": "frame-time-counted-twice",
+   "group": "d7",
+   "kind": "configuration",
+   "cell": "documents",
+   "mode": null,
+   "check": "group-at-result-maximum_exit",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/Config.cpp",
+     "old": "response = ipc::ResultFrameBytes; };",
+     "new": "response = ipc::ResultFrameBytes + 12; };"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3ConfigTest"
+   ]
+  },
+  {
+   "id": "simulated-time-kept",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "simulated-completion-leaves-no-time",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!active && context && !context->subscription)context->received=ReceiveTime();",
+     "new": "    (void)context;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "security-report-time-left-out",
+   "group": "d7",
+   "kind": "native",
+   "cell": "adapter",
+   "mode": null,
+   "check": "adapter-ipv4-security-report:report-has-receive-time",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "        (operation == NETSNMP_CALLBACK_OP_SEC_ERROR && pdu && pdu->command == SNMP_MSG_REPORT);",
+     "new": "        false;"
+    }
+   ],
+   "products": [
+    "libsnmp3Native.so",
+    "libsnmp3.so",
+    "snmp3NativeTest",
+    "snmp3NativeProbe"
+   ]
+  },
+  {
+   "id": "send-failure-time-taken",
+   "group": "d7",
+   "kind": "native",
+   "cell": "adapter",
+   "mode": null,
+   "check": "adapter-ipv4-send-failure:no-receive-time",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "        (operation == NETSNMP_CALLBACK_OP_SEC_ERROR && pdu && pdu->command == SNMP_MSG_REPORT);",
+     "new": "        operation == NETSNMP_CALLBACK_OP_SEC_ERROR || operation == NETSNMP_CALLBACK_OP_SEND_FAILED;"
+    }
+   ],
+   "products": [
+    "libsnmp3Native.so",
+    "libsnmp3.so",
+    "snmp3NativeTest",
+    "snmp3NativeProbe"
+   ]
+  },
+  {
+   "id": "event-link-read-late",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "linked-event-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(!baseStampsAfter && record->tse!=epicsTimeEventDeviceTime)return;",
+     "new": "    if(record->tse!=epicsTimeEventDeviceTime)return;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "long-string-output-read-late",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "linked-output-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "active,input(Kind) || Kind==RecordKind::Lso);",
+     "new": "active,input(Kind));"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "rejected-reply-time-left-out",
+   "group": "d7",
+   "kind": "native",
+   "cell": "adapter",
+   "mode": null,
+   "check": "adapter-ipv4-fault-reorder-1:rejected-reply-has-receive-time",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/Native.cpp",
+     "old": "            result.received = received;\n",
+     "new": ""
+    }
+   ],
+   "products": [
+    "libsnmp3Native.so",
+    "libsnmp3.so",
+    "snmp3NativeTest",
+    "snmp3NativeProbe"
+   ]
+  },
+  {
+   "id": "subscription-record-current-time",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "subscription-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    Requests::instance().outcomeTaken(context);\n    return status;",
+     "new": "    Requests::instance().outcomeTaken(context);\n    context.received=ReceiveTime();\n    return status;"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "subscription-record-time-not-written",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "subscription-no-reply-time-is-processing",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    stamp(common,static_cast<RecordContext*>(common->dpvt),active,input(Kind) || Kind==RecordKind::Lso);\n",
+     "new": "    if(!context || !context->subscription || context->received.present)stamp(common,static_cast<RecordContext*>(common->dpvt),active,input(Kind) || Kind==RecordKind::Lso);\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "output-without-reply-not-stamped",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "no-reply-output-time-is-processing",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    timespec time{};\n",
+     "new": "    if(!baseStampsAfter && !received.present)return;\n    timespec time{};\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest"
+   ]
+  },
+  {
+   "id": "report-reply-time-not-sent",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "report-reply-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "closing ? ReceiveTime():result.received);",
+     "new": "closing || result.outcome==NativeOutcome::SecurityFailure ? ReceiveTime():result.received);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "rejected-reply-time-not-sent",
+   "group": "d7",
+   "kind": "record",
+   "cell": "reply-time",
+   "mode": null,
+   "check": "rejected-reply-time-equals-frame",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/native/WorkerMain.cpp",
+     "old": "closing ? ReceiveTime():result.received);",
+     "new": "closing || result.outcome==NativeOutcome::ResponseRejected ? ReceiveTime():result.received);"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3RecordTest",
+    "snmp3Worker"
+   ]
+  },
+  {
+   "id": "processing-keeps-reply-time",
+   "group": "d7",
+   "kind": "reply-driven",
+   "cell": "reply-time-processing",
+   "mode": null,
+   "check": "subscription-processing-without-reply-time-current",
+   "expect_line": null,
+   "edits": [
+    {
+     "file": "snmp3App/src/DeviceSupport.cpp",
+     "old": "    if(context) { received=context->received; context->received=ReceiveTime(); }\n",
+     "new": "    if(context)received=context->received;\n"
+    }
+   ],
+   "products": [
+    "libsnmp3.so",
+    "snmp3Ioc"
+   ]
   }
  ]
 }

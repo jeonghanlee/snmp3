@@ -356,7 +356,7 @@ ValueType valueType(const std::string& value)
 // and the request and the largest response fit one IPC frame.
 void validateGroups(const Configuration& configuration)
 {
-    struct Totals { std::string endpoint; size_t count = 0; uint64_t request = 8, response = 8; };
+    struct Totals { std::string endpoint; size_t count = 0; uint64_t request = 8, response = ipc::ResultFrameBytes; };
     std::map<std::string, Totals> groups;
     for (const auto& entry : configuration.bindings) {
         const BindingDefinition& binding = entry.second;

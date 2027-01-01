@@ -30,6 +30,9 @@ struct NativeResult {
     NativeOutcome outcome = NativeOutcome::Complete;
     long errorStatus = 0, errorIndex = 0;
     std::vector<NativeVariable> variables;
+    // Set when a message of the unit ended the request: a response, also one with an error status or one that
+    // is rejected, or a security report.
+    ReceiveTime received;
 };
 struct NativeIdentity {
     uint64_t session = 0;

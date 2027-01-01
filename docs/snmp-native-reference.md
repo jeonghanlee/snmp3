@@ -27,6 +27,8 @@ Abbreviations on this page: SNMP is the Simple Network Management Protocol.
 | InvalidRequest | Batch, binding, payload, or native representation is invalid |
 | Unreadable | Native request timed out while the library counted a reply that it could not parse |
 
+A result that a message of the unit ended carries `received`, the wall-clock time at which the callback of Net-SNMP began: a response, also one with an error status or one that is rejected, and a security report. A result without such a message carries no time.
+
 Open and admission errors throw `NativeError`. Wrong credentials can produce a native timeout rather than SecurityFailure. A key-derivation failure counts as SecurityFailure only when a native call fails; a failed open does not prove it.
 
 ## A second send after a reply that cannot be parsed

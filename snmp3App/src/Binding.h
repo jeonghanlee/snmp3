@@ -12,6 +12,13 @@ namespace snmp3 {
 enum class Version { V1, V2c, V3 };
 enum class SecurityLevel { NoAuthNoPriv, AuthNoPriv, AuthPriv };
 enum class Operation { Get, Set };
+// The wall-clock time at which the worker received the reply of a request, as seconds and nanoseconds since the
+// POSIX epoch. present is false for an outcome that no reply produced.
+struct ReceiveTime {
+    bool present = false;
+    uint64_t seconds = 0;
+    uint32_t nanoseconds = 0;
+};
 struct Algorithm {
     std::string name;
     int nativeType = 0;

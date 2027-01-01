@@ -10,6 +10,7 @@
 #include <longinRecord.h>
 #include <mbbiRecord.h>
 #include <menuScan.h>
+#include <epicsTime.h>
 #include <epicsExport.h>
 #include <climits>
 #include <cstdio>
@@ -88,10 +89,14 @@ long initialize(dbCommon* record,bool state)
         return S_dev_badInpType;
     }
 }
+// Base leaves the time stamp of a record with TSE=-2 to the device support. A state record reads no reply, so
+// its time is that of its processing. Base reads TSEL and replaces the time after this unless TSE is -2.
+void stamp(dbCommon* record) { epicsTimeGetCurrent(&record->time); }
 long initializeState(dbCommon* record) { return initialize(record,true); }
 long initializeNumber(dbCommon* record) { return initialize(record,false); }
 long readState(mbbiRecord* record)
 {
+    stamp(reinterpret_cast<dbCommon*>(record));
     const auto* source=static_cast<const Source*>(record->dpvt);
     if(!source) { recGblSetSevr(record,LINK_ALARM,INVALID_ALARM); return -1; }
     if(source->item==Item::RuntimeState)record->rval=epicsUInt32(Runtime::instance().snapshot().state);
@@ -103,6 +108,7 @@ long readState(mbbiRecord* record)
 }
 long readNumber(longinRecord* record)
 {
+    stamp(reinterpret_cast<dbCommon*>(record));
     const auto* source=static_cast<const Source*>(record->dpvt);
     if(!source) { recGblSetSevr(record,LINK_ALARM,INVALID_ALARM); return -1; }
     uint64_t value=0;

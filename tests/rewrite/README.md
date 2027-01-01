@@ -418,6 +418,8 @@ new evidence directory:
 bash tests/rewrite/test_config.bash --base "$BASE_PATH" --output work/r3-evidence
 ```
 
+With `--products DIRECTORY` the cell judges the configuration documents only, with the programs and libraries of that directory. The directory holds both together, as the directory `products` in an output of `build_r5_sanitizers.py` does. The negative controls of the configuration use this form.
+
 This invocation runs the complete foundation and lifecycle runners first,
 including actual rebuilds. It then executes the shipped ConfigTest, native
 helper, IOC, and [startup example](config/startup.cmd). Generated secrets are
@@ -546,6 +548,12 @@ directory. All traffic traverses the shipped record/DSET/Runtime/Scheduler/IPC/
 worker/native path and a real loopback agent. Base record support, its callback
 queue, FLNK and isolated shutdown run unchanged.
 
+The endpoint `Local` has a native timeout of 2 s, so that a pause of the proxy or of the host does not end a request that
+the agent answers. The profile `Local` keeps 100 ms for the endpoints that drop every request and use it. The cases
+`retirement-flow`, `chain-flow`, `final-clauses` and `scan-proc` set their own timeout for the profile `Local`, and it
+holds for the endpoint `Local` too. In `alarm-flow` the proxy also drops replies on the endpoint `Local` on purpose; each
+such request ends by the native timeout after 2 s, before its record deadline of 5 s.
+
 The case `wake-loop` needs `gdb`. It runs the program a second time with `gdb` attached and
 `tests/rewrite/helpers/loop_order.gdb`, which records the order of the calls of the servicing thread; the times of the
 first run stay without a debugger.
@@ -583,6 +591,7 @@ bash tests/rewrite/test_records.bash --case stop-downstream --output work/r6-sto
 bash tests/rewrite/test_records.bash --case wake-loop --output work/r6-wake-loop
 bash tests/rewrite/test_records.bash --case live-detach --output work/r6-live-detach
 bash tests/rewrite/test_records.bash --case repeat-detach --output work/r6-repeat-detach
+bash tests/rewrite/test_records.bash --case reply-time --output work/r6-reply-time
 ```
 
 | Case | Shipped fixtures and observed boundary |
@@ -620,7 +629,7 @@ bash tests/rewrite/test_records.bash --case repeat-detach --output work/r6-repea
 | repeat-detach | record-stop.db ai/ao plus the baseline databases; idle isolated shutdown, first detach at AfterCloseLinks, two real INP and two real OUT puts, retained contexts at BeforeFree and zero contexts after testdbCleanup; every refusal preserves the original full INST_IO text/type and dset with null dpvt/context record pointers |
 | support-transition | record-support.db passive ai/ao; five fresh-process modes combine DTYP and compatible INP/OUT puts, first transfer to Base Soft Channel, post-detach refusal and rejected return to snmp3 |
 | live-dtype | record-dtype.db passive ai/ao; four fresh-process modes exercise idle refusal, active mismatch, restoration before completion and changed-DTYP isolated shutdown, with real UDP and Base lifecycle observations |
-
+| reply-time | record-time.db, loaded once with `TSE=-2` and once with `TSE=0`, and record-time-subscription.db, behind an outer UDP proxy in `pass` mode and one that drops every reply; all eleven record kinds, an error status, a request without a reply, a group of eight records, three state records, an input record and a long string output record whose `TSE` comes from a `TSEL` link, a simulated completion, two requests after the stop, three requests that no reply ends: at a deadline, behind a proxy that delays each response by 1 s, with a killed worker, and with a stop, two output records that get no reply, a security report, a reply that the worker rejects behind a proxy of its own, a request whose channel is lost, and first one round of each of two subscriptions of the record program, behind a delaying and a dropping proxy of their own; the checks are in [Reply time checks](#reply-time-checks) |
 
 ### Diagnostics of the record cases
 
@@ -662,6 +671,93 @@ A run without the event and without the failure line ended without its failure r
 #### Receipts of the verification runs
 
 Receipts keep the sources, headers, products, and libraries; the argument vector without secrets; the monotonic identity and events; the terminal consumption; the native observations; the file descriptor and PID cleanup; and every child wait. Generated secret sentinels must be absent from diagnostics. A PASS qualifies the identified invocation only. Full completion also requires current foundation, configuration, lifecycle, and native regressions and full reviews.
+
+### Reply Time Checks
+
+With `TSE=-2` a record takes the time at which the worker received the reply that gave its outcome, and the current time when no reply gave it. With `TSE=0` Base stamps the record with the time of its processing. The case `reply-time` of `test_records.bash` checks this for records that send their own request and for one round of each of two subscriptions, and the case `reply-time` of `test_reply_driven.bash` for the records of a subscription in the production IOC.
+
+The column Clause names the statement that a check comes from. `TSE` -2, `TSE` 0, Input record, Output record, Error reply, Without a reply, Deadline and State record are the rows of the two tables in [Time stamp of a record](../../docs/snmp-record-behavior.md#time-stamp-of-a-record), and One reply is the sentence between them. Result frame and Frame version are the frame form in [the worker reference](../../docs/snmp-worker-reference.md).
+
+The proxy, the supervisor and the test read the monotonic clock for an event; `TIME` is a wall-clock time. Each run reads the offset between the two clocks before its first and after its last request. A lower bound uses the smaller of the two offsets and an upper bound the larger one.
+
+The case of `test_records.bash` processes one record at a time, except the eight records of its group, which process together, and the seven records of its two subscriptions, whose locks it holds together. It holds the lock of a record until the result has arrived, and 20 ms longer; so the processing of the outcome is at least 20 ms later than the receipt of the reply, and the two times cannot be confused. A request that a reply answers has a native timeout of 2 s or more, so a pause of the proxy or of the host below that does not end it. The program reads the receive time from the result that the supervisor decoded, before the record processes. The time that the device support writes does not pass through that reading.
+
+| Check | Clause | Claim | Input and its distance from the boundary | State that the check reads, and what sets it | Expected value and its source |
+| --- | --- | --- | --- | --- | --- |
+| `reply-time-observed` | The run itself | The run holds every row of the case | 13 requests with `TSE=-2`, the same 13 with `TSE=0`, two request records with a `TSEL` link, one group, three state records, one simulated completion, two requests after the stop, three requests that no reply ends, two output records that get no reply, a security report, a rejected reply, one round of each of two subscriptions, one request whose channel is lost | The events of the program | The counts of `record-time.db` and `record-time-subscription.db` |
+| `frame-time-present` | Result frame | A result frame carries the time of its reply, and none without a reply | The 12 requests with a reply and the one without, in both sets | The decoded result of each request | Present for a reply, absent without one |
+| `time-within-bounds` | `TSE` -2 | `TIME` is not earlier than the forwarding of the reply and not later than the acceptance of the frame | The 12 requests with a reply, `TSE=-2`; a time taken at the send is earlier than the reply by the way through the proxy and the agent, more than 0.1 ms | `TIME` after the processing; the one `fault_response` of the proxy and the one accepted frame between the start and the end of the request | The times of the proxy and of the supervisor |
+| `time-equals-frame` | Input record | `TIME` equals the receive time to the nanosecond | The six input kinds, `TSE=-2`, processed 20 ms after the receipt | `TIME`; the decoded result of the same request | The receive time of the result |
+| `output-time-equals-frame` | Output record | The same for a SET | The five output kinds | The same | The same |
+| `linked-event-time-equals-frame` | `TSE` -2 | A `TSE` of -2 that the `TSEL` link gives holds from the first processing on | A longin record with `TSE=0` whose `TSEL` names a record with the value -2, processed once; Base reads the link after the device support | The same | The same |
+| `linked-output-time-equals-frame` | Output record | The same for the output record that Base stamps only after the device support | An lso record with `TSE=0` whose `TSEL` names a record with the value -2, processed once; the other four output kinds read the link before the device support and are not the boundary | The same | The same |
+| `error-reply-time-equals-frame` | Error reply | A reply with an error status is a reply | An object that the agent answers with `genErr` | The same | The same |
+| `report-reply-time-equals-frame` | Error reply | A security report is a reply: the record takes its receive time | A request of an SNMPv3 user that the agent does not know, which the agent answers with a report | The same | A security failure with a receive time, and `TIME` equal to it |
+| `rejected-reply-time-equals-frame` | Error reply | A reply that the worker rejects is a reply: the record takes its receive time | A request behind a proxy that adds a variable to the first response | The same | A rejected response with a receive time, and `TIME` equal to it |
+| `group-one-time` | One reply | The values of one reply have one `TIME` | Eight records of one group, which process one after the other | The eight `TIME`; the replies at the proxy in that time | One value, one reply |
+| `no-reply-time-is-processing` | Without a reply | Without a reply `TIME` is the time of the processing | A request that the proxy drops (timeout 100 ms), and a request after the stop of the runtime | `TIME`; the wall clock right before the processing of the outcome and after its end | Between the two |
+| `simulated-completion-leaves-no-time` | Without a reply | A request that Base completed in simulation leaves no time to a later processing | A record whose `SIMM` becomes YES after its result has arrived, with `SIMM` NO again and a request after the stop of the runtime | `TIME` after that request; the wall clock right before and after it | Between the two; the time of the reply is earlier by the stop |
+| `tse0-time-is-processing` | `TSE` 0 | With `TSE=0` `TIME` is the time of the processing | The 13 requests with `TSE=0`, processed 20 ms after the receipt | The same, and the acceptance of the frame | Between the two, and not before the acceptance |
+| `state-record-time-current` | State record | A state record has the time of its processing | An mbbi and a longin state record with `TSE=-2`, and a longin one whose `TSEL` gives -2 | `TIME`; the wall clock right before and after the processing | Between the two |
+| `late-reply-time-is-processing` | Deadline | A request that ends at its deadline takes the time of its processing, also when its reply comes later | A longin record with `deadline_ms=500` behind a proxy that delays each response by 1 s; its profile waits 10 s, so only the deadline ends the request, and the reply leaves the proxy 500 ms after it | The result of the request; `TIME` after the processing, and again 500 ms after the proxy reports the delivery, a time assumed to be enough for the worker and the IOC to act on the late reply; the time of that reading | Outcome Deadline without a receive time, `TIME` between the two readings and unchanged, and the one delivery later than the outcome and before the second reading |
+| `worker-failure-time-is-processing` | Without a reply | A request whose worker ends while it is in flight takes the time of its processing | A request to a proxy that drops every reply, with a profile that waits 10 s and a deadline of 5 s; the worker is killed once the proxy has reported the request | The result; `TIME` after the processing; the request at the proxy between the start and the kill | Outcome WorkerFailure or ChannelFailure, which the supervisor chooses by whether it reads the end of the channel or reaps the process first, without a receive time, and `TIME` between the two readings |
+| `channel-failure-time-is-processing` | Without a reply | A request whose channel to the worker is lost takes the time of its processing | The same as for the worker, with the worker stopped by a signal once the proxy has reported the request, so that it cannot end first, and the supervisor's end of its channel then shut down | The same | Outcome ChannelFailure without a receive time, and `TIME` between the two readings |
+| `stop-time-is-processing` | Without a reply | A request that a stop ends while it is in flight takes the time of its processing | The same as for the worker, with a stop of the runtime in place of the kill | The same | Outcome Stopping without a receive time, and `TIME` between the two readings |
+| `no-reply-output-time-is-processing` | Without a reply | An output record without a reply takes the time of its processing | An ao and an lso record, the two kinds that the device support stamps by different conditions, behind the proxy that drops every reply (timeout 100 ms) | `TIME`; the wall clock right before the processing of the outcome and after its end | A native timeout without a receive time, and `TIME` between the two |
+| `subscription-time-equals-frame` | Input record | A record of a subscription has the receive time of its reply to the nanosecond | One record of each of the six input kinds on a subscription of one hour, behind a proxy that delays each response by 1 s; the test holds the six locks before the reply can be there | Whether a record had processed when its lock was taken; the decoded result of each record; `TIME` after the processing; the requests at the proxy | No record processed early, one request, and `TIME` equal to the receive time of the result |
+| `subscription-no-reply-time-is-processing` | Without a reply | A round of a subscription that gets no reply gives its record the time of the processing | One record on a subscription of one hour, behind a proxy that drops every reply, with a timeout of 1.5 s | The same; the wall clock before the lock is released and after the processing | No record processed early, a native timeout without a receive time, and `TIME` between the two readings |
+
+The case of `test_reply_driven.bash` runs the production IOC. One subscription of 2 s reads six objects in two requests of three. Each request holds one record with `TSE=0`, which processes first, and two with `TSE=-2`. The last record of a round copies the six `TIME` to string records, which stay until the next round 2 s later. Four rounds are read; a reading that a new round interrupts is recognized by its two counters and does not count.
+
+| Check | Clause | Claim | Input and its distance from the boundary | State that the check reads, and what sets it | Expected value and its source |
+| --- | --- | --- | --- | --- | --- |
+| `subscription-request-one-time` | One reply | The records of one reply have one `TIME` | The two records with `TSE=-2` of each request; they process one after the other | The copies of `TIME` of one round | Equal within each request, in at least three rounds |
+| `subscription-requests-differ` | One reply | Another reply has another `TIME` | The two requests of a round; the second one leaves after the first reply | The same | Different |
+| `subscription-time-within-bounds` | Input record | `TIME` is not earlier than the forwarding of the reply and not later than the processing | The same; the record with `TSE=0` of the request processes before the others, so a time taken at their processing is later than its `TIME` | The copies; the replies of the round at the proxy, which are two for each round | The time of the proxy, and the `TIME` of the record with `TSE=0` |
+
+The case `reply-time-processing` of `test_reply_driven.bash` runs the production IOC with one record on a subscription of 60 s, behind a proxy that delays every response by 1 s.
+
+| Check | Clause | Claim | Input and its distance from the boundary | State that the check reads, and what sets it | Expected value and its source |
+| --- | --- | --- | --- | --- | --- |
+| `subscription-processing-without-reply-time-current` | Without a reply | A processing without a reply gives a record of a subscription the time of that processing, not the time of the last reply | One `dbpf` to `PROC` after the first reply; the period of 60 s keeps a further request out of the case; a time that was kept is the time of the reply, which is earlier than the reading before the `PROC` | The copy of `TIME` that the forward link of the record makes, and a counter of its processings, before and after the `PROC`; the wall clock before the `PROC` and after the reading that follows it; the requests of the agent | One processing, one request, and `TIME` between the two readings of the wall clock |
+
+The native adapter test reads the outcome and the receive time of the one result of a session.
+
+| Check | Clause | Claim | Input and its distance from the boundary | State that the check reads, and what sets it | Expected value and its source |
+| --- | --- | --- | --- | --- | --- |
+| `report-has-receive-time` | Error reply | A security report is a reply | A request that the agent answers with a report | The result that the native layer gives | A security failure with a receive time |
+| `rejected-reply-has-receive-time` | Error reply | A reply that is rejected while it is read is a reply | A reply with reordered, missing, additional or repeated variables | The same | A rejected response with a receive time |
+| `no-receive-time` | Without a reply | A request that the library fails to send has no receive time | A send that fails | The same | A send failure without a receive time |
+
+`snmp3IpcTest` checks the frame itself. It stops at its first failed check.
+
+| Check | Clause | Claim | Input and its distance from the boundary | State that the check reads, and what sets it | Expected value and its source |
+| --- | --- | --- | --- | --- | --- |
+| `header-carries-version-2` | Frame version | The header carries the version 2 | One encoded header | Its bytes 4 and 5 | 0 and 2 |
+| `header-version-1-refused` | Frame version | A header of another version is refused | The same header with the version 1 | The decoder | Refused |
+| `receive-time-round-trip` | Result frame | The receive time travels in 12 bytes after the member count | A time with 999999999 ns, two results | The bytes and the decoded results | The 12 bytes, and the time on both results |
+| `absent-time-stays-absent` | Result frame | A frame without a time says so | The same results without a time | The same | Zero seconds, `0xFFFFFFFF`, and no time on either result |
+| `earlier-frame-refused` | Result frame | A frame without the 12 bytes is refused | One and two results in the earlier form | The decoder | Refused |
+| `nanoseconds-refused-on-encode` | Result frame | Nanoseconds of a second or more are not written | 1000000000 ns | The encoder | Refused |
+| `nanoseconds-refused-on-decode` | Result frame | Nanoseconds of a second or more are not read | A frame with 1000000000 in the field | The decoder | Refused |
+| `seconds-without-time-refused` | Result frame | Seconds without a time are not read | A frame without a time and with seconds 1 | The decoder | Refused |
+
+The documents `group-at-result-maximum` and `group-over-result-maximum` of the configuration cell check the size of the frame in the limit of a group.
+
+No check covers these:
+
+- The two conditions that drop the receive time of a session that is closing, in `Native.cpp` and `WorkerMain.cpp`. No record shows their effect.
+
+No mutation has made `reply-time-observed` fail.
+
+The group `--time-controls` of `control-groups.json` names the 32 negative controls of these checks. They run against an instrumented build:
+
+```bash
+python3 tests/rewrite/build_r5_sanitizers.py --output work/r6-time-sanitizers
+BUILD_RECEIPT=work/r6-time-sanitizers/sanitizer-build.json
+TIME_CONTROLS=$(jq -r '.["--time-controls"][]' tests/rewrite/control-groups.json)
+perl tests/rewrite/controls.pl --build-receipt "$BUILD_RECEIPT" $(printf -- "--id %s " $TIME_CONTROLS) --output work/r6-time-controls
+```
 
 ### Device-Support Transitions
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env perl
 # Judge and helper of the record cell. test_records.bash keeps what the fixture agent and the record test program produced in the
 # output directory (OUT); this script writes the configuration and judges. The cases baseline, shutdown, queued-shutdown, edges,
-# accounting, near-deadline, deadline-queue, queued-simm, delayed-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, rebuild-maximum, rebuild-drained, rebuild-abandoned, wake-loop and repeat-detach are moved so far.
+# accounting, near-deadline, deadline-queue, queued-simm, delayed-simm, retirement-flow, stop-inflight, stop-downstream, alarms, stop-enqueue-failed, policy, live-detach, stop-queued, rebuild, rebuild-maximum, rebuild-drained, rebuild-abandoned, wake-loop, repeat-detach and reply-time are moved so far.
 #   records.pl port [FAMILY]         print a free UDP port of the loopback address of the family 4 (the default) or 6
 #   records.pl sockets PID PORT OUT  write the sockets that the process holds as JSON to OUT
 #   records.pl config OUT PORT CASE  write OUT/records.json for the agent on PORT and, for a case with fault proxies, for the
-#                                    ports that OUT/NAME.port holds; for the case wake-loop also its database OUT/record-wake.db
+#                                    ports that OUT/NAME.port holds; for the case wake-loop also its database OUT/record-wake.db,
+#                                    for the case reply-time also its sessions and subscriptions OUT/record-time.cmd
 #   records.pl faultport FILE        print the port that the fault proxy announced in FILE (exit 1 when it announced none)
 #   records.pl budgets OUT           print the budgets (ms) of the trials below and above the threshold that the three sampling
 #                                    executions of the case deadline-queue measured
@@ -28,7 +29,7 @@ use List::Util qw(max min);
 
 my $ROOT = abs_path(dirname(__FILE__) . '/../..');
 my @CASES = qw(baseline shutdown queued-shutdown edges accounting near-deadline deadline-queue queued-simm delayed-simm retirement-flow
-               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild rebuild-maximum rebuild-drained rebuild-abandoned wake-loop repeat-detach);
+               stop-inflight stop-downstream alarms stop-enqueue-failed policy live-detach stop-queued rebuild rebuild-maximum rebuild-drained rebuild-abandoned wake-loop repeat-detach reply-time);
 my $AGENT = 'agent-ipv4-1';
 # The second agent of a case (family 6) and the proxy after which it starts; the former harness starts it between the two proxies.
 my $AGENT6 = 'agent-ipv6-2';
@@ -44,11 +45,13 @@ my %PROXIES = (accounting => [qw(active-response-delay active-response-drop)], '
                'live-detach' => [qw(record-response-drop)], 'stop-queued' => [qw(queue-response-drop)],
                'rebuild' => [qw(queue-response-drop)], 'rebuild-maximum' => [qw(queue-response-drop)],
                'wake-loop' => [qw(record-response-drop)],
+               'reply-time' => [qw(record-response-drop record-response-pass record-response-delay record-response-sub-delay
+                                  record-response-sub-drop record-response-extra)],
                'repeat-detach' => [qw(record-response-drop)]);
 # The cases whose second endpoint Dropped goes through the dropping fault proxy, with the prefix of the bindings that use it.
 my %DROP_PREFIX = ('stop-inflight' => 'Timeout', 'stop-downstream' => 'Timeout', 'alarms' => 'Timeout',
                    'stop-enqueue-failed' => 'Timeout', 'policy' => 'Policy', 'live-detach' => 'Timeout',
-                   'wake-loop' => 'Timeout', 'repeat-detach' => 'Timeout');
+                   'wake-loop' => 'Timeout', 'repeat-detach' => 'Timeout', 'reply-time' => 'Timeout');
 my %WINDOWS = (accounting => 7, 'near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'retirement-flow' => 1);
 # The cases that hold the Retired send and judge that the held batch has exactly this size (the others accept any size), and the
 # case that judges that it holds more than one send.
@@ -66,6 +69,18 @@ my $NATIVE_TIMEOUT_MS = 10000;
 # The case rebuild-maximum: the fixture object of the maximum-capacity long string and its data bytes.
 my $MAXIMUM_INDEX = 27;
 my $MAXIMUM_BYTES = 32766;
+# The case reply-time: the fixture object that is answered with genErr; the records of one set of record-time.db that send a
+# request, by the way their outcome comes; and the number of records of its group.
+my $ERROR_INDEX = 12;
+my @TIME_INPUTS = qw(Ai Longin Int64in Stringin Lsi Waveform);
+my @TIME_OUTPUTS = qw(Ao Longout Int64out Stringout Lso);
+my $TIME_GROUP = 8;
+# The native timeout of a request that a reply answers, in every case that keeps 100 ms for the profile Local; it is well
+# above the longest pause seen at the proxy.
+my $ANSWERED_TIMEOUT_MS = 2000;
+# The case reply-time: the period of its two subscriptions, the longest one, and the records of the one behind the delaying proxy.
+my $TIME_PERIOD_MS = 3600000;
+my @TIME_SUBSCRIBED = qw(SubAi SubLongin SubInt64in SubStringin SubLsi SubWaveform);
 # The case rebuild-drained: the delay from the observed exit of the runtime thread, after which the record drain starts, to the
 # release of the Base callback queue (microseconds).
 my $DRAINED_RELEASE_US = 1000000;
@@ -87,7 +102,7 @@ my $WAKE_RESULT_FRAME_US = 2000;
 # The cases that skip the checks of the baseline and pressure phases (the queue cases check their records trial by trial).
 my %SKIP_SHARED = ('near-deadline' => 1, 'deadline-queue' => 1, 'queued-simm' => 1, 'delayed-simm' => 1, 'retirement-flow' => 1, 'stop-inflight' => 1, 'stop-downstream' => 1,
                     'stop-enqueue-failed' => 1, 'live-detach' => 1, 'stop-queued' => 1, 'rebuild' => 1, 'rebuild-maximum' => 1, 'rebuild-drained' => 1, 'rebuild-abandoned' => 1,
-                    'wake-loop' => 1,
+                    'wake-loop' => 1, 'reply-time' => 1,
                     'repeat-detach' => 1);
 # The case repeat-detach: the two fields whose links it replaces, with the labels of their checks, the link type INST_IO, the status
 # S_dev_badInpType and the runtime state Stopped that it judges against.
@@ -272,6 +287,37 @@ sub config {
         push @endpoints, { id => 'Dropped', address => '127.0.0.1', port => $dropped, profile => 'Local' };
         push @bindings, map { { %$_, id => "$DROP_PREFIX{$case}$_->{id}", endpoint => 'Dropped' } } @bindings;
     }
+    if ($case eq 'reply-time') {
+        # The Local endpoint goes through the passing proxy, which logs the time of each reply. An object that the agent answers
+        # with genErr, and every other read object again in one group.
+        my ($dropped, $passing, $delayed, $live, $dead, $extra) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
+        $endpoints[0]{port} = $passing;
+        # The requests that no reply ends go to the dropping and to the delaying proxy, with a profile that waits longer than
+        # every deadline of the case.
+        push @profiles, { %local, id => 'Held', timeoutMs => $NATIVE_TIMEOUT_MS };
+        push @endpoints, { id => 'Held', address => '127.0.0.1', port => $dropped, profile => 'Held' },
+                         { id => 'Late', address => '127.0.0.1', port => $delayed, profile => 'Held' };
+        my ($integer) = grep { $_->{id} eq 'IntegerRead' } @bindings;
+        # A user that the agent does not know, which it answers with a security report, and a proxy that adds a variable to
+        # the first response, which the worker rejects.
+        push @profiles, { id => 'Report', version => '3', user => 'absentFixtureUser', securityLevel => 'noAuthNoPriv',
+                          timeoutMs => $NATIVE_TIMEOUT_MS, retries => 0, maxVarbinds => 16 };
+        push @endpoints, { id => 'Report', address => '127.0.0.1', port => $port + 0, profile => 'Report' },
+                         { id => 'Rejected', address => '127.0.0.1', port => $extra, profile => 'Held' };
+        push @bindings, map { { %$integer, id => "${_}IntegerRead", endpoint => $_ } } qw(Held Late Report Rejected);
+        # One subscription behind a proxy of its own that delays each response, and one behind a dropping proxy of its own;
+        # their period is one hour, so each sends one round.
+        my $session = "version=2c communityFile=$dir/$AGENT-community retries=0";
+        write_file("$dir/record-time.cmd",
+            "snmp3Session TimeLive 127.0.0.1:$live $session timeoutMs=5000\n"
+          . "snmp3Session TimeDead 127.0.0.1:$dead $session timeoutMs=1500\n"
+          . "snmp3Subscription SubLive TimeLive $TIME_PERIOD_MS\n"
+          . "snmp3Subscription SubDead TimeDead $TIME_PERIOD_MS\n");
+        push @bindings, { id => 'ErrorRead', endpoint => 'Local', oid => "1.3.6.1.4.1.53864.4.$ERROR_INDEX.0", operation => 'get',
+                          valueType => 'integer', capacity => 1 },
+            map { { %$_, id => "Group$_->{id}", group => 'OneReply' } }
+            grep { $_->{endpoint} eq 'Local' && $_->{operation} eq 'get' && $_->{id} ne 'MaxOctetsRead' } @bindings;
+    }
     if ($case eq 'near-deadline') {
         my ($delayed) = map { (split ' ', read_file("$dir/$_.port"))[0] + 0 } @{ $PROXIES{$case} };
         push @profiles, { %local, id => 'Near', timeoutMs => 5 * $NEAR_DELAY_MS };
@@ -305,6 +351,13 @@ sub config {
         $rows .= "record(longin, \"\$(P)WakeResult\") {\n    field(DTYP, \"snmp3\")\n" .
             "    field(INP, \"\@binding=IntegerRead deadline_ms=5000\")\n    field(MDEL, \"-1\")\n}\n";
         write_file("$dir/record-wake.db", $rows);
+    }
+    if ($local{timeoutMs} == 100) {
+        # A request that a reply answers waits long for it, so that a pause of the proxy or of the host does not end it; the
+        # records that get no reply on a dropping endpoint keep the short timeout of the profile Local. A case that sets its
+        # own timeout for the profile Local keeps it.
+        push @profiles, { %local, id => 'Answered', timeoutMs => $ANSWERED_TIMEOUT_MS };
+        $endpoints[0]{profile} = 'Answered';
     }
     write_file("$dir/records.json", JSON::PP->new->canonical->pretty->encode({ schema => 1, profiles => \@profiles,
         endpoints => \@endpoints, bindings => \@bindings }));
@@ -961,6 +1014,8 @@ sub case_checks {
             is_true($reload->{restart_rejected}) ? 1 : 0];
         push @$checks, ['abandoned-reload-contexts-zero', ($reload->{init_contexts} // -1) == 0 && ($reload->{stop_contexts} // -1) == 0 &&
             ($reload->{cleanup_contexts} // -1) == 0 && ($reload->{stop_state} // -1) == $INCOMPLETE_STOPPED ? 1 : 0];
+    } elsif ($case eq 'reply-time') {
+        reply_time_checks($checks, $observed, $dir);
     } elsif ($case eq 'wake-loop') {
         # The wake rules of the servicing loop and of the idle worker: how often they pass while idle, and how long each wake takes.
         my @cells = grep { ($_->{event} // '') eq 'wake_loop' } @$observed;
@@ -1177,6 +1232,128 @@ sub case_checks {
     return;
 }
 
+# The time stamps of the case reply-time. The checks, their inputs and their sources are in the README, Reply time checks.
+# A check whose rows the program did not print fails, and every other check is judged on its own rows; a failed check keeps
+# the rows that it read.
+sub reply_time_checks {
+    my ($checks, $observed, $dir) = @_;
+    my (%row, %count, %ended, %round);
+    for my $event (@$observed) {
+        my $name = $event->{event} // '';
+        $count{$name}++;
+        $row{ $event->{set} }{ $event->{record} } = $event if $name eq 'reply_time';
+        $ended{ $event->{record} } = $event if $name eq 'reply_time_ended';
+        $round{ $event->{record} } = $event if $name eq 'reply_time_subscription';
+    }
+    my @named = grep { ($_->{event} // '') eq 'reply_time_state' } @$observed;
+    my ($group) = grep { ($_->{event} // '') eq 'reply_time_group' } @$observed;
+    my ($refused) = grep { ($_->{event} // '') eq 'reply_time_refused' } @$observed;
+    my ($simulated) = grep { ($_->{event} // '') eq 'reply_time_simulated' } @$observed;
+    my ($after) = grep { ($_->{event} // '') eq 'reply_time_after_simulation' } @$observed;
+    my ($clock) = grep { ($_->{event} // '') eq 'reply_time_clock' } @$observed;
+    my @answered = (@TIME_INPUTS, @TIME_OUTPUTS, 'Error');
+    my $judge = sub {
+        my ($name, $rows, $condition) = @_;
+        my $passed = !(grep { !$_ } @$rows) && $condition->() ? 1 : 0;
+        push @$checks, [ $name, $passed, $passed ? () : JSON::PP->new->canonical->encode($rows) ];
+        return;
+    };
+    my $device = sub { return [ map { $row{Device}{$_} } @_ ] };
+
+    my $complete = ($count{reply_time} // 0) == 2 * (@answered + 1) + 6 && $row{Device}{Report} && $row{Device}{Rejected} && $row{Device}{Linked} && $row{Device}{LinkedText} &&
+        $row{Device}{SilentOut} && $row{Device}{SilentText} && keys(%round) == @TIME_SUBSCRIBED + 1 &&
+        @named == 3 && $group && $refused && $simulated && $after && $clock && keys(%ended) == 4 &&
+        !grep { my $set = $_; grep { !$row{$set}{$_} } @answered, 'Silent' } qw(Device Base);
+    push @$checks, ['reply-time-observed', $complete ? 1 : 0, $complete ? () : JSON::PP->new->canonical->encode(\%count)];
+
+    my ($low, $high) = $clock ? sort { $a <=> $b } @{ $clock->{offsets_ns} } : ();
+    # The events of one name that a proxy of the case reports, by their monotonic time.
+    my $reported = sub {
+        my ($proxy, $name) = @_;
+        return map { $_->{monotonic_ns} } grep { ($_->{event} // '') eq $name } events(read_file("$dir/$proxy.stdout"));
+    };
+    my @replies = $reported->('record-response-pass', 'fault_response');
+    my $replies = sub { my ($event) = @_; return grep { $_ >= $event->{started_us} * 1000 && $_ <= ($event->{ended_us} + 1) * 1000 } @replies };
+    my $equal = sub { my @names = @_; return !grep { !is_true($_->{received}) || $_->{time_ns} != $_->{received_ns} } map { $row{Device}{$_} } @names };
+    my $current = sub { my ($event) = @_; return $event->{processed_after_ns} <= $event->{time_ns} && $event->{time_ns} <= $event->{processed_before_ns} };
+
+    my @both = map { my $set = $_; map { $row{$set}{$_} } @answered, 'Silent' } qw(Device Base);
+    $judge->('frame-time-present', \@both, sub {
+        return !grep { my $set = $_; (grep { !is_true($row{$set}{$_}{received}) } @answered) || !is_false($row{$set}{Silent}{received}) }
+            qw(Device Base);
+    });
+    $judge->('time-within-bounds', [ $clock, @{ $device->(@answered) } ], sub {
+        return !grep {
+            my @one = $replies->($_);
+            my @accepted = @{ $_->{accepted_us} };
+            !(@one == 1 && @accepted == 1 && $one[0] + $low <= $_->{time_ns} && $_->{time_ns} <= ($accepted[0] + 1) * 1000 + $high);
+        } map { $row{Device}{$_} } @answered;
+    });
+    $judge->('time-equals-frame', $device->(@TIME_INPUTS), sub { return $equal->(@TIME_INPUTS) });
+    $judge->('linked-event-time-equals-frame', $device->('Linked'), sub { return $equal->('Linked') });
+    $judge->('output-time-equals-frame', $device->(@TIME_OUTPUTS), sub { return $equal->(@TIME_OUTPUTS) });
+    $judge->('linked-output-time-equals-frame', $device->('LinkedText'), sub { return $equal->('LinkedText') });
+    $judge->('error-reply-time-equals-frame', $device->('Error'),
+             sub { return $row{Device}{Error}{outcome} == 6 && $row{Device}{Error}{native} == 6 && $equal->('Error') });
+    # A security report and a rejected response: a native failure of the kind, with a receive time that TIME equals.
+    for (['report-reply-time-equals-frame', 'Report', 5], ['rejected-reply-time-equals-frame', 'Rejected', 9]) {
+        my ($name, $suffix, $native) = @$_;
+        $judge->($name, $device->($suffix),
+                 sub { return $row{Device}{$suffix}{outcome} == 6 && $row{Device}{$suffix}{native} == $native && $equal->($suffix) });
+    }
+    $judge->('group-one-time', [$group], sub {
+        my %times = map { $_ => 1 } @{ $group->{times_ns} };
+        return @{ $group->{times_ns} } == $TIME_GROUP && keys(%times) == 1 && $replies->($group) == 1;
+    });
+    $judge->('no-reply-time-is-processing', [ $row{Device}{Silent}, $refused ], sub {
+        return $row{Device}{Silent}{native} == 2 && $refused->{severity} == 3 && !grep { !$current->($_) } $row{Device}{Silent}, $refused;
+    });
+    $judge->('simulated-completion-leaves-no-time', [ $simulated, $after ],
+             sub { return is_true($simulated->{received}) && $after->{severity} == 3 && $current->($after) });
+    $judge->('tse0-time-is-processing', [ $clock, map { $row{Base}{$_} } @answered, 'Silent' ], sub {
+        return !grep { !$current->($_) || @{ $_->{accepted_us} } != 1 || $_->{time_ns} < $_->{accepted_us}[0] * 1000 + $low }
+            map { $row{Base}{$_} } @answered, 'Silent';
+    });
+    $judge->('state-record-time-current', [ @named[0 .. 2] ], sub { return !grep { !$current->($_) } @named });
+
+    # A request that no reply ended: the outcome, no receive time, and the TIME of its processing.
+    my $ended = sub {
+        my ($event, @outcomes) = @_;
+        return (grep { $event->{outcome} == $_ } @outcomes) && is_false($event->{received}) && $current->($event);
+    };
+    # The request of such a record that the dropping proxy took before the action ended it.
+    my $sent = sub {
+        my ($event) = @_;
+        return grep { $_ >= $event->{started_us} * 1000 && $_ <= ($event->{acted_us} + 1) * 1000 }
+            $reported->('record-response-drop', 'fault_request');
+    };
+    my ($late, $killed, $cut, $stopped) = @ended{qw(Late Killed Cut Stopped)};
+    my @delivered = $reported->('record-response-delay', 'fault_delayed_delivery');
+    $judge->('late-reply-time-is-processing', [$late], sub {
+        return $ended->($late, 2) && $late->{later_ns} == $late->{time_ns} && @delivered == 1 && $delivered[0] > $late->{result_us} * 1000 &&
+            $delivered[0] < $late->{later_us} * 1000;
+    });
+    my $silent = $device->(qw(SilentOut SilentText));
+    $judge->('no-reply-output-time-is-processing', $silent,
+             sub { return !grep { !is_false($_->{received}) || $_->{native} != 2 || !$current->($_) } @$silent });
+    # The one round of each subscription: every record was taken before it processed, and the proxy saw one request.
+    my $one = sub { my ($proxy) = @_; return $reported->($proxy, 'fault_request') == 1 };
+    my @subscribed = map { $round{$_} } @TIME_SUBSCRIBED;
+    $judge->('subscription-time-equals-frame', \@subscribed, sub {
+        return $one->('record-response-sub-delay') &&
+            !grep { !is_false($_->{early}) || !is_true($_->{received}) || $_->{time_ns} != $_->{received_ns} } @subscribed;
+    });
+    my $dead = $round{SubDead};
+    $judge->('subscription-no-reply-time-is-processing', [$dead], sub {
+        return $one->('record-response-sub-drop') && is_false($dead->{early}) && is_false($dead->{received}) &&
+            $dead->{outcome} == 6 && $dead->{native} == 2 && $current->($dead);
+    });
+    $judge->('worker-failure-time-is-processing', [$killed], sub { return $ended->($killed, 3, 4) && $sent->($killed) == 1 });
+    $judge->('channel-failure-time-is-processing', [$cut], sub { return $ended->($cut, 3) && $sent->($cut) == 1 });
+    $judge->('stop-time-is-processing', [$stopped], sub { return $ended->($stopped, 5) && $sent->($stopped) == 1 });
+    return;
+}
+
 # The checks of the start of one fixture agent: it is ready, and the one socket that it holds is on its own port and address family.
 sub agent_checks {
     my ($checks, $dir, $name) = @_;
@@ -1309,6 +1486,8 @@ sub judge {
     push @inputs, "$ROOT/tests/rewrite/db/record-retirement.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'retirement-flow';
     push @inputs, "$ROOT/tests/rewrite/db/record-alarms.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'alarms';
     push @inputs, "$dir/record-wake.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'wake-loop';
+    push @inputs, "$ROOT/tests/rewrite/db/record-time.db", "$ROOT/tests/rewrite/db/record-time-subscription.db", "$dir/record-time.cmd",
+        "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'reply-time';
     push @inputs, "$ROOT/tests/rewrite/db/record-policy.db", "$ROOT/tests/rewrite/helpers/udp_fault.py" if $case eq 'policy';
     push @inputs, "$ROOT/tests/rewrite/db/record-stop.db", "$ROOT/tests/rewrite/helpers/udp_fault.py"
         if $case eq 'stop-inflight' || $case eq 'stop-downstream' || $case eq 'stop-enqueue-failed' || $case eq 'live-detach' ||
@@ -1317,7 +1496,7 @@ sub judge {
     my $failed = grep { !$_->[1] } @checks;
     my $passed = !$failed && !$aborted && @checks ? 1 : 0;
     my %result = (passed => $passed ? JSON::PP::true : JSON::PP::false, aborted => $aborted ? JSON::PP::true : JSON::PP::false,
-        checks => [map { { name => $_->[0], passed => $_->[1] ? JSON::PP::true : JSON::PP::false } } @checks],
+        checks => [map { { name => $_->[0], passed => $_->[1] ? JSON::PP::true : JSON::PP::false, @$_ > 2 ? (actual => $_->[2]) : () } } @checks],
         inputs => digests(@inputs), loaded_libraries => digests(@libraries, map { libraries("$dir/$_.stderr") } @tags, @proxies, grep { $_ eq $AGENT || $_ eq $AGENT6 } @started),
         scope => "Record case $case; qualifies this invocation only and does not close the full T1-T14 matrix");
     write_file("$dir/results.json", JSON::PP->new->canonical->pretty->encode(\%result));

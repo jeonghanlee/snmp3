@@ -7,6 +7,9 @@
 
 namespace snmp3 { namespace ipc {
 constexpr size_t HeaderBytes = 64;
+// The version that every frame header carries. An IOC and a worker of different versions refuse each other's
+// first frame.
+constexpr uint16_t FrameVersion = 2;
 constexpr uint32_t DataBytes = 2097152, BootstrapBytes = 16777216;
 constexpr uint32_t ReadyBytes = 65536, RetiredBytes = 32768;
 constexpr uint32_t MaxMembers = 1024, IoBytes = 65536, IoFrames = 64;
@@ -25,6 +28,10 @@ constexpr uint32_t EngineNoteBytes=66;
 // A result record is 52 bytes before its value: the 48 bytes of a command record and the maximum message size that the unit
 // reported to the session (NoSessionSize: the result does not come from a session, 0: the value was not read).
 constexpr uint32_t ResultRecordBytes=52, NoSessionSize=0xFFFFFFFFu;
+// A result frame is 20 bytes before its records: the 8 bytes of the member count and the receive time of the reply
+// that gave the results, 8 bytes of seconds and 4 of nanoseconds since the POSIX epoch. A frame that no reply
+// produced carries zero seconds and NoReceiveTime.
+constexpr uint32_t ResultFrameBytes=20, NoReceiveTime=0xFFFFFFFFu;
 constexpr int64_t ErrorStatusTooBig=1;
 enum class Outcome : uint16_t { Complete=1, Deadline=2, ChannelFailure=3,
                                 WorkerFailure=4, Stopping=5, NativeFailure=6 };
@@ -50,6 +57,8 @@ struct Result {
     uint16_t nativeOutcome = 0;
     int64_t errorStatus = 0, errorIndex = 0;
     uint32_t unitMessageSize = NoSessionSize;
+    // The receive time of the frame that held the result; every result of one frame has the same one.
+    ReceiveTime received;
     std::vector<uint8_t> value;
 };
 uint64_t add(uint64_t a, uint64_t b);
@@ -122,7 +131,7 @@ std::vector<uint8_t> encodeValue(const Value& value);
 Value decodeValue(Reader& reader, const BindingDefinition& binding, bool set);
 std::vector<uint8_t> encodeCommands(const std::vector<Command>& values);
 std::vector<Command> decodeCommands(const std::vector<uint8_t>& bytes);
-std::vector<uint8_t> encodeResults(const std::vector<Result>& values);
+std::vector<uint8_t> encodeResults(const std::vector<Result>& values, const ReceiveTime& received = ReceiveTime());
 std::vector<Result> decodeResults(const std::vector<uint8_t>& bytes);
 struct ResultReservation {
     Identity id;

@@ -29,6 +29,45 @@ The module keeps no value of a unit between two requests.
 
 The device support admits the request. When the reply or error arrives, the record lock is taken, the value or alarm is applied, Base completes the record, runs the forward link (`FLNK`), and clears `PACT`. A fanout record is not a completion barrier. A successful SET and a readback are different observations.
 
+## Time stamp of a record
+
+`TSE` selects what the `TIME` field of a record shows.
+
+| `TSE` | `TIME` |
+| --- | --- |
+| 0 (the default) | The time at which the record processed the outcome |
+| -2 | The time at which the worker received the reply that gave the outcome |
+
+With `TSE=-2`, the records that take their values from one reply have exactly the same `TIME`: the records of one request of a `group` or of a subscription.
+
+The startup file defines a session before `iocInit`, as in [Configuration by shell commands](snmp-rewrite-config.md#configuration-by-shell-commands). Here the session has the name `UNIT`, `<address>` is the address of the unit, and `<file>` is the file that holds its community:
+
+```text
+snmp3Session UNIT <address> version=2c communityFile=<file>
+```
+
+This record of that session shows the time of its reply:
+
+```text
+record(int64in, "$(P)Uptime") {
+    field(DTYP, "snmp3")
+    field(TSE, "-2")
+    field(INP, "@UNIT 1.3.6.1.2.1.1.3.0 type=timeticks")
+    field(SCAN, "1 second")
+}
+```
+
+| Record with `TSE=-2` | `TIME` |
+| --- | --- |
+| Input record | The time of the reply to its GET |
+| Output record | The time of the reply to its SET |
+| Either, when the reply carries an error status or a security report, or is rejected | The time of that reply |
+| Either, without a reply: a timeout, a stopped worker, a request that was not admitted | The time at which the record processed |
+| Either, when the request ends at its deadline, also when the reply comes later | The time at which the record processed |
+| State record | The time at which the record processed |
+
+The time of a reply is the wall clock of the IOC host at the moment when Net-SNMP hands the reply to the worker. It is not a time of the unit.
+
 ## Latest write on a pending record
 
 - A plain put to a process-passive field of a `Passive` record, or a write to `PROC`, sets `RPRO`. After the pending request completes, Base processes the record once with the latest value. Several puts give one reprocessing.

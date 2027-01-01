@@ -1,0 +1,51 @@
+record(ai, "$(P)SubAi") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(INP, "@SubLive 1.3.6.1.4.1.53864.4.9.0 type=opaqueFloat deadline_ms=5000")
+}
+
+record(longin, "$(P)SubLongin") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(INP, "@SubLive 1.3.6.1.4.1.53864.4.1.0 type=integer deadline_ms=5000")
+}
+
+record(int64in, "$(P)SubInt64in") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(INP, "@SubLive 1.3.6.1.4.1.53864.4.2.0 type=counter32 deadline_ms=5000")
+}
+
+record(stringin, "$(P)SubStringin") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(INP, "@SubLive 1.3.6.1.4.1.53864.4.7.0 type=oid deadline_ms=5000")
+}
+
+record(lsi, "$(P)SubLsi") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(SIZV, "256")
+    field(INP, "@SubLive 1.3.6.1.4.1.53864.4.6.0 type=octets deadline_ms=5000")
+}
+
+record(waveform, "$(P)SubWaveform") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(FTVL, "UINT64")
+    field(NELM, "1")
+    field(INP, "@SubLive 1.3.6.1.4.1.53864.4.5.0 type=counter64 deadline_ms=5000")
+}
+
+record(longin, "$(P)SubDead") {
+    field(DTYP, "snmp3")
+    field(SCAN, "I/O Intr")
+    field(TSE, "-2")
+    field(INP, "@SubDead 1.3.6.1.4.1.53864.4.1.0 type=integer deadline_ms=5000")
+}

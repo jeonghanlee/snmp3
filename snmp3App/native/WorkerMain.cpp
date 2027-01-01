@@ -36,7 +36,8 @@ private:
     void input(uint64_t now);
     void batch();
     void completion(NativeResult result);
-    void local(ipc::Outcome outcome,uint16_t native=0,int64_t status=0,int64_t index=0);
+    void local(ipc::Outcome outcome,uint16_t native=0,int64_t status=0,int64_t index=0,
+               const ReceiveTime& received=ReceiveTime());
     bool output();
     uint64_t nextTimer() const;
     // The time left to the deadline of the active batch, which bounds a wait of the library for its unit.
@@ -118,7 +119,9 @@ void AddressWorker::endAtDeadline()
     // A closed session rejects every later submit, so the next batch must open a new one.
     else closeNative();
 }
-void AddressWorker::local(ipc::Outcome outcome,uint16_t code,int64_t status,int64_t index)
+// Answers the active batch without values. received is the time of the message of the unit that ended it; a
+// batch that no message ended has none.
+void AddressWorker::local(ipc::Outcome outcome,uint16_t code,int64_t status,int64_t index,const ReceiveTime& received)
 {
     require(activeBatch && !resultReady);
     std::vector<ipc::Result> results; results.reserve(commands.size());
@@ -128,7 +131,7 @@ void AddressWorker::local(ipc::Outcome outcome,uint16_t code,int64_t status,int6
         result.errorStatus=status; result.errorIndex=index;
         results.push_back(std::move(result));
     }
-    resultFrame=ipc::encodeResults(results); resultReady=true;
+    resultFrame=ipc::encodeResults(results,received); resultReady=true;
 }
 // Answers the active batch unsent with the engine IDs of the endpoint in the first result.
 void AddressWorker::engineChanged()
@@ -158,7 +161,9 @@ void AddressWorker::completion(NativeResult result)
     if(result.outcome==NativeOutcome::Timeout)++peer.failures;
     else if(result.outcome==NativeOutcome::Complete || result.outcome==NativeOutcome::ProtocolFailure)peer=Peer();
     if(result.outcome!=NativeOutcome::Complete || closing || nowUs()>=deadline) {
-        local(closing ? ipc::Outcome::Stopping:nowUs()>=deadline ? ipc::Outcome::Deadline:ipc::Outcome::NativeFailure,code,result.errorStatus,result.errorIndex);
+        // A batch that the stop of the worker ends takes no time of a message.
+        local(closing ? ipc::Outcome::Stopping:nowUs()>=deadline ? ipc::Outcome::Deadline:ipc::Outcome::NativeFailure,code,result.errorStatus,result.errorIndex,
+              closing ? ReceiveTime():result.received);
         return;
     }
     require(result.variables.size()==commands.size());
@@ -173,7 +178,7 @@ void AddressWorker::completion(NativeResult result)
         encoded.oid(result.variables[i].oid); encoded.raw(bytes.data(),bytes.size());
         value.value=encoded.finish(); results.push_back(std::move(value));
     }
-    resultFrame=ipc::encodeResults(results); resultReady=true;
+    resultFrame=ipc::encodeResults(results,result.received); resultReady=true;
 }
 void AddressWorker::batch()
 {

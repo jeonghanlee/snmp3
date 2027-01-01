@@ -60,6 +60,7 @@ def build_sanitizers(output):
             ("snmp3NativeAgent", [ROOT / "tests/rewrite/NativeAgent.cpp"], [],
              ["-lnetsnmpagent"] + native_libs),
             ("snmp3NativeApiProbe", [ROOT / "tests/rewrite/NativeApiProbe.cpp"], [], native_libs),
+            ("snmp3StandIn", [ROOT / "tests/rewrite/stand-in.c"], [], []),
             ("snmp3NativeTest", [ROOT / "tests/rewrite/NativeTest.cpp"], [],
              ["-lsnmp3Native", "-lsnmp3", "-lCom"] + native_libs)]
     receipts = []
@@ -79,7 +80,7 @@ def build_sanitizers(output):
         receipts.append(receipt)
         write_json(output / "sanitizer-build.json", {"products": receipts,
                    "coverage": "New native library and native drivers/fixtures; dependencies uninstrumented; leak detection disabled"})
-        if code or not receipt.get("asan_imports") or not receipt.get("ubsan_imports"):
+        if code or not receipt.get("asan_imports") or (name != "snmp3StandIn" and not receipt.get("ubsan_imports")):
             raise RuntimeError("instrumented native product build failed")
     return products
 
@@ -690,6 +691,8 @@ def bulk_cases(runner, helper, driver):
 def adapter(runner):
     helper = str(runner.products / "snmp3NativeProbe")
     driver = str(runner.products / "snmp3NativeTest")
+    # The worker path of the adapter program is the stand-in beside it; it runs here once before any case.
+    subprocess.run([str(runner.products / "snmp3StandIn")], check=True, timeout=30)
     runner.catalogue = runner.invoke("adapter-capabilities", [helper, "--capabilities"])[0]
     for family in (4, 6):
         peer, paths = runner.agent(family)
@@ -861,7 +864,11 @@ def adapter(runner):
                 runner.check(name + ":native-caller-ownership", len(results) == 1 and results[0].get("outcome") == 3 and
                     sum(e.get("event") == "caller_pdu_freed" for e in events) == 1 and
                     any(e.get("event") == "native_send" and e.get("detail") == 0 for e in events))
+                seen = [(e.get("outcome"), e.get("received")) for e in results]
+                runner.check(name + ":no-receive-time", seen == [(3, False)], actual=seen)
             elif mode == "security-report":
+                seen = [(e.get("outcome"), e.get("received")) for e in results]
+                runner.check(name + ":report-has-receive-time", seen == [(4, True)], actual=seen)
                 runner.check(name + ":native-report-one-terminal", len(results) == 1 and results[0].get("outcome") == 4 and
                     sum(e.get("event") == "native_callback" for e in events) >= 2 and
                     sum(e.get("event") == "terminal" for e in events) == 1)
@@ -980,6 +987,9 @@ def adapter(runner):
                 results = [e for e in events if e.get("event") == "result"]
                 expected = 1 if mode == "drop" else 8 if mode in ("reorder", "missing", "extra", "duplicate-varbind") else 0
                 runner.check(name + ":one-terminal-real-disposition", len(results) == 1 and results[0].get("outcome") == expected)
+                if expected == 8:
+                    seen = [(e.get("outcome"), e.get("received")) for e in results]
+                    runner.check(name + ":rejected-reply-has-receive-time", seen == [(8, True)], actual=seen)
                 runner.check(name + ":native-only-application-submit", sum(e.get("event") == "native_send" for e in events) == 1)
                 if mode == "drop":
                     runner.check(name + ":actual-native-retries", sum(e.get("event") == "native_callback" and
@@ -1028,10 +1038,13 @@ def main():
     parser.add_argument("--phase", required=True, choices=["preflight", "adapter"])
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--sanitizers", action="store_true", help="Build separate ASan/UBSan native products")
+    parser.add_argument("--products", type=Path, help="Run the programs and libraries of this directory")
     args = parser.parse_args()
+    if args.products and args.sanitizers:
+        parser.error("--products and --sanitizers exclude each other")
     output = args.output.resolve()
     output.mkdir(mode=0o700, parents=True, exist_ok=False)
-    products = build_sanitizers(output) if args.sanitizers else None
+    products = build_sanitizers(output) if args.sanitizers else args.products.resolve() if args.products else None
     runner = Runner(output, products, args.sanitizers)
     aborted = False
     try:
@@ -1051,7 +1064,7 @@ def main():
                 "library/default_store.h", "library/snmp_transport.h", "agent/net-snmp-agent-includes.h")]
     if args.phase == "adapter":
         inputs += [runner.products / "snmp3NativeTest",
-                   runner.products / "libsnmp3Native.so" if args.sanitizers else ROOT / "lib" / ARCH / "libsnmp3Native.so"]
+                   runner.products / "libsnmp3Native.so" if products else ROOT / "lib" / ARCH / "libsnmp3Native.so"]
         inputs += [ROOT / "snmp3App/native" / name for name in
                    ("Native.h", "Native.cpp", "Worker.h", "Worker.cpp", "NativeInternal.h", "Capabilities.h", "Capabilities.cpp")]
         inputs += [ROOT / "tests/rewrite/NativeTest.cpp", ROOT / "tests/rewrite/helpers/udp_fault.py",

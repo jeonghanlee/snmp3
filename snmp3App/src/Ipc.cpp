@@ -38,6 +38,19 @@ Identity identity(Reader& r)
 }
 void members(Writer& w, size_t n) { require(n && n <= MaxMembers); w.u32(n); w.u32(0); }
 uint32_t members(Reader& r) { auto n=r.u32(); require(n && n<=MaxMembers && r.u32()==0); return n; }
+void receiveTime(Writer& w, const ReceiveTime& t)
+{
+    require(!t.present || t.nanoseconds<1000000000u);
+    w.u64(t.present ? t.seconds:0); w.u32(t.present ? t.nanoseconds:NoReceiveTime);
+}
+ReceiveTime receiveTime(Reader& r)
+{
+    ReceiveTime t; t.seconds=r.u64(); const auto nanoseconds=r.u32();
+    t.present=nanoseconds!=NoReceiveTime;
+    require(t.present ? nanoseconds<1000000000u : t.seconds==0);
+    if(t.present)t.nanoseconds=nanoseconds;
+    return t;
+}
 bool exception(ValueType t)
 {
     return t==ValueType::NoSuchObject || t==ValueType::NoSuchInstance || t==ValueType::EndOfMibView;
@@ -240,13 +253,13 @@ std::array<uint8_t,HeaderBytes> encodeHeader(const Header& v)
     require(v.activation && v.epoch && v.address && v.revision && v.sequence &&
             (control ? v.batch==0 : v.batch!=0) && v.length<=ceiling(v.kind) &&
             ((v.kind==Kind::Close || v.kind==Kind::Closed) ? v.length==0 : v.length!=0));
-    Writer w(HeaderBytes,HeaderBytes); w.u32(0x46534e35); w.u16(1); w.u16(uint16_t(v.kind)); w.u32(v.length); w.u32(0);
+    Writer w(HeaderBytes,HeaderBytes); w.u32(0x46534e35); w.u16(FrameVersion); w.u16(uint16_t(v.kind)); w.u32(v.length); w.u32(0);
     w.u64(v.activation); w.u64(v.epoch); w.u64(v.address); w.u64(v.revision); w.u64(v.batch); w.u64(v.sequence);
     auto b=w.finish(); std::array<uint8_t,HeaderBytes> r{}; std::copy(b.begin(),b.end(),r.begin()); return r;
 }
 Header decodeHeader(const std::array<uint8_t,HeaderBytes>& b)
 {
-    Reader r(b.data(),b.size()); require(r.u32()==0x46534e35 && r.u16()==1); Header v;
+    Reader r(b.data(),b.size()); require(r.u32()==0x46534e35 && r.u16()==FrameVersion); Header v;
     v.kind=Kind(r.u16()); v.length=r.u32(); require(r.u32()==0);
     v.activation=r.u64(); v.epoch=r.u64(); v.address=r.u64(); v.revision=r.u64(); v.batch=r.u64(); v.sequence=r.u64();
     encodeHeader(v); return v;
@@ -302,10 +315,10 @@ std::vector<Command> decodeCommands(const std::vector<uint8_t>& b)
     while(n--) { Command c; c.definition=r.u64(); c.id=identity(r); c.deadline=r.u64(); auto op=r.u16(); require(op==1 || op==2); c.operation=op==1 ? Operation::Get:Operation::Set; require(r.u16()==0); c.value=r.bytes(DataBytes); require(c.definition && c.deadline && (op==2 || c.value.empty())); v.push_back(std::move(c)); }
     r.end(); return v;
 }
-std::vector<uint8_t> encodeResults(const std::vector<Result>& v)
+std::vector<uint8_t> encodeResults(const std::vector<Result>& v, const ReceiveTime& received)
 {
-    uint64_t length=8; for(const auto& c:v)length=add(length,add(ResultRecordBytes,c.value.size()));
-    Writer w(DataBytes,size(length)); members(w,v.size());
+    uint64_t length=ResultFrameBytes; for(const auto& c:v)length=add(length,add(ResultRecordBytes,c.value.size()));
+    Writer w(DataBytes,size(length)); members(w,v.size()); receiveTime(w,received);
     for(const auto& c:v) {
         require(uint16_t(c.outcome)>=1 && uint16_t(c.outcome)<=6 && c.nativeOutcome<=MaxNativeOutcome &&
                 (c.outcome==Outcome::Complete || c.value.empty() || (c.nativeOutcome==NativeEngineChanged && c.value.size()<=EngineNoteBytes)) &&
@@ -318,9 +331,10 @@ std::vector<uint8_t> encodeResults(const std::vector<Result>& v)
 }
 std::vector<Result> decodeResults(const std::vector<uint8_t>& b)
 {
-    require(b.size()<=DataBytes); Reader r(b); auto n=members(r); require(n<=r.left()/ResultRecordBytes); std::vector<Result> v; v.reserve(n);
+    require(b.size()<=DataBytes); Reader r(b); auto n=members(r); const auto received=receiveTime(r);
+    require(n<=r.left()/ResultRecordBytes); std::vector<Result> v; v.reserve(n);
     while(n--) {
-        Result c; c.id=identity(r); auto op=r.u16(); require(op>=1 && op<=6); c.outcome=Outcome(op); c.nativeOutcome=r.u16(); require(c.nativeOutcome<=MaxNativeOutcome);
+        Result c; c.received=received; c.id=identity(r); auto op=r.u16(); require(op>=1 && op<=6); c.outcome=Outcome(op); c.nativeOutcome=r.u16(); require(c.nativeOutcome<=MaxNativeOutcome);
         auto len=r.u32(); auto bits=r.u64(); std::memcpy(&c.errorStatus,&bits,8); bits=r.u64(); std::memcpy(&c.errorIndex,&bits,8);
         c.unitMessageSize=r.u32(); require(c.unitMessageSize==NoSessionSize || c.unitMessageSize<=uint32_t(INT32_MAX));
         require(len<=DataBytes && (c.outcome==Outcome::Complete || len==0 || (c.nativeOutcome==NativeEngineChanged && len<=EngineNoteBytes))); auto p=r.raw(len); c.value.assign(p,p+len); v.push_back(std::move(c));
@@ -332,9 +346,9 @@ std::vector<uint8_t> encodeRetired(const std::vector<Identity>& v)
 std::vector<Result> decodeResults(const std::vector<uint8_t>& b,
                                   const std::vector<ResultReservation>& expected)
 {
-    require(b.size()<=DataBytes); Reader r(b); const auto count=members(r);
+    require(b.size()<=DataBytes); Reader r(b); const auto count=members(r); receiveTime(r);
     require(count==expected.size());
-    uint64_t maximum=add(8,EngineNoteBytes);
+    uint64_t maximum=add(ResultFrameBytes,EngineNoteBytes);
     for(const auto& e:expected) { require(e.definition); maximum=add(maximum,add(ResultRecordBytes,responseBytes(*e.definition))); }
     require(b.size()<=maximum);
     for(const auto& e:expected) {
@@ -584,7 +598,7 @@ bool BatchReader::read(Channel& channel, size_t& budget, std::vector<Command>& c
         haveMember=false;
         if(pending.size()==count) {
             require(remaining==0);
-            uint64_t response=8;
+            uint64_t response=ResultFrameBytes;
             for(const auto& member:pending)response=add(response,add(ResultRecordBytes,responseBytes(definitions.at(member.definition)->definition())));
             require(response<=DataBytes); channel.finishBody(); commands=std::move(pending); started=false; return true;
         }

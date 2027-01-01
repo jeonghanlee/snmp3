@@ -14,6 +14,9 @@ PROD_HOST += snmp3ConfigTest
 snmp3ConfigTest_SRCS += ConfigTest.cpp
 snmp3ConfigTest_LIBS += snmp3 Com
 
+PROD_HOST += snmp3StandIn
+snmp3StandIn_SRCS += stand-in.c
+
 PROD_HOST += snmp3EnvHelper
 snmp3EnvHelper_SRCS += EnvHelper.cpp
 snmp3EnvHelper_LIBS += Com

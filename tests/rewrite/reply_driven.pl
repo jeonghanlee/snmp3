@@ -33,6 +33,10 @@
 #     record; a request in flight keeps its place in the count until it has ended;
 #   a subscription under the name of a session, on an unknown session, or with a period outside 100 to 3600000 ms
 #     fails its command.
+#   with TSE=-2 a record of a subscription has the time at which the worker received its reply, and a processing
+#     without a reply gives it the time of that processing.
+#
+# The checks of the cases reply-time and reply-time-processing are in the README of this directory, Reply time checks.
 #
 # Table of checks. "obs" names an observation file of the case; a count of requests is the number of GET requests
 # in the log of the agent, taken with the reading it belongs to.
@@ -143,7 +147,7 @@ use warnings;
 use IO::Socket::INET;
 use JSON::PP;
 use POSIX qw(strftime);
-use Time::HiRes qw(sleep time clock_gettime CLOCK_MONOTONIC);
+use Time::HiRes qw(sleep time clock_gettime CLOCK_MONOTONIC CLOCK_REALTIME);
 
 my $USER = 'fixtureUser';
 my $OID = '1.3.6.1.4.1.53864.4.1.0';
@@ -163,6 +167,8 @@ my $MODE_SET_ACTION = 2;
 my $MIN_GAP_SECONDS = 0.35;
 my $MAX_GAP_SECONDS = 0.7;
 my $NEXT_SECONDS = 0.5;
+my $TIME_READINGS = 4;
+my $TIME_ROUNDS = 3;
 my $BEFORE = '-123';
 my $RESPONDER = '77';
 my $STATE_MESSAGE = 'engine ID changed: restart IOC';
@@ -194,7 +200,7 @@ sub read_file {
 sub encode { return JSON::PP->new->canonical->pretty->encode($_[0]); }
 
 sub command_cases {
-    print join(' ', 'period', 'loss', 'engine', 'one-request', 'each-reply', 'deadline-late', 'deadline-silent',
+    print join(' ', 'period', 'loss', 'engine', 'one-request', 'each-reply', 'reply-time', 'reply-time-processing', 'deadline-late', 'deadline-silent',
         'deadline-set', 'silence-return', 'first-return', 'wrong-records', 'refused', 'session-count', 'session-bytes',
         'session-output', map { "wrong-$_" } sort keys %WRONG), "\n";
     return 0;
@@ -275,6 +281,34 @@ sub command_prepare {
         # Counts the passes in which the three numbers do not rise by one in the order B, C, A.
         $db .= "record(calc, \"O_Check\") {\n    field(INPA, \"O_StampB\")\n    field(INPB, \"O_StampC\")\n"
             . "    field(INPC, \"O_StampA\")\n    field(INPD, \"O_Check\")\n    field(CALC, \"((B=A+1)&&(C=B+1))?D:D+1\")\n}\n";
+    } elsif ($case eq 'reply-time') {
+        my ($proxy) = @ports;
+        push @lines, "snmp3Session T 127.0.0.1:$proxy version=2c communityFile=$secrets/community timeoutMs=1000 retries=0 maxVarbinds=3",
+            "snmp3Subscription ST T $SLOW_PERIOD_MS";
+        # The first request holds A1, A2 and A0, the second one B1, B2 and B0. A0 and B0 have TSE=0 and process first; the
+        # last record of a round, B2, starts the copies of the six time stamps between two counters.
+        my %phase = (0 => 0, 1 => 1, 2 => 2);
+        my @names = map { my $request = $_; map { "$request$_" } 1, 2, 0 } qw(A B);
+        for my $name (@names) {
+            my $member = substr($name, 1);
+            $db .= plain('longin', "T_$name", 'INP', "\@ST $OID type=integer", 'SCAN, "I/O Intr"', "PHAS, \"$phase{$member}\"",
+                         'TSE, "' . ($member ? -2 : 0) . '"', $name eq 'B2' ? 'FLNK, "T_Begin"' : ());
+        }
+        my @chain = ('T_Begin', (map { "T_Time$_" } @names), 'T_End');
+        for my $index (0 .. $#chain) {
+            my $name = $chain[$index];
+            my $next = $index < $#chain ? "    field(FLNK, \"$chain[$index + 1]\")\n" : '';
+            $db .= $name =~ /^T_Time(\w+)$/
+                ? "record(stringin, \"$name\") {\n    field(DTYP, \"Soft Timestamp\")\n    field(INP, \"\@%s.%09f\")\n    field(TSEL, \"T_$1.TIME\")\n$next}\n"
+                : "record(calc, \"$name\") {\n    field(INPA, \"$name\")\n    field(CALC, \"A+1\")\n$next}\n";
+        }
+    } elsif ($case eq 'reply-time-processing') {
+        my ($proxy) = @ports;
+        push @lines, "snmp3Session P 127.0.0.1:$proxy version=2c communityFile=$secrets/community timeoutMs=5000 retries=0",
+            "snmp3Subscription SP P 60000";
+        $db .= plain('longin', 'P_Value', 'INP', "\@SP $OID type=integer", 'SCAN, "I/O Intr"', 'TSE, "-2"', 'FLNK, "P_Copy"')
+            . "record(stringin, \"P_Copy\") {\n    field(DTYP, \"Soft Timestamp\")\n    field(INP, \"\@%s.%09f\")\n    field(TSEL, \"P_Value.TIME\")\n    field(FLNK, \"P_Count\")\n}\n"
+            . "record(calc, \"P_Count\") {\n    field(INPA, \"P_Count\")\n    field(CALC, \"A+1\")\n}\n";
     } elsif ($case eq 'each-reply') {
         my ($proxy) = @ports;
         push @lines, "snmp3Session R 127.0.0.1:$proxy version=2c communityFile=$secrets/community timeoutMs=2000 retries=0 maxVarbinds=2",
@@ -697,6 +731,88 @@ sub judge_one_request {
     return;
 }
 
+# Seconds and nanoseconds as a number of nanoseconds; undefined for another text.
+sub nanoseconds {
+    my ($text) = @_;
+    return defined $text && $text =~ /^(\d+)\.(\d{9})$/ ? $1 * 1_000_000_000 + $2 : undef;
+}
+
+# Writes the offset of the wall clock to the monotonic clock in nanoseconds, from the narrowest of 50 readings, as the file
+# offset-LABEL of the case.
+# usage: offset DIR LABEL
+sub command_offset {
+    my ($dir, $label) = @_;
+    my ($offset, $narrowest);
+    for (1 .. 50) {
+        my $before = clock_gettime(CLOCK_MONOTONIC);
+        my $wall = clock_gettime(CLOCK_REALTIME);
+        my $after = clock_gettime(CLOCK_MONOTONIC);
+        next if defined $narrowest && $after - $before >= $narrowest;
+        $narrowest = $after - $before;
+        $offset = $wall - ($before + $after) / 2;
+    }
+    write_file("$dir/offset-$label", sprintf("%.0f\n", $offset * 1e9));
+    return 0;
+}
+
+sub judge_reply_time {
+    my ($dir) = @_;
+    if (!-s "$dir/offset-after") {
+        check($_, missing($dir, 'round-1'), 'observed')
+            for qw(subscription-request-one-time subscription-requests-differ subscription-time-within-bounds);
+        return;
+    }
+    my ($low, $high) = sort { $a <=> $b } map { my $text = read_file("$dir/offset-$_"); chomp $text; $text } qw(before after);
+    # The replies of the application requests at the proxy, two for each round.
+    my @replies = map { $_->{monotonic_ns} } grep { ($_->{event} // '') eq 'fault_response' }
+        map { decode_json($_) } grep { /^\{/ } split /\n/, read_file("$dir/proxy.stdout");
+    my ($rounds, $one, $differ, $within) = (0, 0, 0, 0);
+    for my $number (1 .. $TIME_READINGS) {
+        my $obs = observation($dir, "round-$number") or next;
+        my $fields = $obs->{fields};
+        my ($begin, $end) = map { $fields->{$_} // 'none' } qw(T_Begin T_End);
+        # A round that began while the fields were read is not judged.
+        next if $begin ne $end || $begin !~ /^\d+$/ || $begin < 1;
+        my %time = map { $_ => nanoseconds($fields->{"T_Time$_"}) } qw(A0 A1 A2 B0 B1 B2);
+        next if grep { !defined } values %time;
+        $rounds++;
+        $one++ if $time{A1} == $time{A2} && $time{B1} == $time{B2};
+        $differ++ if $time{A1} != $time{B1} && $time{A2} != $time{B2};
+        my %reply = (A => $replies[2 * $begin - 2], B => $replies[2 * $begin - 1]);
+        $within++ if !grep {
+            my $request = $_;
+            !defined $reply{$request} || grep { $time{"$request$_"} < $reply{$request} + $low || $time{"$request$_"} > $time{"${request}0"} } 1, 2;
+        } qw(A B);
+    }
+    my $all = "in all rounds, at least $TIME_ROUNDS";
+    my $result = sub { my ($count) = @_; return $rounds >= $TIME_ROUNDS && $count == $rounds ? $all : "in $count of $rounds rounds" };
+    check('subscription-request-one-time', $result->($one), $all);
+    check('subscription-requests-differ', $result->($differ), $all);
+    check('subscription-time-within-bounds', $result->($within), $all);
+    return;
+}
+
+# The time of a processing without a reply: the copy of TIME after a put to PROC, the wall clock before the put and after
+# the reading that follows it, and the requests of the agent at both readings.
+sub judge_reply_time_processing {
+    my ($dir) = @_;
+    my ($before, $after) = map { observation($dir, $_) } qw(before after);
+    my $expected = 'one processing, one request, the time of the put';
+    my $actual = missing($dir, 'before, after or the wall clock');
+    if (defined $before && defined $after && -s "$dir/put-before" && -s "$dir/put-after") {
+        my $time = nanoseconds($after->{fields}{'P_Copy'});
+        my ($low, $high) = map { my $text = read_file("$dir/put-$_"); chomp $text; $text } qw(before after);
+        my ($rose, $requests) = (rise($before, $after, 'P_Count'), $after->{logs}{agent}{requests});
+        $actual = join(', ',
+            ($rose // 0) == 1 ? 'one processing' : 'processings rose by ' . ($rose // 'none'),
+            $requests == 1 && $before->{logs}{agent}{requests} == 1 ? 'one request' : "$requests requests",
+            !defined $time ? 'no time' : $time < $low ? ($low - $time) . ' ns before the put' :
+            $time > $high ? ($time - $high) . ' ns after the reading' : 'the time of the put');
+    }
+    check('subscription-processing-without-reply-time-current', $actual, $expected);
+    return;
+}
+
 sub judge_each_reply {
     my ($dir) = @_;
     my $obs = observation($dir, 'rounds');
@@ -849,6 +965,8 @@ sub command_judge {
         judge_engine($dir) if $case eq 'engine';
         judge_one_request($dir) if $case eq 'one-request';
         judge_each_reply($dir) if $case eq 'each-reply';
+        judge_reply_time($dir) if $case eq 'reply-time';
+        judge_reply_time_processing($dir) if $case eq 'reply-time-processing';
         judge_deadline_late($dir) if $case eq 'deadline-late';
         judge_deadline_silent($dir) if $case eq 'deadline-silent';
         judge_deadline_set($dir) if $case eq 'deadline-set';
@@ -879,7 +997,7 @@ sub command_judge {
 
 sub main {
     my ($command, @args) = @_;
-    my $usage = "usage: reply_driven.pl cases|port|prepare|observe|send|await|mark|judge ARGUMENTS\n";
+    my $usage = "usage: reply_driven.pl cases|port|prepare|observe|send|await|mark|offset|judge ARGUMENTS\n";
     defined $command or die $usage;
     return command_cases() if $command eq 'cases' && !@args;
     return command_port() if $command eq 'port' && !@args;
@@ -888,6 +1006,7 @@ sub main {
     return command_send(@args) if $command eq 'send' && @args >= 2;
     return command_await(@args) if $command eq 'await' && @args == 4;
     return command_mark(@args) if $command eq 'mark' && @args == 2;
+    return command_offset(@args) if $command eq 'offset' && @args == 2;
     return command_judge(@args) if $command eq 'judge' && @args >= 2;
     die $usage;
 }

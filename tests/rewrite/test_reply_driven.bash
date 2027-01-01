@@ -304,6 +304,41 @@ function case_each_reply {
     finish_ioc
 }
 
+# Two requests of one subscription in each round, whose records keep the time of their reply.
+function case_reply_time {
+    local port count
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    start_proxy "${CASE_DIR}/proxy" 4 "${port}" pass 0 || return 2
+    prepare "${PROXY_PORT}" || return 2
+    tool offset "${CASE_DIR}" before || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    for count in 1 2 3 4; do
+        tool await "${CASE_DIR}" T_End "${count}" "${PASS_SECONDS}" || return 2
+        tool observe "${CASE_DIR}" "round-${count}" T_Begin T_TimeA0 T_TimeA1 T_TimeA2 T_TimeB0 T_TimeB1 T_TimeB2 T_End || return 2
+    done
+    tool offset "${CASE_DIR}" after || return 2
+    finish_ioc
+}
+
+# One record of a subscription with a long period, processed again by a put to PROC after its first reply.
+function case_reply_time_processing {
+    local port
+    port="$(perl "${TOOL}" port)" || return 2
+    start_agent "${CASE_DIR}/agent" "${port}" 4 "${CASE_DIR}/secrets/agent.conf" "" || return 2
+    start_delay_proxy "${CASE_DIR}/proxy" "${port}" 1000 || return 2
+    prepare "${PROXY_PORT}" || return 2
+    start_ioc "${CASE_DIR}" || return $(($? == 1 ? 0 : 2))
+    tool await "${CASE_DIR}" P_Count 1 "${PASS_SECONDS}" || return 2
+    tool observe "${CASE_DIR}" before "agent=${CASE_DIR}/agent.stdout" P_Copy P_Count || return 2
+    # The IOC runs the put before the reading that follows it, so the two times of the wall clock enclose the processing.
+    date +%s%N > "${CASE_DIR}/put-before" || return 2
+    tool send "${CASE_DIR}" 'dbpf "P_Value.PROC" "1"' || return 2
+    tool observe "${CASE_DIR}" after "agent=${CASE_DIR}/agent.stdout" P_Copy P_Count || return 2
+    date +%s%N > "${CASE_DIR}/put-after" || return 2
+    finish_ioc
+}
+
 # A GET or a SET with a deadline of 1000 ms on a new session, whose open takes 800 ms and whose request 400 ms.
 function case_deadline_delayed {
     local port count
@@ -435,6 +470,8 @@ function run_case {
         engine) case_engine || status=$? ;;
         one-request) case_one_request || status=$? ;;
         each-reply) case_each_reply || status=$? ;;
+        reply-time) case_reply_time || status=$? ;;
+        reply-time-processing) case_reply_time_processing || status=$? ;;
         deadline-late|deadline-set) case_deadline_delayed || status=$? ;;
         deadline-silent) case_deadline_silent || status=$? ;;
         silence-return) case_silence_return || status=$? ;;

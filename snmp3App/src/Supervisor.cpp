@@ -263,7 +263,7 @@ void Supervisor::output(Address& a,uint64_t now)
         else if(a.status.ready && !a.origin && !stopping && !a.status.batch) {
             auto dispatch=scheduler->dispatch(a.status.address,now);
             if(dispatch.batch) {
-                a.status.batch=dispatch.batch; a.resultMaximum=8; a.reservations.clear(); a.members.clear(); a.batchSent=false;
+                a.status.batch=dispatch.batch; a.resultMaximum=ipc::ResultFrameBytes; a.reservations.clear(); a.members.clear(); a.batchSent=false;
                 a.reservations.reserve(dispatch.commands.size()); a.members.reserve(dispatch.commands.size());
                 for(const auto& command:dispatch.commands) {
                     const auto* definition=ipc::definitionOf(*scheduler->configuration(),command.definition);
@@ -294,7 +294,7 @@ bool Supervisor::withdraw(Address& a,uint64_t now,uint64_t at)
     const auto batch=a.status.batch;
     if(!scheduler->withdraw(a.status.address,batch,at))return false;
     a.channel->drop(); require(a.sent); --a.sent; a.outgoing=ipc::Kind::Fault;
-    a.status.batch=0; a.reservations.clear(); a.members.clear(); a.resultMaximum=8; a.batchSent=false;
+    a.status.batch=0; a.reservations.clear(); a.members.clear(); a.resultMaximum=ipc::ResultFrameBytes; a.batchSent=false;
     event(a,now,18,static_cast<int64_t>(batch));
     return true;
 }

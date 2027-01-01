@@ -20,10 +20,12 @@
 #include <menuConvert.h>
 #include <menuFtype.h>
 #include <menuScan.h>
+#include <epicsTime.h>
 #include <epicsExport.h>
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 
 using namespace snmp3;
 namespace {
@@ -87,6 +89,7 @@ void prepare(RecordContext& context,const ipc::Result& result)
 {
     const auto& definition=context.definition;
     const auto& binding=definition.binding->definition();
+    context.received=result.received;
     if(definition.kind==RecordKind::Waveform)as<waveformRecord>(context.record).busy=FALSE;
     // The unit at the address shows another engine ID than the endpoint used before. The state is kept until the
     // IOC ends: no value read from the unit reaches a record, except system information once the responder has
@@ -399,8 +402,34 @@ long interrupt(int command,dbCommon* record,IOSCANPVT* scan)
     auto* context=static_cast<RecordContext*>(record->dpvt);
     return context && Requests::instance().interrupt(*context,command==0,scan) ? 0:S_dev_badInpType;
 }
+// The time stamp of a record with TSE=-2, which Base leaves to the device support. A processing that ends with an
+// outcome of a reply takes the time at which the worker received that reply; any other processing that ends takes
+// the current time. A processing that only sends the request of the record ends later and takes none.
+// Base reads TSEL and stamps an input record and a long string output record only after the device support, so TSE can
+// still become -2 there: such a record always takes the time, and Base replaces it unless TSE is -2. Every other output
+// record has its TSE before the device support.
+void stamp(dbCommon* record,RecordContext* context,bool active,bool baseStampsAfter)
+{
+    if(!active && record->pact)return;
+    ReceiveTime received;
+    if(context) { received=context->received; context->received=ReceiveTime(); }
+    if(!baseStampsAfter && record->tse!=epicsTimeEventDeviceTime)return;
+    timespec time{};
+    time.tv_sec=time_t(received.seconds); time.tv_nsec=long(received.nanoseconds);
+    if(!received.present || epicsTimeFromTimespec(&record->time,&time)!=epicsTimeOK)epicsTimeGetCurrent(&record->time);
+}
 template<typename Record,RecordKind Kind> long processTyped(Record* record)
-{ return process(reinterpret_cast<dbCommon*>(record),Kind); }
+{
+    auto* common=reinterpret_cast<dbCommon*>(record);
+    const bool active=common->pact;
+    // Base completes a record that was switched to simulation without the device support, so the time of that request
+    // can still be there when the record starts the next one.
+    auto* context=static_cast<RecordContext*>(common->dpvt);
+    if(!active && context && !context->subscription)context->received=ReceiveTime();
+    const long status=process(common,Kind);
+    stamp(common,static_cast<RecordContext*>(common->dpvt),active,input(Kind) || Kind==RecordKind::Lso);
+    return status;
+}
 }
 
 extern "C" {

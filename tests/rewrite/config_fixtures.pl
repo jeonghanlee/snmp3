@@ -3,7 +3,7 @@
 # this script once: it writes the configuration documents, secret files, helper links and IOC startup files of the cell into
 # OUTPUT/fixtures and OUTPUT, and writes OUTPUT/cases.tsv, the ordered list of the runs that the cell makes after the capabilities
 # run (one line each; see test_config.bash for the columns). It runs nothing and judges nothing.
-# usage: config_fixtures.pl OUTPUT_DIRECTORY CAPABILITIES_JSON
+# usage: config_fixtures.pl OUTPUT_DIRECTORY CAPABILITIES_JSON PROGRAMS_DIRECTORY
 # The documents are written with the same bytes as the former Python cell: the order of the keys of the seed is kept and the
 # text is written as json.dumps writes it (", " and ": " as separators), because several cases replace a text of the seed.
 # Language level: Perl 5.26.
@@ -199,15 +199,12 @@ sub replace_first {
 }
 
 sub main {
-    my ($output, $capabilities_file) = @_;
-    defined $capabilities_file && -d $output or die "usage: config_fixtures.pl OUTPUT_DIRECTORY CAPABILITIES_JSON\n";
+    my ($output, $capabilities_file, $programs) = @_;
+    defined $programs && -d $output or die "usage: config_fixtures.pl OUTPUT_DIRECTORY CAPABILITIES_JSON PROGRAMS_DIRECTORY\n";
     $output = abs_path($output);
     my $fixtures = "$output/fixtures";
     -d $fixtures or die "no fixtures directory\n";
-    my $probe = "$ROOT/bin/$ARCH/snmp3NativeProbe";
-    my $product = "$ROOT/bin/$ARCH/snmp3ConfigTest";
-    my $binary = "$ROOT/bin/$ARCH/snmp3Ioc";
-    my $worker = "$ROOT/bin/$ARCH/snmp3Worker";
+    my ($probe, $product, $binary, $worker) = map { "$programs/$_" } qw(snmp3NativeProbe snmp3ConfigTest snmp3Ioc snmp3Worker);
     my $capabilities = decode_json(read_file($capabilities_file));
     my $auth = $capabilities->{authentication}[0]{name};
     my $priv = $capabilities->{privacy}[0]{name};
@@ -402,7 +399,7 @@ sub main {
         return $large;
     };
     $negative->('group-over-frame', $large_group->(1024 * 1024, 1024 * 1024), { reason => 'group exceeds the request frame' });
-    $negative->('group-over-result-maximum', $large_group->(1024 * 1024, 1048376), { reason => 'group exceeds the request frame' });
+    $negative->('group-over-result-maximum', $large_group->(1024 * 1024, 1048364), { reason => 'group exceeds the request frame' });
     $changed->("v2-forbids-$_", 'profiles', 1, $_, 'unused')
         for qw(user securityLevel authAlgorithm authSecretFile privAlgorithm privSecretFile contextName securityEngineId contextEngineId);
     $changed->('v3-forbids-community', 'profiles', 2, 'communityFile', 'community.txt');
@@ -546,7 +543,7 @@ sub main {
     $alone->set('group', 'Single');
     $document->set('bindings', [@members, $alone]);
     push @positive, ['group-at-maxvarbinds', $document];
-    push @positive, ['group-at-result-maximum', $large_group->(1024 * 1024, 1048368)];
+    push @positive, ['group-at-result-maximum', $large_group->(1024 * 1024, 1048356)];
     my $empty = OJ->new;
     $empty->set('schema', N(1));
     $empty->set('profiles', []);

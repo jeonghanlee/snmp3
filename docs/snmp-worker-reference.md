@@ -123,8 +123,10 @@ For each binding, `O` is four times the number of OID arcs, `V` is 8 plus the ma
 Q = round64(4096 + 4*O + 4*S + 4*R + 144)
 Record Q = Q + 512 + 4*(content + textBytes)
 Batch payload = 8 + sum(48 + actual encoded SET Value bytes)
-Result maximum = 8 + sum(52 + R)
+Result maximum = 20 + sum(52 + R)
 ```
+
+The 20 bytes before the results are the member count, 8 bytes, and the receive time of the reply, 8 bytes of seconds and 4 of nanoseconds since the POSIX epoch. A frame that no reply produced carries zero seconds and the nanoseconds `0xFFFFFFFF`. Every frame header carries the version 2; the IOC and the worker refuse a frame of another version. Install the IOC and the worker of one release together. With a worker of another version, `snmp3RuntimeReport` shows `ready=0` with `launches` rising, and the records of its address are COMM/INVALID with `deadline before send`; no message names the version.
 
 For a record, `content` is `4*capacity` for ObjectId and `capacity` otherwise; `textBytes` is `11*capacity` for ObjectId, 16 for IPv4, and `content` otherwise. A registration costs `sizeof(RecordContext)+128+link.capacity()+1`, at most 8192 bytes of fixed context, against a bound of 268435456 bytes. For each handle the scheduler adds `256+4*arcs`, the capacities of the binding ID and endpoint ID strings plus 1 each, and 256 bytes for a binding it did not count when it was built. A SET registration also reserves `256+2*min(binding capacity,record capacity)`. The charge is a module account, not process memory.
 
