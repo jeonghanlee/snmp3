@@ -7,7 +7,7 @@ Canonical branch or ref: master
 Git upstream: origin/master
 Remote tracker: jeonghanlee/snmp3, no GitHub milestone
 
-Next session entry point: M1 is In progress; T1 to T8 of M1 in `docs/milestone-0.3.0.md` passed and the second-person pass of its step 5 is done; the closure evidence and the close of issue #6 remain.
+Next session entry point: M1 is Complete; choose the next work of `0.3.0` with the owner: M4 and M5 are Ready, M6 waits for the MIB files.
 
 ## Milestone
 
@@ -15,8 +15,8 @@ Next session entry point: M1 is In progress; T1 to T8 of M1 in `docs/milestone-0
 
 | Group | ID | Work unit | Type | Status | Ready | Deps | Done when / Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Records | M1 | Reply time stamp on records | Milestone | In progress | No | D1, D4, D5, D6, D7, D8, D9 | With `TSE=-2` a record carries the receive time of the reply that gave its value, and with `TSE=0` it is unchanged; [detail](#m1---reply-time-stamp-on-records) |
-| Diagnostics | M4 | Message for a worker of another frame version | Milestone | Not started | No | M1, D9, D10 | An IOC whose worker has another frame version names the cause on its console and in its report; [detail](#m4---message-for-a-worker-of-another-frame-version) |
+| Records | M1 | Reply time stamp on records | Milestone | Complete | No | D1, D4, D5, D6, D7, D8, D9 | With `TSE=-2` a record carries the receive time of the reply that gave its value, and with `TSE=0` it is unchanged; [detail](#m1---reply-time-stamp-on-records) |
+| Diagnostics | M4 | Message for a worker of another frame version | Milestone | Not started | Yes | M1, D9, D10 | An IOC whose worker has another frame version names the cause on its console and in its report; [detail](#m4---message-for-a-worker-of-another-frame-version) |
 | Tests | M5 | Mutation tables without a runner | Milestone | Not started | Yes | D12 | Every mutation table of `tests/rewrite` is run by a program of the repository, or is removed; [detail](#m5---mutation-tables-without-a-runner) |
 | Devices | M6 | SNMP device of another vendor | Milestone | Open | No | D13 | An IOC reads a device of another vendor in the laboratory, and what it needed is recorded; [detail](#m6---snmp-device-of-another-vendor) |
 | Security | M2 | Localized keys with the stronger algorithm sets | Milestone | Conditional | No | D3, D11 | The stronger sets are recorded as accepted or rejected per card generation; [detail](#m2---localized-keys-with-the-stronger-algorithm-sets) |
@@ -46,7 +46,7 @@ Next session entry point: M1 is In progress; T1 to T8 of M1 in `docs/milestone-0
 Origin: 0.3.0 / M1
 Identity History: none
 GitHub Issue: #6 - https://github.com/jeonghanlee/snmp3/issues/6
-Status: In progress
+Status: Complete
 
 ##### Summary
 
@@ -183,17 +183,19 @@ Size: T1 to T4, T6 and T8 run once each on the final bytes. T5 and T7 are one ru
 
 ##### Closure Evidence
 
-- none
+- Implementation: commits `cea0b9b` (product, tests, documents) and `001afb8` (environment test) are on `origin/master`, whose head was `805e45b`, observed 2027-01-02T01:56Z (2027-01-01 17:56 PST) with `git fetch` and `git merge-base --is-ancestor`.
+- Required checks: T1 to T8 passed (Verification Results). The second-person pass of step 5 found no defect in the documents on 2027-01-01 (2026-12-31 PST).
+- Issue #6: closed as completed at 2027-01-02T01:56Z (2027-01-01 17:56 PST), observed with `gh issue view 6 --json state,closedAt`.
 
 ##### GitHub Projection
 
 Title: Stamp records with the reply arrival time
 Labels: enhancement
 GitHub Milestone: none
-Observed State: open
+Observed State: closed
 Observed Labels: enhancement
 Observed Milestone: none
-Last Compared: 2027-01-01T02:10Z (2026-12-31 18:10 PST); issue updatedAt 2027-01-01T01:43:41Z (2026-12-31 17:43 PST); state open, label and assignee jeonghanlee unchanged, no milestone; the body, edited at that time to follow D5 and D8, states that the work is planned for release `0.3.0` and not implemented.
+Last Compared: 2027-01-02T01:56Z (2027-01-01 17:56 PST); issue updatedAt 2027-01-02T01:56Z (2027-01-01 17:56 PST); state closed, label and assignee jeonghanlee unchanged, no milestone; the body records the implementation in `cea0b9b` and the result of each acceptance criterion.
 
 #### M4 - Message for a worker of another frame version
 
