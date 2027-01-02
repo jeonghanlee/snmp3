@@ -143,7 +143,7 @@ A failed command prints `snmp3: <reason>`. At `iocInit`, a session missing requi
 A record names a session and object:
 
 ```text
-record(longin, "<record_name>") {
+record(int64in, "<record_name>") {
     field(DTYP, "snmp3")
     field(INP, "@PDU1 1.3.6.1.2.1.1.3.0 type=timeticks")
 }
@@ -187,7 +187,7 @@ iocshLoad("$(SNMP3)/iocsh/snmp3Unit.iocsh", "UNIT=PDU2,ADDRESS=192.0.2.2,SNMP_US
 A macro not given takes an environment variable of the same name, so give every required macro in each load. A failing line ends the load and the `iocshLoad`. The records name the subscription:
 
 ```text
-record(longin, "<record_name>") {
+record(int64in, "<record_name>") {
     field(DTYP, "snmp3")
     field(SCAN, "I/O Intr")
     field(INP, "@PDU1Read 1.3.6.1.2.1.1.3.0 type=timeticks")
@@ -200,7 +200,7 @@ A link can name an object as `MODULE::name.index`, with the index written out (`
 
 ```text
 snmp3Mib /path/to/site/mibs
-record(longin, "<record_name>") {
+record(int64in, "<record_name>") {
     field(DTYP, "snmp3")
     field(INP, "@PDU1 PowerNet-MIB::rPDULoadStatusLoad.1")
 }

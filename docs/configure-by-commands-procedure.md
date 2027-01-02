@@ -14,7 +14,7 @@ You configure the input/output controller (IOC) of the module without a JavaScri
 1. To write a database with one input record that reads through a subscription and one that reads when it is processed, create `<config_dir>/records.db` with this content:
 
     ```text
-    record(longin, "Example_UpTime") {
+    record(int64in, "Example_UpTime") {
         field(DTYP, "snmp3")
         field(SCAN, "I/O Intr")
         field(INP, "@UnitFast 1.3.6.1.2.1.1.3.0 type=timeticks")

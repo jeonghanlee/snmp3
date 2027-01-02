@@ -169,7 +169,7 @@ snmp3Subscription PDU1Fast PDU1 1000
 An `I/O Intr` input record names it:
 
 ```text
-record(longin, "<record_name>") {
+record(int64in, "<record_name>") {
     field(DTYP, "snmp3")
     field(SCAN, "I/O Intr")
     field(INP, "@PDU1Fast 1.3.6.1.2.1.1.3.0 type=timeticks")
