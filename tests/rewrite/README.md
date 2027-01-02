@@ -1,5 +1,13 @@
 # Independent IOC Verification
 
+Most commands in this document write their results below `work/` of the
+checkout, and some runners do not create a missing `work/`. To create it in a
+fresh checkout, run this command from the checkout root:
+
+```bash
+mkdir -p work
+```
+
 ## Local AP8932 Application
 
 `build_apcpdu.py` creates a separate AP8932 24-outlet verification application
